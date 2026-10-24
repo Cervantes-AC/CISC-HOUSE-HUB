@@ -12,7 +12,14 @@ interface Student {
   course: string;
   year_level: number;
   is_active: boolean;
-  house: string | null;
+  // Backend StudentResource returns the current house assignment as an object
+  // (and omits the key entirely when the student has no house).
+  house?: {
+    assignment_id: number;
+    house_id: number;
+    house_name: string | null;
+    assigned_at: string | null;
+  } | null;
 }
 
 interface ListResponse {
@@ -86,7 +93,7 @@ export function StudentsPage() {
                       <td className="px-3 py-2">{s.last_name}, {s.first_name}</td>
                       <td className="px-3 py-2">{s.course}</td>
                       <td className="px-3 py-2">{s.year_level}</td>
-                      <td className="px-3 py-2">{s.house ?? "—"}</td>
+                      <td className="px-3 py-2">{s.house?.house_name ?? "—"}</td>
                       <td className="px-3 py-2">
                         <span className={s.is_active ? "text-green-600" : "text-muted-foreground"}>
                           {s.is_active ? "Active" : "Inactive"}

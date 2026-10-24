@@ -69,4 +69,9 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::HouseOfficer;
     }
+
+    public function isFaculty(): bool
+    {
+        return $this->role === UserRole::Faculty;
+    }
 }

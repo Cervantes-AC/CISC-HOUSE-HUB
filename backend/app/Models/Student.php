@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Student extends Model
 {
@@ -48,5 +49,25 @@ class Student extends Model
     public function activeAssignment(): HasMany
     {
         return $this->assignments()->whereNull('ended_at');
+    }
+
+    /** The single open assignment as a has-one, for eager loading the house. */
+    public function currentHouseAssignment(): HasOne
+    {
+        return $this->hasOne(HouseAssignment::class)->whereNull('ended_at');
+    }
+
+    /** Soft-delete: deactivate now, never hard-delete (constraints.md §4.8). */
+    public function deactivate(): void
+    {
+        $this->forceFill([
+            'is_active' => false,
+            'deactivated_at' => $this->deactivated_at ?? now(),
+        ])->save();
+    }
+
+    public function reactivate(): void
+    {
+        $this->forceFill(['is_active' => true, 'deactivated_at' => null])->save();
     }
 }

@@ -124,7 +124,7 @@ class EventController extends Controller
 
         $old = $event->only(array_keys($data));
 
-        DB::transaction(function () use ($request, $event, $data) {
+        DB::transaction(function () use ($request, $event, $data, $old) {
             if ($data !== []) {
                 $event->update($data);
             }

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
-import { ErrorBoundary } from "./components/ErrorBoundary";
-import { AppRoutes } from "./routes/AppRoutes";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { AppRoutes } from "@/routes/AppRoutes";
 
 // One shared QueryClient for the app. Sensible defaults for a management
 // system: data is considered fresh for a minute, and we retry transient

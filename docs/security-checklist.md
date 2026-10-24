@@ -33,13 +33,27 @@ only · ⬜ not started (scheduled phase).
   (no separate roles tables by schema design; values are the single source).
 - ✅ `UserPolicy` with **negative** authorization tests per role
   (`UsersAccessTest`: admin 200; officer/faculty/student 403; guest 401).
-- ✅ `StudentPolicy`, `HousePolicy`, `HouseAssignmentPolicy` (Phase 3) with
-  negative per-role authorization tests (`StudentAccessTest`, `HouseManagementTest`,
-  `HouseAssignmentTest`); remaining resources as each module lands (Phase 4+).
+- ✅ `StudentPolicy`, `HousePolicy`, `HouseAssignmentPolicy` (Phase 3) and
+  `EventPolicy`, `AttendancePolicy` (Phase 4) with negative per-role
+  authorization tests (`StudentAccessTest`, `HouseManagementTest`,
+  `HouseAssignmentTest`, `EventManagementTest`, `AttendanceManualTest`,
+  `QrCheckInTest`); remaining resources as each module lands (Phase 5+).
 - ✅ Server-derived actor identity: never trust client `user_id`, `role`,
   `house_id`, or `recorded_by` — Form Request `authorize()` + policies resolve
   the actor from the session; assignment/transfer records `assigned_by` from the
-  authenticated user (Phase 3).
+  authenticated user (Phase 3); attendance `house_id` is derived from the
+  student's active assignment and manual `recorded_by` from the session, never
+  the payload (Phase 4).
+- ✅ QR + geofence check-in is validated entirely server-side (`QrTokenService`
+  + `AttendanceService`, Phase 4): rotating HMAC window tokens keyed by the
+  event's `qr_secret` (which never leaves the backend and is never serialized),
+  short-lived (10–300 s rotation, one-window skew), single-use enforced
+  (per-student window redemption + `UNIQUE(event_id, student_id)`), and
+  rate-limited (`throttle:check-in`, 10/min per user+IP). Expired, malformed,
+  reused and unauthorized submissions are each covered by tests; every attempt
+  is traced in `attendance_attempts` with its `reject_reason` (AC-4).
+- ✅ No location trails are stored: only derived `distance_m` / accuracy
+  results from the geofence check (constraints.md §5).
 
 ## 3. Input validation
 
@@ -47,7 +61,9 @@ only · ⬜ not started (scheduled phase).
   failures, including 404 handling for `api/*` JSON requests.
 - ✅ Form Requests on every write endpoint, only `$request->validated()`
   passed to models: `LoginRequest`, `Store/UpdateStudentRequest`,
-  `Store/UpdateHouseRequest`, `AssignHouseRequest` (Phases 2–3).
+  `Store/UpdateHouseRequest`, `AssignHouseRequest` (Phases 2–3),
+  `Store/UpdateEventRequest`, `UpdateEventStatusRequest`,
+  `RecordAttendanceRequest`, `QrCheckInRequest` (Phase 4).
 - ⬜ Explicit policy for unknown request fields (documented in
   `api-guidelines.md`: ignored, never forwarded to SQL).
 - ✅ Mass assignment protection is the Laravel default (`$fillable`); enforced
@@ -64,15 +80,17 @@ only · ⬜ not started (scheduled phase).
   `house_rankings` view, append-only `audit_logs` trigger.
 - ✅ One-active-assignment partial unique index; `UNIQUE(event_id, student_id)`
   attendance constraint — both violated-and-asserted in `SchemaIntegrityTest`.
-- 🟡 Transactions: house transfer/assign runs inside `DB::transaction()` with
-  its audit entry (Phase 3, `HouseAssignmentService`); attendance writes and
-  point corrections follow in Phases 4–5.
+- 🟡 Transactions: house transfer/assign and every attendance write (manual,
+  QR check-in, correction) run inside `DB::transaction()` with their audit
+  entry (Phases 3–4, `HouseAssignmentService`/`AttendanceService`); point
+  corrections follow in Phase 5.
 - ✅ Append-only `audit_logs` trigger verified (UPDATE **and** DELETE raise
   `audit_logs is append-only`). Writes funnel through one `AuditLogger` service
-  (Phase 3): `house.assign`/`house.transfer`, `student.*` and `house.*` actions
-  recorded inside the same transaction; more actions added per module.
-- ⬜ QR tokens: server-generated, short-lived, single-use, rate-limited,
-  fully validated server-side; expiration and reuse tests (Phase 4).
+  (Phases 3–4): `house.assign`/`house.transfer`, `student.*`, `house.*`,
+  `event.*` and `attendance.*` (manual, checkin, delete) actions recorded
+  inside the same transaction; more actions added per module.
+- ⬜ QR token generation is implemented and tested; formal penetration review
+  of the replay surface deferred to Phase 8 hardening.
 
 ## 5. Secrets and configuration
 
@@ -111,9 +129,10 @@ only · ⬜ not started (scheduled phase).
   house officer only sees students in their own house and a student account only
   sees its own profile (`StudentResource`); data-exposure review continues per
   module.
-- 🟡 Audit records for critical admin actions — transfers/assignments and
-  student/house writes are logged (Phase 3); attendance corrections, point
-  awards/reversals and role changes land with those modules (Phases 4–6). No
+- 🟡 Audit records for critical admin actions — transfers/assignments,
+  student/house writes, event lifecycle changes, manual attendance, QR
+  check-ins and corrections are logged (Phases 3–4); point awards/reversals
+  and role changes land with those modules (Phases 5–6). No
   passwords or tokens are ever written to `audit_logs`.
 
 ## 9. Backup & recovery
@@ -127,11 +146,16 @@ only · ⬜ not started (scheduled phase).
    `constraints.md` §3; exact allowed actions still need adviser confirmation).
    Phase 3 ships student/house writes and house assignment/transfer as
    **administrator-only**; whether house officers may assign into their own
-   house is pending this matrix.
+   house is pending this matrix. Phase 4 lets officers create/update only
+   events pinned to **their own house** (and only those they created) and
+   record manual attendance for their own house — both may widen once the
+   matrix is confirmed.
 2. Registration policy: self-service vs administrator-managed accounts.
 3. Authentication split for desktop/mobile (token lifetimes, refresh, storage).
-4. QR workflow specifics: token lifetime/rotation, geofence requirement, who
-   scans, and reuse/replay controls.
+4. QR workflow specifics — **implemented in Phase 4 with a chosen design**
+   (rotating HMAC window tokens, 10–300 s per-event rotation, one-window skew,
+   student scans their own check-in, per-student single use + unique
+   attendance guard); needs stakeholder sign-off to freeze.
 5. Primary-key strategy: the schema uses identity integers; the kickoff prompt
    mentioned UUIDs. Confirm which to standardize on before migrations.
 6. Point rules and approval flow; notifications channels beyond in-app.

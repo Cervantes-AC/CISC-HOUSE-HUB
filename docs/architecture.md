@@ -35,7 +35,7 @@ backend/            Laravel 12 application (PHP 8.2, PostgreSQL)
   app/Http/Resources/            Response shaping (API Resources)
   app/Models/                    Eloquent models
   app/Policies/                  Resource-level authorization
-  app/Services/                  Business rules (HouseAssignmentService, AuditLogger)
+  app/Services/                  Business rules (HouseAssignmentService, AttendanceService, QrTokenService, AuditLogger)
   database/migrations            Full approved schema (raw SQL, native PG features)
   routes/api.php                 All v1 routes
   tests/Feature/Api/             HTTP/authorization tests
@@ -69,8 +69,12 @@ Phase 2 implements authentication and the admin user directory through these
 layers (`AuthController` + `LoginRequest` + `UserPolicy`). Phase 3 implements
 students, houses and the assignment/transfer workflow through the same layers
 (`StudentController`/`HouseController`/`HouseAssignmentController` + their Form
-Requests + `StudentPolicy`/`HousePolicy`/`HouseAssignmentPolicy`, with the transactional transfer/audit in `HouseAssignmentService` + `AuditLogger`).
-Events, attendance, points and reports arrive through Phases 4–7 using the same
+Requests + `StudentPolicy`/`HousePolicy`/`HouseAssignmentPolicy`, with the transactional transfer/audit in `HouseAssignmentService` + `AuditLogger`). Phase 4 implements
+events and attendance through the same layers (`EventController`/
+`AttendanceController` + Form Requests + `EventPolicy`/`AttendancePolicy`),
+with the rotating-token math in `QrTokenService` and the transactional
+manual/QR check-in + attempt tracing + audit in `AttendanceService`.
+Points, announcements and reports arrive through Phases 5–7 using the same
 layering.
 
 ## 4. Frontend architecture
@@ -91,6 +95,11 @@ layering.
 ## 5. Time handling
 
 Timestamps are stored as `timestamptz` in **UTC** (Laravel `APP_TIMEZONE=UTC`).
+Because a locally hosted PostgreSQL session otherwise inherits the server
+timezone (Asia/Manila) while Laravel writes offset-less timestamps, every
+pgsql connection pins its session to UTC (`SET TIME ZONE 'UTC'` on
+`ConnectionEstablished`, `AppServiceProvider`) — otherwise `timestamptz`
+values land 8 hours off and window comparisons (check-in times) break.
 The client formats them for humans in **Asia/Manila** using `Intl` with an
 explicit `timeZone`. The `/api/v1/health` payload returns an ISO-8601 instant
 plus the display timezone so this convention is verifiable end to end.
@@ -130,7 +139,9 @@ list in `constraints.md` §4):
   flow for desktop/mobile (to be confirmed).
 - **Audit:** critical writes funnel through one `App\Services\AuditLogger` into
   the append-only `audit_logs` table, inside the same transaction as the change
-  (from Phase 3: assignments/transfers, student and house mutations).
+  (from Phase 3: assignments/transfers, student and house mutations; from
+  Phase 4: event create/update/status/delete, manual attendance,
+  QR check-ins and corrections).
 - **Docs:** Scramble generates the OpenAPI 3 document at `/docs/api` and
   `/docs/api.json`.
 - **Config:** all environment-specific values and secrets come from `.env`

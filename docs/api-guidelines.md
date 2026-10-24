@@ -36,6 +36,18 @@ Current endpoints:
 | POST | `/api/v1/house-assignments` | admin | Assign or transfer a student (transactional + audited) |
 | GET | `/api/v1/house-assignments/{id}` | role-scoped | A single assignment record |
 | GET | `/api/v1/students/{id}/house-assignments` | role-scoped | Assignment history, newest first |
+| GET | `/api/v1/events` | any authenticated | Paginated events; drafts only for admin/creator (status/house/date filters) |
+| GET | `/api/v1/events/{id}` | role-scoped | One event with participating houses |
+| POST | `/api/v1/events` | admin, or officer for their own house | Create event (draft; `qr_secret` generated server-side) |
+| PUT/PATCH | `/api/v1/events/{id}` | admin or creator | Update event details |
+| PATCH | `/api/v1/events/{id}/status` | admin or creator | Publish / start / complete / cancel (illegal edge → 409) |
+| GET | `/api/v1/events/{id}/qr-token` | staff display | Current rotating QR value + expiry — never the secret |
+| DELETE | `/api/v1/events/{id}` | admin | Delete only while no attendance history exists (else 409) |
+| GET | `/api/v1/events/{id}/attendance` | role-scoped | Attendance list (student: own row only; officer: own house) |
+| GET | `/api/v1/events/{id}/attendance/summary` | role-scoped | Per-house present counts |
+| POST | `/api/v1/events/{id}/attendance` | admin or officer | Manual record — reason mandatory, transactional + audited |
+| POST | `/api/v1/attendance/verify` | student (rate-limit 10/min/user+IP) | Server-validated QR + geofence check-in; every attempt traced |
+| DELETE | `/api/v1/attendance/{id}` | admin or own-house officer | Correction — reason + audited removal of the row |
 | GET | `/docs/api`, `/docs/api.json` | dev/local | Scramble OpenAPI 3 document |
 
 SPA cookie flow: call `GET /sanctum/csrf-cookie` first (the request must carry
@@ -52,6 +64,22 @@ DB transaction that also writes its `audit_logs` entry** — if the audit insert
 fails the whole transfer rolls back (`architecture.md` §7; `coding-standards.md`
 §3.2.3, §7). Assignment history is immutable: there is no update/delete on
 house-assignments.
+
+Phase 4 adds `events`, `attendance` and the QR check-in endpoints. The QR
+token is a server-derived rotating value: `HMAC-SHA256("{event}|{window}",
+events.qr_secret)` truncated to 16 hex chars, where
+`window = epoch / events.qr_rotation_secs` (10–300 s). Clients render the
+code; **Laravel decides everything**: the check-in window and status, the
+student's active house and event participation, token freshness (current
+window + one rotation of skew; older matches are `expired_qr`, unknown ones
+`invalid_qr`), geofence distance (haversine against the venue, only the
+derived metres are stored) and GPS accuracy. Every attempt — accepted or
+rejected with its `reject_reason` — is written to `attendance_attempts`
+(requirement T1–T5 traceability); an accepted check-in commits attendance +
+attempt + `audit_logs` entry in one `DB::transaction`, and the
+`UNIQUE(event_id, student_id)` constraint plus a pre-check make reuse return
+409. The `qr_secret` itself never leaves the backend and is not serialized
+by any resource (`constraints.md` §5, AC-4).
 
 ## 2. Response envelope
 

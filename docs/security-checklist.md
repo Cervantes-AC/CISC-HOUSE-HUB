@@ -33,16 +33,21 @@ only · ⬜ not started (scheduled phase).
   (no separate roles tables by schema design; values are the single source).
 - ✅ `UserPolicy` with **negative** authorization tests per role
   (`UsersAccessTest`: admin 200; officer/faculty/student 403; guest 401).
-- ⬜ Policies per remaining resource as each module lands (Phase 3+).
-- ⬜ Server-derived actor identity: never trust client `user_id`, `role`,
-  `house_id`, or `recorded_by` (Form Request `authorize()` + policy checks).
+- ✅ `StudentPolicy`, `HousePolicy`, `HouseAssignmentPolicy` (Phase 3) with
+  negative per-role authorization tests (`StudentAccessTest`, `HouseManagementTest`,
+  `HouseAssignmentTest`); remaining resources as each module lands (Phase 4+).
+- ✅ Server-derived actor identity: never trust client `user_id`, `role`,
+  `house_id`, or `recorded_by` — Form Request `authorize()` + policies resolve
+  the actor from the session; assignment/transfer records `assigned_by` from the
+  authenticated user (Phase 3).
 
 ## 3. Input validation
 
 - ✅ Foundation: API returns a consistent `{ message, errors }` envelope for
   failures, including 404 handling for `api/*` JSON requests.
-- ⬜ Form Requests on every write endpoint; only `$request->validated()` used
-  (Phase 2+).
+- ✅ Form Requests on every write endpoint, only `$request->validated()`
+  passed to models: `LoginRequest`, `Store/UpdateStudentRequest`,
+  `Store/UpdateHouseRequest`, `AssignHouseRequest` (Phases 2–3).
 - ⬜ Explicit policy for unknown request fields (documented in
   `api-guidelines.md`: ignored, never forwarded to SQL).
 - ✅ Mass assignment protection is the Laravel default (`$fillable`); enforced
@@ -59,10 +64,13 @@ only · ⬜ not started (scheduled phase).
   `house_rankings` view, append-only `audit_logs` trigger.
 - ✅ One-active-assignment partial unique index; `UNIQUE(event_id, student_id)`
   attendance constraint — both violated-and-asserted in `SchemaIntegrityTest`.
-- ⬜ Transactions for transfers, attendance writes, and point corrections
-  (application layer, Phase 3–5).
+- 🟡 Transactions: house transfer/assign runs inside `DB::transaction()` with
+  its audit entry (Phase 3, `HouseAssignmentService`); attendance writes and
+  point corrections follow in Phases 4–5.
 - ✅ Append-only `audit_logs` trigger verified (UPDATE **and** DELETE raise
-  `audit_logs is append-only`); audit-writing service comes with Phase 6.
+  `audit_logs is append-only`). Writes funnel through one `AuditLogger` service
+  (Phase 3): `house.assign`/`house.transfer`, `student.*` and `house.*` actions
+  recorded inside the same transaction; more actions added per module.
 - ⬜ QR tokens: server-generated, short-lived, single-use, rate-limited,
   fully validated server-side; expiration and reuse tests (Phase 4).
 
@@ -99,11 +107,14 @@ only · ⬜ not started (scheduled phase).
 ## 8. Privacy & auditing
 
 - ✅ Only non-sensitive metadata exposed by the public `/api/v1/health`.
-- ⬜ Show the minimum necessary student information per role; scoped queries
-  and data-exposure review (Phase 3+).
-- ⬜ Audit records for critical admin actions (transfers, attendance
-  corrections, point awards/reversals, role changes) without logging passwords
-  or tokens (Phase 6).
+- ✅ Minimum-visible student data per role: `StudentPolicy` scopes reads so a
+  house officer only sees students in their own house and a student account only
+  sees its own profile (`StudentResource`); data-exposure review continues per
+  module.
+- 🟡 Audit records for critical admin actions — transfers/assignments and
+  student/house writes are logged (Phase 3); attendance corrections, point
+  awards/reversals and role changes land with those modules (Phases 4–6). No
+  passwords or tokens are ever written to `audit_logs`.
 
 ## 9. Backup & recovery
 
@@ -114,6 +125,9 @@ only · ⬜ not started (scheduled phase).
 
 1. Permission matrix per role (role names themselves are fixed by
    `constraints.md` §3; exact allowed actions still need adviser confirmation).
+   Phase 3 ships student/house writes and house assignment/transfer as
+   **administrator-only**; whether house officers may assign into their own
+   house is pending this matrix.
 2. Registration policy: self-service vs administrator-managed accounts.
 3. Authentication split for desktop/mobile (token lifetimes, refresh, storage).
 4. QR workflow specifics: token lifetime/rotation, geofence requirement, who

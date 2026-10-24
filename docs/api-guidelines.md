@@ -23,6 +23,19 @@ Current endpoints:
 | POST | `/api/v1/auth/logout` | session | Invalidate the session (204) |
 | GET | `/api/v1/auth/me` | session | The authenticated user for the session |
 | GET | `/api/v1/users` | admin | Paginated user directory (`UserPolicy::viewAny`) |
+| GET | `/api/v1/students` | admin/officer/faculty | Paginated students, whitelisted filters (`StudentPolicy::viewAny`) |
+| GET | `/api/v1/students/{id}` | role-scoped | One student + current house (`StudentPolicy::view`) |
+| POST | `/api/v1/students` | admin | Create a student record |
+| PUT/PATCH | `/api/v1/students/{id}` | admin | Update / activate / deactivate |
+| DELETE | `/api/v1/students/{id}` | admin | Deactivate (soft delete — never hard-deleted) |
+| GET | `/api/v1/houses` | any authenticated | Paginated house roster |
+| GET | `/api/v1/houses/{id}` | any authenticated | One house |
+| POST | `/api/v1/houses` | admin | Create a house |
+| PUT/PATCH | `/api/v1/houses/{id}` | admin | Update a house |
+| DELETE | `/api/v1/houses/{id}` | admin | Delete a house with no history (else 409) |
+| POST | `/api/v1/house-assignments` | admin | Assign or transfer a student (transactional + audited) |
+| GET | `/api/v1/house-assignments/{id}` | role-scoped | A single assignment record |
+| GET | `/api/v1/students/{id}/house-assignments` | role-scoped | Assignment history, newest first |
 | GET | `/docs/api`, `/docs/api.json` | dev/local | Scramble OpenAPI 3 document |
 
 SPA cookie flow: call `GET /sanctum/csrf-cookie` first (the request must carry
@@ -30,6 +43,15 @@ an `Origin`/`Referer` matching a stateful domain, otherwise it is treated as
 token-only and gets no session). The session id rotates on login, so refresh
 the `XSRF-TOKEN` cookie (axios does this automatically) before the next
 state-changing request.
+
+Phase 3 adds the `students`, `houses` and `house-assignments` resources under
+the same session flow. Reads are policy-scoped by role (a house officer only
+sees students in their own house); writes are administrator-only. A house
+transfer closes the previous assignment and opens a new one **inside a single
+DB transaction that also writes its `audit_logs` entry** — if the audit insert
+fails the whole transfer rolls back (`architecture.md` §7; `coding-standards.md`
+§3.2.3, §7). Assignment history is immutable: there is no update/delete on
+house-assignments.
 
 ## 2. Response envelope
 

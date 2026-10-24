@@ -35,6 +35,7 @@ backend/            Laravel 12 application (PHP 8.2, PostgreSQL)
   app/Http/Resources/            Response shaping (API Resources)
   app/Models/                    Eloquent models
   app/Policies/                  Resource-level authorization
+  app/Services/                  Business rules (HouseAssignmentService, AuditLogger)
   database/migrations            Full approved schema (raw SQL, native PG features)
   routes/api.php                 All v1 routes
   tests/Feature/Api/             HTTP/authorization tests
@@ -65,8 +66,12 @@ future clients; they consume the same API.
 | API Resource | Consistent output shape | No query logic in resources |
 
 Phase 2 implements authentication and the admin user directory through these
-layers (`AuthController` + `LoginRequest` + `UserPolicy`). Students, events,
-attendance, points and reports arrive through Phases 3–7 using the same layering.
+layers (`AuthController` + `LoginRequest` + `UserPolicy`). Phase 3 implements
+students, houses and the assignment/transfer workflow through the same layers
+(`StudentController`/`HouseController`/`HouseAssignmentController` + their Form
+Requests + `StudentPolicy`/`HousePolicy`/`HouseAssignmentPolicy`, with the transactional transfer/audit in `HouseAssignmentService` + `AuditLogger`).
+Events, attendance, points and reports arrive through Phases 4–7 using the same
+layering.
 
 ## 4. Frontend architecture
 
@@ -123,6 +128,9 @@ list in `constraints.md` §4):
 
 - **Auth:** Laravel Sanctum. SPA cookie/session flow for the web client; token
   flow for desktop/mobile (to be confirmed).
+- **Audit:** critical writes funnel through one `App\Services\AuditLogger` into
+  the append-only `audit_logs` table, inside the same transaction as the change
+  (from Phase 3: assignments/transfers, student and house mutations).
 - **Docs:** Scramble generates the OpenAPI 3 document at `/docs/api` and
   `/docs/api.json`.
 - **Config:** all environment-specific values and secrets come from `.env`

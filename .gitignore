@@ -1,0 +1,43 @@
+# ---------------------------------------------------------------------------
+# CISC House Hub — root ignore rules
+# Individual apps also carry their own .gitignore (backend/, frontend/web/).
+# Never commit real .env files, database passwords, APP_KEY values or tokens.
+# ---------------------------------------------------------------------------
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+backend/vendor/
+
+# Build outputs
+frontend/web/dist/
+backend/public/build/
+
+# Logs
+*.log
+logs/
+backend/storage/logs/*.log
+
+# Test / tooling artifacts
+coverage/
+playwright-report/
+test-results/
+.phpunit.result.cache
+.phpunit.cache/
+openapi.json
+storage/api.yaml
+
+# Local Composer home used during setup
+.composer-home/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

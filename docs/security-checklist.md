@@ -1,0 +1,123 @@
+# Security Checklist
+
+Tracks the controls required by `docs/backend docu/backend.md` §7 and the
+kickoff rules, with current status. Legend: ✅ done · 🟡 partial / foundation
+only · ⬜ not started (scheduled phase).
+
+## 1. Authentication (Sanctum)
+
+- ✅ Sanctum installed and configured; `statefulApi()` enabled for the SPA
+  cookie/session flow (Phase 1).
+- ✅ `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `CORS_ALLOWED_ORIGINS`
+  driven by `.env`, with sane local dev values and documented in `.env.example`.
+- ✅ `HasApiTokens` on the `User` model for future desktop/mobile token clients.
+- ✅ Login / logout / current-user endpoints implemented (Phase 2):
+  `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
+  Passwords verified against `password_hash` (bcrypt via the `hashed` cast);
+  deactivated accounts cannot log in; uniform 401 never reveals whether an
+  email exists. Verified live through the full Sanctum CSRF + session flow.
+- ✅ Rate limiting on login: `throttle:login` — 5 attempts/min per
+  email+IP (`AppServiceProvider`); covered by `LoginTest::test_login_is_rate_limited`.
+- ⬜ Password reset + change-password endpoints (Phase 2 follow-up or 3).
+- ⬜ Decide and document the token flow for desktop/mobile (open decision).
+
+## 2. Authorization (least privilege)
+
+- ✅ Architecture rule documented: Laravel enforces every sensitive operation
+  server-side; frontend guards are UX only (`architecture.md`, `README.md`).
+- ✅ Roles fixed by `docs/project docu/constraints.md` §3 as the PostgreSQL
+  `user_role` enum: `admin`, `house_officer`, `faculty`, `student` (display:
+  Administrator, House Officer, Faculty, Student). New roles require a schema
+  migration and adviser sign-off.
+- ✅ Roles implemented as the PG enum + PHP backed enum `App\Enums\UserRole`
+  (no separate roles tables by schema design; values are the single source).
+- ✅ `UserPolicy` with **negative** authorization tests per role
+  (`UsersAccessTest`: admin 200; officer/faculty/student 403; guest 401).
+- ⬜ Policies per remaining resource as each module lands (Phase 3+).
+- ⬜ Server-derived actor identity: never trust client `user_id`, `role`,
+  `house_id`, or `recorded_by` (Form Request `authorize()` + policy checks).
+
+## 3. Input validation
+
+- ✅ Foundation: API returns a consistent `{ message, errors }` envelope for
+  failures, including 404 handling for `api/*` JSON requests.
+- ⬜ Form Requests on every write endpoint; only `$request->validated()` used
+  (Phase 2+).
+- ⬜ Explicit policy for unknown request fields (documented in
+  `api-guidelines.md`: ignored, never forwarded to SQL).
+- ✅ Mass assignment protection is the Laravel default (`$fillable`); enforced
+  in code review.
+
+## 4. Database integrity
+
+- ✅ PostgreSQL 17 running; dev DB `cisc_house_hub` and test DB
+  `cisc_house_hub_test` owned by the least-privilege `cisc_app` role rather
+  than a superuser.
+- ✅ Full approved schema shipped as migrations (Phase 2): native PG enum
+  types, foreign keys with declared delete behavior, unique constraints,
+  partial unique indexes, CHECK constraints, `updated_at` triggers,
+  `house_rankings` view, append-only `audit_logs` trigger.
+- ✅ One-active-assignment partial unique index; `UNIQUE(event_id, student_id)`
+  attendance constraint — both violated-and-asserted in `SchemaIntegrityTest`.
+- ⬜ Transactions for transfers, attendance writes, and point corrections
+  (application layer, Phase 3–5).
+- ✅ Append-only `audit_logs` trigger verified (UPDATE **and** DELETE raise
+  `audit_logs is append-only`); audit-writing service comes with Phase 6.
+- ⬜ QR tokens: server-generated, short-lived, single-use, rate-limited,
+  fully validated server-side; expiration and reuse tests (Phase 4).
+
+## 5. Secrets and configuration
+
+- ✅ `.env` files are git-ignored (verified with `git check-ignore`); only
+  `.env.example` is tracked. No credentials, keys, or tokens committed.
+- ✅ `VITE_*` documented as public build-time values; no secrets in the
+  frontend bundle path.
+- ✅ `APP_KEY` generated locally, never shared or committed.
+- ⚠️ **Local dev credentials** (`cisc_app_dev`, test DB password) currently sit
+  in `phpunit.xml` and `.env` for convenience on this machine. These are
+  throwaway local values and **must be replaced** with environment-provided
+  secrets before any shared/production use (Phase 8): read the test DB password
+  from an env var/CI secret, not from the committed `phpunit.xml`.
+- ⬜ Rotate any credential that has ever been exposed; keep production secrets
+  out of images and source control (Phase 8).
+
+## 6. Transport & headers
+
+- ⬜ HTTPS enforced in every non-local environment (Nginx TLS config, Phase 8).
+- ✅ CORS restricted to an explicit allow-list with `supports_credentials`
+  (not `*`) — `backend/config/cors.php`.
+- ⬜ Secure/SameSite cookies in production (`SESSION_SECURE_COOKIE=true`),
+  HSTS, and security headers via Nginx (Phase 8).
+
+## 7. Error handling & information exposure
+
+- ✅ `bootstrap/app.php` returns a generic JSON error and hides internals when
+  `APP_DEBUG=false`; verbose traces only in local debug.
+- ⬜ Confirm `APP_DEBUG=false` + `APP_ENV=production` in the deployment
+  pipeline; add a boot check (Phase 8).
+
+## 8. Privacy & auditing
+
+- ✅ Only non-sensitive metadata exposed by the public `/api/v1/health`.
+- ⬜ Show the minimum necessary student information per role; scoped queries
+  and data-exposure review (Phase 3+).
+- ⬜ Audit records for critical admin actions (transfers, attendance
+  corrections, point awards/reversals, role changes) without logging passwords
+  or tokens (Phase 6).
+
+## 9. Backup & recovery
+
+- ⬜ Documented backup, tested restore, and migration rollback procedure
+  (Phase 8, `deployment.md`).
+
+## Open decisions that affect security (need stakeholder confirmation)
+
+1. Permission matrix per role (role names themselves are fixed by
+   `constraints.md` §3; exact allowed actions still need adviser confirmation).
+2. Registration policy: self-service vs administrator-managed accounts.
+3. Authentication split for desktop/mobile (token lifetimes, refresh, storage).
+4. QR workflow specifics: token lifetime/rotation, geofence requirement, who
+   scans, and reuse/replay controls.
+5. Primary-key strategy: the schema uses identity integers; the kickoff prompt
+   mentioned UUIDs. Confirm which to standardize on before migrations.
+6. Point rules and approval flow; notifications channels beyond in-app.

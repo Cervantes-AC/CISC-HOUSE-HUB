@@ -4,26 +4,62 @@ import type { paths } from "./schema";
 /**
  * Typed OpenAPI client generated from the Scramble document.
  *
- * - Uses `credentials: "include"` for Sanctum SPA cookie auth.
- * - Fetches CSRF token (`/sanctum/csrf-cookie`) before the first state-
- *   changing request, and on 419 responses (CSRF token mismatch).
- * - Paths in the generated schema include the `/v1` segment; the base URL
- *   carries the `/api` prefix so the Vite dev proxy or Nginx forwards them
- *   to Laravel.
+ * Sanctum SPA cookie flow (see docs/security-checklist.md §2):
+ *  1. GET /sanctum/csrf-cookie once — Laravel sets an `XSRF-TOKEN` cookie
+ *     (encrypted session token) plus the `cisc-house-hub-session` cookie.
+ *  2. Every subsequent state-changing request (POST/PUT/PATCH/DELETE) must
+ *     echo the encrypted token back as `X-XSRF-TOKEN` header. Laravel's
+ *     VerifyCsrfToken middleware decrypts and compares it to the session.
+ *  3. `credentials: "include"` is required so cookies are sent cross-port
+ *     (5173 → 8000 in dev, proxied as same-origin, but kept explicit).
+ *  4. On 419 (session rotated or token stale) we re-fetch the CSRF cookie
+ *     ONCE and retry the request with the fresh token.
+ *
+ * Paths in the generated schema include the `/v1` segment; the base URL
+ * carries the `/api` prefix so the Vite dev proxy or Nginx forwards them
+ * to Laravel.
  */
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "") + "/api";
 
-// Lazily fetch CSRF token once per session.
-let csrfFetched = false;
+/** Read a specific cookie value from `document.cookie` (unencoded → decoded). */
+function readCookie(name: string): string | undefined {
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(name + "="));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
+}
+
+/** Fetch (or re-fetch) the CSRF token from Sanctum. Awaits the cookie set. */
 async function ensureCsrf(): Promise<void> {
-  if (csrfFetched) return;
   await fetch(`${BASE_URL.replace("/api", "")}/sanctum/csrf-cookie`, {
     credentials: "include",
     method: "GET",
   });
-  csrfFetched = true;
+  // Wait for the browser to expose the cookie (some environments set async).
+  await new Promise((r) => setTimeout(r, 50));
 }
+
+/**
+ * Clone the outgoing request adding credentials + X-XSRF-TOKEN header.
+ * The Laravel `VerifyCsrfToken` middleware accepts the encrypted cookie
+ * value when passed through this header.
+ */
+async function performFetch(input: Request, withCsrf: boolean): Promise<Response> {
+  const headers = new Headers(input.headers);
+  if (withCsrf) {
+    const token = readCookie("XSRF-TOKEN");
+    if (token) headers.set("X-XSRF-TOKEN", token);
+  }
+
+  const request = new Request(input, {
+    credentials: "include",
+    headers,
+  });
+  return globalThis.fetch(request);
+}
+
+let csrfReady = false;
 
 const client = createClient<paths>({
   baseUrl: BASE_URL,
@@ -31,18 +67,19 @@ const client = createClient<paths>({
     const method = input.method.toUpperCase();
     const isStateful = method !== "GET" && method !== "HEAD";
 
-    if (isStateful) {
+    if (isStateful && !csrfReady) {
       await ensureCsrf();
+      csrfReady = true;
     }
 
-    // Clone the request with credentials included.
-    const request = new Request(input, { credentials: "include" });
-    const response = await globalThis.fetch(request);
+    const response = await performFetch(input, isStateful);
 
-    // 419 = CSRF token mismatch (session rotated). Re-fetch CSRF once.
+    // CSRF mismatch: refresh token once and retry the original request.
     if (response.status === 419 && isStateful) {
-      csrfFetched = false;
+      csrfReady = false;
       await ensureCsrf();
+      csrfReady = true;
+      return performFetch(input, true);
     }
 
     return response;
@@ -54,5 +91,5 @@ export { client };
 /** Reset the CSRF cache — called after logout so the next login gets a
  *  fresh token. */
 export function resetCsrf() {
-  csrfFetched = false;
+  csrfReady = false;
 }

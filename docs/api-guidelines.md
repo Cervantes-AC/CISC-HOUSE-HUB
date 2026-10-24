@@ -56,6 +56,15 @@ Current endpoints:
 | POST | `/api/v1/point-awards/{id}/void` | admin, or own-house officer | Reversal — reason mandatory; already voided → 409 |
 | GET | `/api/v1/houses/{id}/points` | authenticated | One house's history + standing from the view |
 | GET | `/api/v1/rankings` | authenticated | Current standings from the derived `house_rankings` view (voided rows excluded, ties share a rank) |
+| GET | `/api/v1/announcements` | authenticated | Audience-filtered feed: published and unexpired, general + the caller's house (officer/student), pinned first; admins get `status=draft\|active\|archived\|all` |
+| POST | `/api/v1/announcements` | admin (any target), or officer for own house | Creates a draft — `published_at` is set only by publishing; audited |
+| GET | `/api/v1/announcements/{id}` | audience members | Drafts only to admin/author; house-pinned items only to that house's members (403 otherwise) |
+| PATCH | `/api/v1/announcements/{id}` | admin, or the authoring officer | Edit; re-pointing `house_id` re-runs the create policy (cross-house → 403) |
+| POST | `/api/v1/announcements/{id}/publish` | admin, or the authoring officer | Stamps `published_at` and fans out in-app notifications in one transaction; already live → 409 |
+| POST | `/api/v1/announcements/{id}/archive` | admin, or the authoring officer | Expires immediately, row and history intact; drafts → 422 |
+| GET | `/api/v1/notifications` | authenticated | Own inbox only — `unread`/`type` filters, `meta.unread_count` badge |
+| POST | `/api/v1/notifications/mark-all-read` | authenticated | Sweeps the caller's unread rows only |
+| PATCH | `/api/v1/notifications/{id}` | owner | Mark read (idempotent); un-reading → 422; someone else's row → 403 |
 | GET | `/docs/api`, `/docs/api.json` | dev/local | Scramble OpenAPI 3 document |
 
 SPA cookie flow: call `GET /sanctum/csrf-cookie` first (the request must carry
@@ -102,6 +111,25 @@ Rankings are never stored ad hoc: `GET /rankings` reads the
 ties share a rank — standings are reproducible from the ledger
 (`constraints.md` AC-5). Officers act only within their own house
 (`backend.md` §7.2); rules are admin-maintained and read-open.
+
+Phase 6 adds the `announcements` and `notifications` resources
+(`backend.md` §4.9). The lifecycle is draft → publish → archive with no
+delete path: archiving sets `expires_at` to the archive instant so the row
+leaves the active feed while history stays intact, and every transition
+commits with its `audit_logs` entry inside `DB::transaction` (actions
+`announcement.create/update/publish/archive`). Publishing also fans out
+in-app notification rows to the server-derived audience — general items to
+everyone, house-pinned items to that house's admins, officer and actively
+assigned students — in the same transaction, so a live announcement and its
+deliveries can never diverge. Audiences are never taken from the payload.
+The inbox is hard-scoped to the caller ("only own notifications",
+§6.2): even admins cannot list or patch another user's rows. Fan-out also
+happens where triggers originate: scheduling an event (draft → scheduled)
+and awarding points each produce notifications inside their existing
+transactions. Out-of-app channels (email/SMS/push) remain an open decision;
+upcoming-event reminders run hourly via `php artisan
+notifications:event-reminders` (idempotent per event, scheduled in
+`bootstrap/app.php`).
 
 ## 2. Response envelope
 

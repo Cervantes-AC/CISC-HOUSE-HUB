@@ -79,8 +79,16 @@ implements points and rankings through the same layers (`PointRuleController`/
 `PointRulePolicy`/`PointAwardPolicy`), with the append-only ledger writes
 (award / void with complete reversal data) and their audit entries committed
 atomically in `PointService`; standings are read straight from the derived
-`house_rankings` view, never stored ad hoc (AC-5). Announcements, notifications
-and reports arrive through Phases 6–7 using the same layering.
+`house_rankings` view, never stored ad hoc (AC-5). Phase 6 implements
+announcements and notifications through the same layers
+(`AnnouncementController`/`NotificationController` + Form Requests +
+`AnnouncementPolicy`/`NotificationPolicy`), with the draft → publish →
+archive lifecycle, its audit entries and the in-app notification fan-out
+committed in one transaction in `AnnouncementService` +
+`NotificationService`; the same service also delivers reminders from the
+hourly `notifications:event-reminders` scheduler command, and event
+scheduling/point awards fan out from their own transactions. Reports arrive
+in Phase 7 using the same layering.
 
 ## 4. Frontend architecture
 
@@ -147,7 +155,8 @@ list in `constraints.md` §4):
   (from Phase 3: assignments/transfers, student and house mutations; from
   Phase 4: event create/update/status/delete, manual attendance,
   QR check-ins and corrections; from Phase 5: point rule create/update,
-  point awards and voids).
+  point awards and voids; from Phase 6: announcement
+  create/update/publish/archive).
 - **Docs:** Scramble generates the OpenAPI 3 document at `/docs/api` and
   `/docs/api.json`.
 - **Config:** all environment-specific values and secrets come from `.env`

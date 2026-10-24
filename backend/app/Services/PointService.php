@@ -21,7 +21,10 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class PointService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly NotificationService $notifications,
+    ) {}
 
     /** Record a new award. Signed points allow penalties (negative rows). */
     public function award(
@@ -58,6 +61,16 @@ class PointService
                 ],
                 ip: $ip,
                 platform: $platform,
+            );
+
+            // Keep the house audience informed (Module 9 fan-out inside
+            // the same transaction — award and delivery never diverge).
+            $this->notifications->notifyPointsAwarded(
+                $houseId,
+                $points > 0
+                    ? "Your house earned {$points} point".(abs($points) === 1 ? '' : 's')
+                    : abs($points).' point'.(abs($points) === 1 ? '' : 's').' were deducted from your house',
+                $remarks,
             );
 
             return $award;

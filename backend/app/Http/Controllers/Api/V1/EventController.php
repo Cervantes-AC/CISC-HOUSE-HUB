@@ -10,6 +10,7 @@ use App\Http\Requests\Api\V1\UpdateEventStatusRequest;
 use App\Http\Resources\EventResource;
 use App\Models\Event;
 use App\Services\AuditLogger;
+use App\Services\NotificationService;
 use App\Services\QrTokenService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +31,7 @@ class EventController extends Controller
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly QrTokenService $qr,
+        private readonly NotificationService $notifications,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -154,6 +156,13 @@ class EventController extends Controller
             $event->update(['status' => $target->value]);
 
             $this->recordAudit($request, 'event.status', $event, $old, ['status' => $target->value]);
+
+            // Draft → scheduled is the event's public moment: fan out
+            // "new event" notifications to the invited houses' audiences
+            // inside the same transaction (Module 9, backend.md §4.9).
+            if ($old['status'] === EventStatus::Draft->value && $target === EventStatus::Scheduled) {
+                $this->notifications->notifyEventCreated($event);
+            }
         });
 
         return ApiResponse::ok(new EventResource($event->refresh()->load('houses')));

@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HouseAssignmentController;
 use App\Http\Controllers\Api\V1\HouseController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PointAwardController;
 use App\Http\Controllers\Api\V1\PointRuleController;
 use App\Http\Controllers\Api\V1\RankingController;
@@ -80,4 +82,17 @@ Route::middleware('auth')->group(function () {
     Route::get('houses/{house}/points', [PointAwardController::class, 'housePoints']);
 
     Route::get('rankings', [RankingController::class, 'index']);
+
+    // Module 9: announcements and notifications (backend.md §4.9). Feed is
+    // audience-filtered; publish/archive are explicit audited transitions;
+    // the inbox is hard-scoped to the caller ("only own notifications").
+    Route::resource('announcements', AnnouncementController::class)
+        ->only(['index', 'show', 'store', 'update']);
+    Route::post('announcements/{announcement}/publish', [AnnouncementController::class, 'publish']);
+    Route::post('announcements/{announcement}/archive', [AnnouncementController::class, 'archive']);
+
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead']);
+    Route::get('notifications/{notification}', [NotificationController::class, 'show']);
+    Route::patch('notifications/{notification}', [NotificationController::class, 'markRead']);
 });

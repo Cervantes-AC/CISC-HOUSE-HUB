@@ -48,6 +48,14 @@ Current endpoints:
 | POST | `/api/v1/events/{id}/attendance` | admin or officer | Manual record — reason mandatory, transactional + audited |
 | POST | `/api/v1/attendance/verify` | student (rate-limit 10/min/user+IP) | Server-validated QR + geofence check-in; every attempt traced |
 | DELETE | `/api/v1/attendance/{id}` | admin or own-house officer | Correction — reason + audited removal of the row |
+| GET | `/api/v1/point-rules` | authenticated | Approved point rules (writes are admin-only) |
+| POST | `/api/v1/point-rules` | admin | Create rule (signed non-zero points) |
+| PATCH | `/api/v1/point-rules/{id}` | admin | Update / deactivate rule (retire, never delete) |
+| GET | `/api/v1/point-awards` | authenticated | Ledger with house/event/rule/date/voided filters + pagination |
+| POST | `/api/v1/point-awards` | admin, or officer for own house | Award points — event and/or rule required, transactional + audited |
+| POST | `/api/v1/point-awards/{id}/void` | admin, or own-house officer | Reversal — reason mandatory; already voided → 409 |
+| GET | `/api/v1/houses/{id}/points` | authenticated | One house's history + standing from the view |
+| GET | `/api/v1/rankings` | authenticated | Current standings from the derived `house_rankings` view (voided rows excluded, ties share a rank) |
 | GET | `/docs/api`, `/docs/api.json` | dev/local | Scramble OpenAPI 3 document |
 
 SPA cookie flow: call `GET /sanctum/csrf-cookie` first (the request must carry
@@ -80,6 +88,20 @@ attempt + `audit_logs` entry in one `DB::transaction`, and the
 `UNIQUE(event_id, student_id)` constraint plus a pre-check make reuse return
 409. The `qr_secret` itself never leaves the backend and is not serialized
 by any resource (`constraints.md` §5, AC-4).
+
+Phase 5 adds the `point-rules`, `point-awards` and `rankings` resources.
+`point_awards` is an **append-only ledger** (`constraints.md` §4.6): the only
+writes are an award row or a complete void (reason + actor + timestamp), and
+both commit atomically with their `audit_logs` entry inside
+`DB::transaction` — voids take a `FOR UPDATE` row lock so a concurrent
+double-void gets 409 instead of corrupting history. Awards must reference an
+event and/or an active rule (mirroring `point_awards_needs_source`), and an
+event-referencing award is only accepted for a participating house.
+Rankings are never stored ad hoc: `GET /rankings` reads the
+`house_rankings` view, which sums only non-voided rows with `RANK()` so
+ties share a rank — standings are reproducible from the ledger
+(`constraints.md` AC-5). Officers act only within their own house
+(`backend.md` §7.2); rules are admin-maintained and read-open.
 
 ## 2. Response envelope
 

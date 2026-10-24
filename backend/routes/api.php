@@ -6,6 +6,9 @@ use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HouseAssignmentController;
 use App\Http\Controllers\Api\V1\HouseController;
+use App\Http\Controllers\Api\V1\PointAwardController;
+use App\Http\Controllers\Api\V1\PointRuleController;
+use App\Http\Controllers\Api\V1\RankingController;
 use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
@@ -63,4 +66,18 @@ Route::middleware('auth')->group(function () {
     Route::post('attendance/verify', [AttendanceController::class, 'verify'])
         ->middleware('throttle:check-in');
     Route::delete('attendance/{attendance}', [AttendanceController::class, 'destroy']);
+
+    // Module 5: points and rankings (backend.md §4.5). Rules are admin-maintained;
+    // awards/voids are the only ledger writes — transactional + audited, never
+    // edited or deleted (constraints.md §4.6). Rankings read the derived view.
+    Route::get('point-rules', [PointRuleController::class, 'index']);
+    Route::post('point-rules', [PointRuleController::class, 'store']);
+    Route::patch('point-rules/{pointRule}', [PointRuleController::class, 'update']);
+
+    Route::get('point-awards', [PointAwardController::class, 'index']);
+    Route::post('point-awards', [PointAwardController::class, 'store']);
+    Route::post('point-awards/{pointAward}/void', [PointAwardController::class, 'void']);
+    Route::get('houses/{house}/points', [PointAwardController::class, 'housePoints']);
+
+    Route::get('rankings', [RankingController::class, 'index']);
 });

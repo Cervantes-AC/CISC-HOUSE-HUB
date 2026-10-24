@@ -9,14 +9,16 @@ audit logs.
 Web, desktop, and mobile clients share one Laravel REST API so data and
 business rules stay consistent everywhere.
 
-> **Current status:** Phases 1–4 complete — project foundation, the full
+> **Current status:** Phases 1–5 complete — project foundation, the full
 > approved PostgreSQL schema as migrations, Sanctum SPA authentication (login/
 > logout/me, role policies), the students/houses feature modules with
-> **transactional house assignments/transfers**, and **events + attendance**:
-> event lifecycle CRUD, manual officer-recorded attendance, and server-validated
-> short-lived single-use QR check-in with geofence enforcement — all writes
-> transactional and audited. Remaining feature modules are built in later phases
-> per `docs/backend docu/backend.md`.
+> **transactional house assignments/transfers**, **events + attendance**
+> (event lifecycle CRUD, manual officer-recorded attendance, server-validated
+> short-lived single-use QR check-in with geofence enforcement), and
+> **points + rankings** (append-only point ledger with admin-maintained rules,
+> house-scoped awards/voids, standings derived from the `house_rankings`
+> view) — all writes transactional and audited. Remaining feature modules are
+> built in later phases per `docs/backend docu/backend.md`.
 
 ## Tech stack
 
@@ -95,6 +97,11 @@ Key endpoints already available:
   `POST /api/v1/attendance/verify` (student QR + geofence check-in, rate-limited)
   · `DELETE /api/v1/attendance/{id}` (audited correction) — all writes
   transactional + audited
+- `http://127.0.0.1:8000/api/v1/point-rules` · `/point-awards` (+
+  `POST /point-awards/{id}/void`) · `/houses/{id}/points` · `/rankings` —
+  append-only point ledger (admin-maintained rules; awards/voids are the only
+  writes, transactional + audited) and standings derived from the
+  `house_rankings` view
 - `GET http://127.0.0.1:8000/docs/api` — OpenAPI 3 UI (Scramble)
 
 > `db:seed` creates a **local-only** bootstrap admin (`admin@cischouse.test` /

@@ -35,7 +35,7 @@ backend/            Laravel 12 application (PHP 8.2, PostgreSQL)
   app/Http/Resources/            Response shaping (API Resources)
   app/Models/                    Eloquent models
   app/Policies/                  Resource-level authorization
-  app/Services/                  Business rules (HouseAssignmentService, AttendanceService, QrTokenService, AuditLogger)
+  app/Services/                  Business rules (HouseAssignmentService, AttendanceService, QrTokenService, PointService, AuditLogger)
   database/migrations            Full approved schema (raw SQL, native PG features)
   routes/api.php                 All v1 routes
   tests/Feature/Api/             HTTP/authorization tests
@@ -73,9 +73,14 @@ Requests + `StudentPolicy`/`HousePolicy`/`HouseAssignmentPolicy`, with the trans
 events and attendance through the same layers (`EventController`/
 `AttendanceController` + Form Requests + `EventPolicy`/`AttendancePolicy`),
 with the rotating-token math in `QrTokenService` and the transactional
-manual/QR check-in + attempt tracing + audit in `AttendanceService`.
-Points, announcements and reports arrive through Phases 5–7 using the same
-layering.
+manual/QR check-in + attempt tracing + audit in `AttendanceService`. Phase 5
+implements points and rankings through the same layers (`PointRuleController`/
+`PointAwardController`/`RankingController` + Form Requests +
+`PointRulePolicy`/`PointAwardPolicy`), with the append-only ledger writes
+(award / void with complete reversal data) and their audit entries committed
+atomically in `PointService`; standings are read straight from the derived
+`house_rankings` view, never stored ad hoc (AC-5). Announcements, notifications
+and reports arrive through Phases 6–7 using the same layering.
 
 ## 4. Frontend architecture
 
@@ -141,7 +146,8 @@ list in `constraints.md` §4):
   the append-only `audit_logs` table, inside the same transaction as the change
   (from Phase 3: assignments/transfers, student and house mutations; from
   Phase 4: event create/update/status/delete, manual attendance,
-  QR check-ins and corrections).
+  QR check-ins and corrections; from Phase 5: point rule create/update,
+  point awards and voids).
 - **Docs:** Scramble generates the OpenAPI 3 document at `/docs/api` and
   `/docs/api.json`.
 - **Config:** all environment-specific values and secrets come from `.env`

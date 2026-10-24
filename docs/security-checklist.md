@@ -33,17 +33,21 @@ only · ⬜ not started (scheduled phase).
   (no separate roles tables by schema design; values are the single source).
 - ✅ `UserPolicy` with **negative** authorization tests per role
   (`UsersAccessTest`: admin 200; officer/faculty/student 403; guest 401).
-- ✅ `StudentPolicy`, `HousePolicy`, `HouseAssignmentPolicy` (Phase 3) and
-  `EventPolicy`, `AttendancePolicy` (Phase 4) with negative per-role
+- ✅ `StudentPolicy`, `HousePolicy`, `HouseAssignmentPolicy` (Phase 3),
+  `EventPolicy`, `AttendancePolicy` (Phase 4) and `PointRulePolicy`,
+  `PointAwardPolicy` (Phase 5) with negative per-role
   authorization tests (`StudentAccessTest`, `HouseManagementTest`,
   `HouseAssignmentTest`, `EventManagementTest`, `AttendanceManualTest`,
-  `QrCheckInTest`); remaining resources as each module lands (Phase 5+).
+  `QrCheckInTest`, `PointRuleTest`, `PointAwardTest`, `RankingTest`);
+  remaining resources as each module lands (Phase 6+).
 - ✅ Server-derived actor identity: never trust client `user_id`, `role`,
   `house_id`, or `recorded_by` — Form Request `authorize()` + policies resolve
   the actor from the session; assignment/transfer records `assigned_by` from the
   authenticated user (Phase 3); attendance `house_id` is derived from the
   student's active assignment and manual `recorded_by` from the session, never
-  the payload (Phase 4).
+  the payload (Phase 4); point awards record `awarded_by`/`voided_by` from the
+  session and officers are confined to their own house by the parameter policy
+  (Phase 5).
 - ✅ QR + geofence check-in is validated entirely server-side (`QrTokenService`
   + `AttendanceService`, Phase 4): rotating HMAC window tokens keyed by the
   event's `qr_secret` (which never leaves the backend and is never serialized),
@@ -63,7 +67,9 @@ only · ⬜ not started (scheduled phase).
   passed to models: `LoginRequest`, `Store/UpdateStudentRequest`,
   `Store/UpdateHouseRequest`, `AssignHouseRequest` (Phases 2–3),
   `Store/UpdateEventRequest`, `UpdateEventStatusRequest`,
-  `RecordAttendanceRequest`, `QrCheckInRequest` (Phase 4).
+  `RecordAttendanceRequest`, `QrCheckInRequest` (Phase 4),
+  `Store/UpdatePointRuleRequest`, `StorePointAwardRequest`,
+  `VoidPointAwardRequest` (Phase 5).
 - ⬜ Explicit policy for unknown request fields (documented in
   `api-guidelines.md`: ignored, never forwarded to SQL).
 - ✅ Mass assignment protection is the Laravel default (`$fillable`); enforced
@@ -80,14 +86,17 @@ only · ⬜ not started (scheduled phase).
   `house_rankings` view, append-only `audit_logs` trigger.
 - ✅ One-active-assignment partial unique index; `UNIQUE(event_id, student_id)`
   attendance constraint — both violated-and-asserted in `SchemaIntegrityTest`.
-- 🟡 Transactions: house transfer/assign and every attendance write (manual,
-  QR check-in, correction) run inside `DB::transaction()` with their audit
-  entry (Phases 3–4, `HouseAssignmentService`/`AttendanceService`); point
-  corrections follow in Phase 5.
+- ✅ Transactions: house transfer/assign, every attendance write (manual,
+  QR check-in, correction) and every point ledger write (award, void, rule
+  create/update) run inside `DB::transaction()` with their audit
+  entry (Phases 3–5, `HouseAssignmentService`/`AttendanceService`/
+  `PointService`); voids additionally take a `FOR UPDATE` row lock so a
+  concurrent double-void returns 409 instead of corrupting history.
 - ✅ Append-only `audit_logs` trigger verified (UPDATE **and** DELETE raise
   `audit_logs is append-only`). Writes funnel through one `AuditLogger` service
-  (Phases 3–4): `house.assign`/`house.transfer`, `student.*`, `house.*`,
-  `event.*` and `attendance.*` (manual, checkin, delete) actions recorded
+  (Phases 3–5): `house.assign`/`house.transfer`, `student.*`, `house.*`,
+  `event.*`, `attendance.*` (manual, checkin, delete) and `point.*`
+  (award, void) / `point_rule.*` actions recorded
   inside the same transaction; more actions added per module.
 - ⬜ QR token generation is implemented and tested; formal penetration review
   of the replay surface deferred to Phase 8 hardening.
@@ -129,10 +138,11 @@ only · ⬜ not started (scheduled phase).
   house officer only sees students in their own house and a student account only
   sees its own profile (`StudentResource`); data-exposure review continues per
   module.
-- 🟡 Audit records for critical admin actions — transfers/assignments,
+- ✅ Audit records for critical admin actions — transfers/assignments,
   student/house writes, event lifecycle changes, manual attendance, QR
-  check-ins and corrections are logged (Phases 3–4); point awards/reversals
-  and role changes land with those modules (Phases 5–6). No
+  check-ins and corrections (Phases 3–4), and point awards/voids plus rule
+  maintenance (Phase 5) are logged. Role changes land with those modules
+  (Phase 6). No
   passwords or tokens are ever written to `audit_logs`.
 
 ## 9. Backup & recovery
@@ -149,7 +159,9 @@ only · ⬜ not started (scheduled phase).
    house is pending this matrix. Phase 4 lets officers create/update only
    events pinned to **their own house** (and only those they created) and
    record manual attendance for their own house — both may widen once the
-   matrix is confirmed.
+   matrix is confirmed. Phase 5 applies the same officer scope to points:
+   awards and voids are confined to the officer's own house; rules are
+   administrator-only.
 2. Registration policy: self-service vs administrator-managed accounts.
 3. Authentication split for desktop/mobile (token lifetimes, refresh, storage).
 4. QR workflow specifics — **implemented in Phase 4 with a chosen design**
@@ -158,4 +170,10 @@ only · ⬜ not started (scheduled phase).
    attendance guard); needs stakeholder sign-off to freeze.
 5. Primary-key strategy: the schema uses identity integers; the kickoff prompt
    mentioned UUIDs. Confirm which to standardize on before migrations.
-6. Point rules and approval flow; notifications channels beyond in-app.
+6. Point rules and approval flow — **implemented in Phase 5 with a chosen
+   design** (admin-maintained rules; append-only ledger where corrections are
+   complete voids, officers scoped to their own house; rankings derived from
+   the `house_rankings` view per AC-5); a multi-step award *approval* workflow
+   (award pending → second-person sign-off) is not in the approved schema and
+   would need stakeholder + adviser confirmation. Notifications channels
+   beyond in-app remain open (Phase 6).

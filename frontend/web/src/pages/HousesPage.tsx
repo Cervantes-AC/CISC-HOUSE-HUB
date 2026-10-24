@@ -6,7 +6,9 @@ interface House {
   id: number;
   name: string;
   description: string | null;
-  color: string | null;
+  // Backend HouseResource exposes the brand color as `color_hex`.
+  color_hex: string | null;
+  motto: string | null;
   members_count?: number;
 }
 
@@ -37,7 +39,7 @@ export function HousesPage() {
                 <div className="flex items-center gap-2">
                   <div
                     className="h-4 w-4 rounded-full"
-                    style={{ backgroundColor: house.color ?? "var(--color-primary)" }}
+                    style={{ backgroundColor: house.color_hex ?? "var(--color-primary)" }}
                   />
                   <h3 className="font-medium">{house.name}</h3>
                 </div>

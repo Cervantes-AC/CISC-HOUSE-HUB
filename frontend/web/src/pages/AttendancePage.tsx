@@ -3,10 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { client } from "@/api/client";
 import { DataState } from "@/components/ui/DataState";
 
+interface HouseRow {
+  house_id: number;
+  name: string;
+}
+
 interface HouseSummary {
   house_id: number;
-  house_name: string;
-  present_count: number;
+  present: number;
 }
 
 interface EventOption {
@@ -28,6 +32,15 @@ export function AttendancePage() {
     },
   });
 
+  const housesQuery = useQuery({
+    queryKey: ["houses", "select"],
+    queryFn: async () => {
+      const { data } = await client.GET("/v1/houses", { params: { query: { per_page: 100 } as never } });
+      const body = data as unknown as { data?: HouseRow[] };
+      return body?.data ?? [];
+    },
+  });
+
   const summaryQuery = useQuery({
     queryKey: ["attendance", "summary", eventId],
     enabled: eventId !== null,
@@ -35,8 +48,9 @@ export function AttendancePage() {
       const { data } = await client.GET("/v1/events/{event}/attendance/summary", {
         params: { path: { event: eventId! } },
       });
-      const body = data as unknown as { data?: HouseSummary[] };
-      return body?.data ?? [];
+      // Endpoint returns {event_id, total, by_house: [{house_id, present}]}.
+      const body = data as unknown as { by_house?: HouseSummary[] };
+      return body?.by_house ?? [];
     },
   });
 
@@ -78,8 +92,10 @@ export function AttendancePage() {
                 <tbody>
                   {summaries.map((s) => (
                     <tr key={s.house_id} className="border-t border-border">
-                      <td className="px-3 py-2">{s.house_name}</td>
-                      <td className="px-3 py-2">{s.present_count}</td>
+                      <td className="px-3 py-2">
+                        {housesQuery.data?.find((h) => h.house_id === s.house_id)?.name ?? `House #${s.house_id}`}
+                      </td>
+                      <td className="px-3 py-2">{s.present}</td>
                     </tr>
                   ))}
                 </tbody>

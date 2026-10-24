@@ -5,7 +5,8 @@ import { DataState } from "@/components/ui/DataState";
 interface RankingRow {
   rank: number;
   house_id: number;
-  house_name: string;
+  // RankingController emits `name` (not house_name).
+  name: string;
   total_points: number;
 }
 
@@ -39,7 +40,7 @@ export function RankingsPage() {
                 {rankings.map((r) => (
                   <tr key={r.house_id} className="border-t border-border">
                     <td className="px-3 py-2 font-mono">{r.rank}</td>
-                    <td className="px-3 py-2">{r.house_name}</td>
+                    <td className="px-3 py-2">{r.name}</td>
                     <td className="px-3 py-2 font-medium">{r.total_points}</td>
                   </tr>
                 ))}

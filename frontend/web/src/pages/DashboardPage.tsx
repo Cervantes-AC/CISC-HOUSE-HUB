@@ -37,12 +37,13 @@ export function DashboardPage() {
           query={rankingsQuery}
           empty={(d) => d.length === 0}
           render={(rankings) => {
+            // RankingController rows: {rank, house_id, name, total_points}.
             const chartData = (rankings as Array<{
-              house_name: string;
+              name: string;
               total_points: number;
               rank: number;
             }>).map((r) => ({
-              name: r.house_name,
+              name: r.name,
               points: r.total_points,
             }));
             return (

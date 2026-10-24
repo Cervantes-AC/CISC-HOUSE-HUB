@@ -11,8 +11,9 @@ interface Announcement {
   published_at: string | null;
   expires_at: string | null;
   house_id: number | null;
-  house_name: string | null;
-  author_name: string | null;
+  // Backend AnnouncementResource eager-loads house/author as nested objects.
+  house?: { id: number; name: string; color_hex: string } | null;
+  author?: { id: number; full_name: string } | null;
 }
 
 interface ListResult {
@@ -47,8 +48,8 @@ export function AnnouncementsPage() {
                   {a.body.length > 200 ? `${a.body.slice(0, 200)}…` : a.body}
                 </p>
                 <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-                  {a.house_name && <span className="rounded bg-muted px-1.5 py-0.5">{a.house_name}</span>}
-                  {a.author_name && <span>by {a.author_name}</span>}
+                  {a.house?.name && <span className="rounded bg-muted px-1.5 py-0.5">{a.house.name}</span>}
+                  {a.author?.full_name && <span>by {a.author.full_name}</span>}
                   {a.published_at && <span>{new Date(a.published_at).toLocaleDateString("en-PH", { timeZone: "Asia/Manila" })}</span>}
                 </div>
               </article>

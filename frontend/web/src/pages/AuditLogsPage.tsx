@@ -5,11 +5,12 @@ import { DataState } from "@/components/ui/DataState";
 
 interface AuditEntry {
   id: number;
-  user_id: number | null;
-  userName: string;
   action: string;
-  table_name: string | null;
-  record_id: number | null;
+  entity_type: string | null;
+  entity_id: number | null;
+  // Backend AuditLogResource eager-loads the actor as a nested user object.
+  actor: { id: number; full_name: string; email: string; role: string } | null;
+  actor_user_id: number | null;
   created_at: string;
 }
 
@@ -19,14 +20,14 @@ interface ListResult {
 }
 
 export function AuditLogsPage() {
-  const [table, setTable] = useState("");
+  const [entityType, setEntityType] = useState("");
   const [page, setPage] = useState(1);
 
   const query = useQuery({
-    queryKey: ["audit-logs", table, page],
+    queryKey: ["audit-logs", entityType, page],
     queryFn: async () => {
       const params: Record<string, string | number> = { page, per_page: 25 };
-      if (table) params.table = table;
+      if (entityType) params.entity_type = entityType;
       // Controller reads raw query(); Scramble doesn't emit typed params for this route.
       const { data } = await client.GET("/v1/audit-logs", { params: { query: params as never } });
       return (data as unknown as ListResult) ?? { data: [], meta: { current_page: 1, last_page: 1, total: 0 } };
@@ -38,13 +39,13 @@ export function AuditLogsPage() {
       <h1 className="text-2xl font-semibold">Audit Log</h1>
 
       <div className="flex items-center gap-3">
-        <label htmlFor="audit-table-filter" className="text-sm text-muted-foreground">Filter table:</label>
+        <label htmlFor="audit-table-filter" className="text-sm text-muted-foreground">Filter entity type:</label>
         <input
           id="audit-table-filter"
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          value={table}
-          onChange={(e) => { setTable(e.target.value); setPage(1); }}
-          placeholder="e.g. point_awards"
+          value={entityType}
+          onChange={(e) => { setEntityType(e.target.value); setPage(1); }}
+          placeholder="e.g. App\\Models\\Event"
         />
       </div>
 
@@ -60,7 +61,7 @@ export function AuditLogsPage() {
                   <tr>
                     <th className="px-3 py-2 font-medium">User</th>
                     <th className="px-3 py-2 font-medium">Action</th>
-                    <th className="px-3 py-2 font-medium">Table</th>
+                    <th className="px-3 py-2 font-medium">Entity</th>
                     <th className="px-3 py-2 font-medium">Record</th>
                     <th className="px-3 py-2 font-medium">When (PHT)</th>
                   </tr>
@@ -68,10 +69,10 @@ export function AuditLogsPage() {
                 <tbody>
                   {result.data.map((e) => (
                     <tr key={e.id} className="border-t border-border">
-                      <td className="px-3 py-2">{e.userName}</td>
+                      <td className="px-3 py-2">{e.actor?.full_name ?? "—"}</td>
                       <td className="px-3 py-2 font-mono text-xs">{e.action}</td>
-                      <td className="px-3 py-2">{e.table_name ?? "—"}</td>
-                      <td className="px-3 py-2">{e.record_id ?? "—"}</td>
+                      <td className="px-3 py-2">{e.entity_type ?? "—"}</td>
+                      <td className="px-3 py-2">{e.entity_id ?? "—"}</td>
                       <td className="px-3 py-2 text-xs">{new Date(e.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</td>
                     </tr>
                   ))}

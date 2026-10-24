@@ -7,12 +7,22 @@ interface EventItem {
   id: number;
   title: string;
   description: string | null;
-  event_date: string;
-  start_time: string;
-  end_time: string;
+  // Backend EventResource exposes ISO timestamps, not split date/time fields.
+  starts_at: string | null;
+  ends_at: string | null;
   status: string;
   venue_name: string;
   houses: { id: number; name: string }[];
+}
+
+/** Format an ISO timestamp as a short Manila-time date + time string. */
+function formatEventTime(iso: string | null): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 interface ListResult {
@@ -72,7 +82,7 @@ export function EventsPage() {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {evt.venue_name} · {evt.event_date} {evt.start_time}–{evt.end_time}
+                  {evt.venue_name} · {formatEventTime(evt.starts_at)} – {formatEventTime(evt.ends_at)}
                 </p>
                 {evt.houses.length > 0 && (
                   <p className="mt-1 text-xs text-muted-foreground">

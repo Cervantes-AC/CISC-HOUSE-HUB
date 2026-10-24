@@ -65,6 +65,10 @@ Current endpoints:
 | GET | `/api/v1/notifications` | authenticated | Own inbox only — `unread`/`type` filters, `meta.unread_count` badge |
 | POST | `/api/v1/notifications/mark-all-read` | authenticated | Sweeps the caller's unread rows only |
 | PATCH | `/api/v1/notifications/{id}` | owner | Mark read (idempotent); un-reading → 422; someone else's row → 403 |
+| GET | `/api/v1/reports/membership` | admin/officer (own house)/faculty | Student counts by house and course/year + paginated roster; `house_id`/`course`/`year_level` filters (foreign-house officer → 403) |
+| GET | `/api/v1/reports/attendance` | admin/officer (own house)/faculty | Bounded check-in counts and rates per event and house; `from`/`to` (≤365-day window, default last 30 days), `house_id`/`event_id`/`method` filters |
+| GET | `/api/v1/audit-logs` | admin | Newest-first audit trail with `action`/`entity_type`/`entity_id`/`actor_user_id`/`from`/`to` filters |
+| GET | `/api/v1/audit-logs/{auditLog}` | admin | One entry with actor and both value snapshots |
 | GET | `/docs/api`, `/docs/api.json` | dev/local | Scramble OpenAPI 3 document |
 
 SPA cookie flow: call `GET /sanctum/csrf-cookie` first (the request must carry
@@ -130,6 +134,23 @@ transactions. Out-of-app channels (email/SMS/push) remain an open decision;
 upcoming-event reminders run hourly via `php artisan
 notifications:event-reminders` (idempotent per event, scheduled in
 `bootstrap/app.php`).
+
+Phase 7 adds the read-only `reports` and `audit-logs` resources
+(`backend.md` §4.6/§6.2). Report access is a single Gate, `viewReports`
+(administrator, house officer, faculty — students are denied and use their
+own-profile endpoints), enforced in the Form Request `authorize()`. Officers
+are confined to their own house: a foreign `house_id` filter is a clean 403
+rather than a silent narrowing (§7.2 "scoped reports"), and no filter still
+scopes to their house server-side. Aggregates are derived at query time from
+the source rows — never cached or stored — so a report always matches the
+ledger (§9 "reports match source records"). Per the non-functional bound
+against unbounded reports (§9), the attendance window defaults to the last
+30 days and an explicit range may not exceed 365 days (`from > to` or an
+overlong range → 422); the attendance-rate denominator is house membership
+**as of each event's own start instant** (history-aware), not today's
+roster. `GET /audit-logs` is the read side of the trail every prior phase
+has been writing; it stays administrator-only until a stakeholder
+explicitly permits officers (security-checklist open decision).
 
 ## 2. Response envelope
 

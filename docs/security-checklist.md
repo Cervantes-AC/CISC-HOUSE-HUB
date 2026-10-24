@@ -35,13 +35,17 @@ only · ⬜ not started (scheduled phase).
   (`UsersAccessTest`: admin 200; officer/faculty/student 403; guest 401).
 - ✅ `StudentPolicy`, `HousePolicy`, `HouseAssignmentPolicy` (Phase 3),
   `EventPolicy`, `AttendancePolicy` (Phase 4), `PointRulePolicy`,
-  `PointAwardPolicy` (Phase 5) and `AnnouncementPolicy`,
-  `NotificationPolicy` (Phase 6) with negative per-role
-  authorization tests (`StudentAccessTest`, `HouseManagementTest`,
+  `PointAwardPolicy` (Phase 5), `AnnouncementPolicy`,
+  `NotificationPolicy` (Phase 6) and `AuditLogPolicy` (Phase 7) with negative
+  per-role authorization tests (`StudentAccessTest`, `HouseManagementTest`,
   `HouseAssignmentTest`, `EventManagementTest`, `AttendanceManualTest`,
   `QrCheckInTest`, `PointRuleTest`, `PointAwardTest`, `RankingTest`,
-  `AnnouncementTest`, `NotificationTest`);
-  remaining resources as each module lands (Phase 7+).
+  `AnnouncementTest`, `NotificationTest`, `MembershipReportTest`,
+  `AttendanceReportTest`, `AuditLogAccessTest`). Report access is a single
+  `viewReports` Gate (admin/officer/faculty; students denied) enforced in the
+  report Form Requests' `authorize()`, with officers confined to their own
+  house — a foreign `house_id` filter is 403, not a silent narrowing (§7.2
+  "scoped reports"). `AuditLogPolicy` is administrator-only.
 - ✅ Server-derived actor identity: never trust client `user_id`, `role`,
   `house_id`, or `recorded_by` — Form Request `authorize()` + policies resolve
   the actor from the session; assignment/transfer records `assigned_by` from the
@@ -75,6 +79,12 @@ only · ⬜ not started (scheduled phase).
   `Store/UpdatePointRuleRequest`, `StorePointAwardRequest`,
   `VoidPointAwardRequest` (Phase 5),
   `Store/UpdateAnnouncementRequest`, `MarkNotificationReadRequest` (Phase 6).
+  The Phase 7 report endpoints are reads but still route through Form Requests
+  (`MembershipReportRequest`, `AttendanceReportRequest`) that carry the
+  `viewReports` authorization check and the bounded-window filter rules
+  (attendance range ≤ 365 days, default last 30; `house_id` bounded to the
+  SMALLINT domain before the `exists` lookup so an out-of-range value is a
+  clean 422 rather than a driver error).
 - ⬜ Explicit policy for unknown request fields (documented in
   `api-guidelines.md`: ignored, never forwarded to SQL).
 - ✅ Mass assignment protection is the Laravel default (`$fillable`); enforced
@@ -150,8 +160,8 @@ only · ⬜ not started (scheduled phase).
   student/house writes, event lifecycle changes, manual attendance, QR
   check-ins and corrections (Phases 3–4), point awards/voids plus rule
   maintenance (Phase 5), and announcement create/update/publish/archive
-  (Phase 6) are logged. Role changes land with those modules
-  (Phase 7+). No
+  (Phase 6) are logged; the trail is now readable through the admin-only
+  `GET /api/v1/audit-logs` endpoints (Phase 7). No
   passwords or tokens are ever written to `audit_logs`.
 
 ## 9. Backup & recovery
@@ -172,7 +182,12 @@ only · ⬜ not started (scheduled phase).
    awards and voids are confined to the officer's own house; rules are
    administrator-only. Phase 6 extends it to content: officers may author,
    edit, publish and archive only announcements pinned to their own house
-   (general all-house items and every audience list stay admin-only).
+   (general all-house items and every audience list stay admin-only). Phase 7
+   applies the report scope of §7.2: administrators see the whole roll, house
+   officers only their own house, faculty the approved aggregate views, and
+   students no report endpoint at all (they use their own-profile reads).
+   Whether officers may also read the audit trail is a separate open decision
+   (see #8).
 2. Registration policy: self-service vs administrator-managed accounts.
 3. Authentication split for desktop/mobile (token lifetimes, refresh, storage).
 4. QR workflow specifics — **implemented in Phase 4 with a chosen design**
@@ -191,3 +206,13 @@ only · ⬜ not started (scheduled phase).
    (`notifications` table + owner-scoped inbox + hourly reminder command);
    email/SMS/push out-of-app channels require stakeholder approval and are
    not in the approved schema.
+8. Audit-trail read audience — **administrator-only is implemented in
+   Phase 7** (`AuditLogPolicy::viewAny`/`view` return true for admins only).
+   The §7.2 matrix allows officers to view audit logs "only if explicitly
+   permitted", but no such permission has been granted, so officers, faculty
+   and students are denied. Widening officer access requires a documented
+   stakeholder decision on which actions/houses an officer may see.
+9. Report window bounds — Phase 7 caps the attendance report at a 365-day
+   range with a 30-day default (NFR §9 "avoid unbounded reports"). The exact
+   maximum and whether membership reports should also carry a date bound are
+   **[TO CONFIRM]** with the adviser.

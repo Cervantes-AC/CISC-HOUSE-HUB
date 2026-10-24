@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AttendanceController;
+use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PointAwardController;
 use App\Http\Controllers\Api\V1\PointRuleController;
 use App\Http\Controllers\Api\V1\RankingController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
@@ -95,4 +97,11 @@ Route::middleware('auth')->group(function () {
     Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead']);
     Route::get('notifications/{notification}', [NotificationController::class, 'show']);
     Route::patch('notifications/{notification}', [NotificationController::class, 'markRead']);
+
+    // Module 8: reports (backend.md §4.6 — bounded aggregates, officers
+    // scoped to their own house) and the admin-only audit trail read.
+    Route::get('reports/membership', [ReportController::class, 'membership']);
+    Route::get('reports/attendance', [ReportController::class, 'attendance']);
+    Route::get('audit-logs', [AuditLogController::class, 'index']);
+    Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show']);
 });

@@ -35,7 +35,7 @@ backend/            Laravel 12 application (PHP 8.2, PostgreSQL)
   app/Http/Resources/            Response shaping (API Resources)
   app/Models/                    Eloquent models
   app/Policies/                  Resource-level authorization
-  app/Services/                  Business rules (HouseAssignmentService, AttendanceService, QrTokenService, PointService, AuditLogger)
+  app/Services/                  Business rules (HouseAssignmentService, AttendanceService, QrTokenService, PointService, NotificationService, AnnouncementService, ReportService, AuditLogger)
   database/migrations            Full approved schema (raw SQL, native PG features)
   routes/api.php                 All v1 routes
   tests/Feature/Api/             HTTP/authorization tests
@@ -87,8 +87,13 @@ archive lifecycle, its audit entries and the in-app notification fan-out
 committed in one transaction in `AnnouncementService` +
 `NotificationService`; the same service also delivers reminders from the
 hourly `notifications:event-reminders` scheduler command, and event
-scheduling/point awards fan out from their own transactions. Reports arrive
-in Phase 7 using the same layering.
+scheduling/point awards fan out from their own transactions. Phase 7
+implements the read-only reports and audit-log endpoints through the same
+layers (`ReportController`/`AuditLogController` + `MembershipReportRequest`/
+`AttendanceReportRequest` + `AuditLogPolicy` and the `viewReports` Gate),
+with the bounded aggregations derived at query time in `ReportService` —
+no new write path, so reports always mirror the audited source tables
+rather than a cached rollup.
 
 ## 4. Frontend architecture
 
@@ -156,7 +161,9 @@ list in `constraints.md` §4):
   Phase 4: event create/update/status/delete, manual attendance,
   QR check-ins and corrections; from Phase 5: point rule create/update,
   point awards and voids; from Phase 6: announcement
-  create/update/publish/archive).
+  create/update/publish/archive). Phase 7 adds no new audited write — it
+  exposes the read side of this trail through the admin-only
+  `GET /audit-logs` endpoints.
 - **Docs:** Scramble generates the OpenAPI 3 document at `/docs/api` and
   `/docs/api.json`.
 - **Config:** all environment-specific values and secrets come from `.env`

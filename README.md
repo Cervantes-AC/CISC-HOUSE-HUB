@@ -9,7 +9,7 @@ audit logs.
 Web, desktop, and mobile clients share one Laravel REST API so data and
 business rules stay consistent everywhere.
 
-> **Current status:** Phases 1–6 complete — project foundation, the full
+> **Current status:** Phases 1–7 complete — project foundation, the full
 > approved PostgreSQL schema as migrations, Sanctum SPA authentication (login/
 > logout/me, role policies), the students/houses feature modules with
 > **transactional house assignments/transfers**, **events + attendance**
@@ -19,7 +19,9 @@ business rules stay consistent everywhere.
 > house-scoped awards/voids, standings derived from the `house_rankings`
 > view), and **announcements + notifications** (draft → publish → archive
 > lifecycle with audience-filtered feeds, in-app notification fan-out
-> derived server-side, and an owner-only inbox) — all writes transactional
+> derived server-side, and an owner-only inbox), and **reports + audit-log
+> reads** (role-scoped membership and bounded attendance reports, plus the
+> admin-only audit trail) — all writes transactional
 > and audited. Remaining feature modules are
 > built in later phases per `docs/backend docu/backend.md`.
 
@@ -111,6 +113,12 @@ Key endpoints already available:
   publish with in-app notification fan-out, owner-only inbox; reminders via
   `php artisan notifications:event-reminders` (scheduled hourly)
 - `GET http://127.0.0.1:8000/docs/api` — OpenAPI 3 UI (Scramble)
+- `http://127.0.0.1:8000/api/v1/reports/membership` · `/reports/attendance` —
+  role-scoped read-only reports (`viewReports` Gate: admin/officer/faculty,
+  officers confined to their own house); attendance windows are bounded
+  (≤365 days, default last 30) with history-aware rates derived at query time
+- `http://127.0.0.1:8000/api/v1/audit-logs` (+ `/{auditLog}`) — admin-only read
+  side of the append-only audit trail, with action/entity/actor/date filters
 
 > `db:seed` creates a **local-only** bootstrap admin (`admin@cischouse.test` /
 > `password`, overridable via `ADMIN_EMAIL`/`ADMIN_PASSWORD`). It is never
@@ -182,8 +190,8 @@ npm run test       # Vitest (unit/component)
 3. Students + houses + assignments
 4. Events + attendance (+ QR)
 5. Points + rankings
-6. Announcements + audit logs
-7. Reports + frontend dashboards
+6. Announcements + notifications
+7. Reports + audit-log reads (backend) — frontend dashboards still pending
 8. Testing + Docker/Nginx deployment
 
 See `docs/backend docu/backend.md` §12 for the full phase plan and open

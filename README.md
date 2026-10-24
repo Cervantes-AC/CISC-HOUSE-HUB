@@ -9,7 +9,7 @@ audit logs.
 Web, desktop, and mobile clients share one Laravel REST API so data and
 business rules stay consistent everywhere.
 
-> **Current status:** Phases 1–7 complete — project foundation, the full
+> **Current status:** Phases 1–8 (backend) complete — project foundation, the full
 > approved PostgreSQL schema as migrations, Sanctum SPA authentication (login/
 > logout/me, role policies), the students/houses feature modules with
 > **transactional house assignments/transfers**, **events + attendance**
@@ -17,13 +17,15 @@ business rules stay consistent everywhere.
 > short-lived single-use QR check-in with geofence enforcement),
 > **points + rankings** (append-only point ledger with admin-maintained rules,
 > house-scoped awards/voids, standings derived from the `house_rankings`
-> view), and **announcements + notifications** (draft → publish → archive
+> view), **announcements + notifications** (draft → publish → archive
 > lifecycle with audience-filtered feeds, in-app notification fan-out
-> derived server-side, and an owner-only inbox), and **reports + audit-log
+> derived server-side, and an owner-only inbox), **reports + audit-log
 > reads** (role-scoped membership and bounded attendance reports, plus the
-> admin-only audit trail) — all writes transactional
-> and audited. Remaining feature modules are
-> built in later phases per `docs/backend docu/backend.md`.
+> admin-only audit trail), and **deployment infrastructure**
+> (Docker Compose, Nginx reverse proxy + SPA server, PHP-FPM container,
+> PostgreSQL init + backup/restore procedure) — all backend writes
+> transactional and audited. The Docker stack is authored and ready for
+> `docker compose up` once Docker is installed on the development machine.
 
 ## Tech stack
 
@@ -192,7 +194,9 @@ npm run test       # Vitest (unit/component)
 5. Points + rankings
 6. Announcements + notifications
 7. Reports + audit-log reads (backend) — frontend dashboards still pending
-8. Testing + Docker/Nginx deployment
+8. Deployment infrastructure (Docker Compose, Nginx, backup)
+9. Frontend integration + dashboards
+10. Hardening, accessibility, UAT + release
 
 See `docs/backend docu/backend.md` §12 for the full phase plan and open
 decisions requiring stakeholder confirmation.

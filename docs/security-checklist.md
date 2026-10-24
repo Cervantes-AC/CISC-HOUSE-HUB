@@ -129,25 +129,33 @@ only · ⬜ not started (scheduled phase).
 - ⚠️ **Local dev credentials** (`cisc_app_dev`, test DB password) currently sit
   in `phpunit.xml` and `.env` for convenience on this machine. These are
   throwaway local values and **must be replaced** with environment-provided
-  secrets before any shared/production use (Phase 8): read the test DB password
-  from an env var/CI secret, not from the committed `phpunit.xml`.
+  secrets before any shared/production use (Phase 8 follow-up): Docker
+  Compose now reads them from `.env` (`env_file`) so no credential is
+  baked into an image, but the committed `phpunit.xml` still hardcodes the
+  test DB password — read it from an env var/CI secret before UAT.
 - ⬜ Rotate any credential that has ever been exposed; keep production secrets
   out of images and source control (Phase 8).
 
 ## 6. Transport & headers
 
-- ⬜ HTTPS enforced in every non-local environment (Nginx TLS config, Phase 8).
+- 🟡 HTTPS Nginx config authored (`infra/nginx/default.conf` TLS block,
+  HSTS header, redirect from HTTP); **commented-out pending a certificate
+  and a running Docker environment to verify live** (Phase 8).
 - ✅ CORS restricted to an explicit allow-list with `supports_credentials`
   (not `*`) — `backend/config/cors.php`.
-- ⬜ Secure/SameSite cookies in production (`SESSION_SECURE_COOKIE=true`),
-  HSTS, and security headers via Nginx (Phase 8).
+- 🟡 Secure/SameSite cookies in production (`SESSION_SECURE_COOKIE=true`),
+  HSTS and security headers (`X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`) authored in the Nginx config — not yet exercised
+  because Docker is not live on this machine.
 
 ## 7. Error handling & information exposure
 
 - ✅ `bootstrap/app.php` returns a generic JSON error and hides internals when
   `APP_DEBUG=false`; verbose traces only in local debug.
-- ⬜ Confirm `APP_DEBUG=false` + `APP_ENV=production` in the deployment
-  pipeline; add a boot check (Phase 8).
+- 🟡 `docker-compose.yml` propagates `APP_ENV` and `APP_DEBUG` from the
+  host `.env`; Nginx config denies hidden files (`/.env`, `/.htaccess`); a
+  boot guard asserting `APP_DEBUG=false` in production remains to be
+  scripted (Phase 8 follow-up once Docker is live).
 
 ## 8. Privacy & auditing
 
@@ -166,8 +174,10 @@ only · ⬜ not started (scheduled phase).
 
 ## 9. Backup & recovery
 
-- ⬜ Documented backup, tested restore, and migration rollback procedure
-  (Phase 8, `deployment.md`).
+- 🟡 Documented backup, restore and migration-rollback procedure authored
+  (`infra/backup-restore.md`); live rehearsal deferred until the Docker
+  environment runs (or a shared PostgreSQL instance is available for a
+  dry-run restore + full test suite pass).
 
 ## Open decisions that affect security (need stakeholder confirmation)
 

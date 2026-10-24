@@ -48,7 +48,14 @@ frontend/web/        React 19 + Vite 6 + TypeScript SPA
   src/routes/         React Router configuration
   src/test/           Vitest setup and component tests
 docs/                Planning documents and these engineering docs
-infra/               (Phase 8) Docker Compose + Nginx
+infra/               Docker Compose + Nginx + backup procedure (Phase 8)
+  docker-compose.yml   Services: db (PG 17), app (PHP-FPM), web (Nginx)
+  nginx/               Reverse proxy + SPA + security headers
+  postgres/            Init SQL (test DB, UTC pinning)
+  backup-restore.md    Documented dump/restore/rollback procedure
+backend/
+  Dockerfile           Multi-stage (composer → php:8.2-fpm-alpine)
+  docker/php.ini       OPcache, upload limits, display_errors=Off
 ```
 
 Note: `frontend/desktop` and `frontend/mobile` are reserved for the
@@ -176,12 +183,16 @@ list in `constraints.md` §4):
 - **Charts:** exactly one library (Recharts **or** Chart.js) — not yet picked;
   open **[TO CONFIRM]** item tracked in `constraints.md` §9.
 
-## 9. Known deviation: local development environment
+## 9. Local development environment status
 
 `constraints.md` §2/§6 mandate **Docker Compose for local development**
-(environment parity). Docker is not installed on the current development
-machine, so Phase 1 was brought up natively (XAMPP PHP + local PostgreSQL 17
-service). This is documented as a deviation, not a decision to drop Docker:
-Docker Compose lands in Phase 8 per `deployment.md`, and all configuration is
-env-var driven so the switch introduces no code changes. **[TO CONFIRM] with
-the adviser whether Docker must be introduced earlier.**
+(environment parity). Phase 8 authors the Compose stack
+(`infra/docker-compose.yml`, `backend/Dockerfile`, Nginx and PostgreSQL
+configs) so `docker compose up` is the ready command once Docker is
+installed on the development machine. Current native setup (XAMPP PHP
+8.2 + local PostgreSQL 17) remains the primary development path because
+Docker Desktop is not yet available on this machine — a **documented
+deviation**, not a decision to drop Docker. All configuration is
+env-var driven, so switching to Compose introduces no code changes.
+**[TO CONFIRM] with the adviser whether Docker must be introduced before
+UAT/testing week.**

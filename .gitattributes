@@ -1,0 +1,24 @@
+# Normalize line endings: store LF in the repo, check out LF on every
+# platform. Eliminates the CRLF churn seen when tools on Windows write
+# LF files that git (core.autocrlf=true) then reports as modified.
+* text=auto eol=lf
+
+# Binary files — never rewrite contents.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.xz binary
+*.woff binary
+*.woff2 binary
+
+# Shell scripts must keep LF even without the text=auto hint.
+*.sh text eol=lf
+
+# Windows batch files must have CRLF to be runnable.
+*.bat text eol=crlf
+*.cmd text eol=crlf

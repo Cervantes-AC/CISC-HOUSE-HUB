@@ -104,15 +104,22 @@ rather than a cached rollup.
 
 ## 4. Frontend architecture
 
-- **Server state** is owned by TanStack Query (`src/features/**` hooks). No
-  data is duplicated into client-only stores.
-- **Routing** uses React Router with a shared `AppLayout`. Role-aware/protected
-  routes are added in later phases as UX guards only.
-- **API access** goes through `src/lib/api.ts`, which sends
-  `credentials: "include"` (Sanctum SPA cookies) and throws a typed `ApiError`
-  carrying the HTTP status and field-level validation messages. It will be
-  replaced by a generated `openapi-fetch` typed client once the Scramble
-  document covers the real endpoints.
+- **Auth:** `AuthProvider` context (`src/features/auth/`) checks session on
+  mount via `GET /v1/auth/me` and exposes `login`/`logout`. Sanctum CSRF is
+  fetched lazily before the first stateful request (401/419 retry handled).
+  `ProtectedRoute` guards routes: redirects unauthenticated users to `/login`
+  and optionally restricts by role (UX only — Laravel is the security boundary).
+- **API client:** `openapi-fetch` typed from the Scramble `api.json`
+  (`src/api/client.ts` + generated `schema.d.ts`); regenerate with
+  `npm run generate:api` after backend changes.
+- **Server state** is owned by TanStack Query (`src/features/**` hooks and
+  in-page `useQuery`). No data is duplicated into client-only stores.
+- **Routing** uses React Router v7 with a shared `AppLayout` (role-aware
+  sidebar, mobile-first). Feature routes added per module.
+- **Shared state components:** `DataState` renders loading, error, empty,
+  and success uniformly — every list/detail page uses it.
+- **Charts:** Recharts (bar chart) on the dashboard for house rankings;
+  selected over Chart.js for its React-native API.
 - **State coverage:** every integrated screen must render loading, empty,
   success, validation-error, and failure states (see `web.md`).
 - **Layout** is mobile-first and must remain usable from 360 px to desktop.

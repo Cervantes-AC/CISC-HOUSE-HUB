@@ -20,10 +20,14 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
-    // Local dev: forward /api to the Laravel dev server so cookie-based
-    // SPA auth works same-origin in the browser (CSRF/session friendly).
+    // Local dev: forward /api and /sanctum to the Laravel dev server so
+    // cookie-based SPA auth (CSRF + session) works same-origin in the browser.
     proxy: {
       "/api": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
+      "/sanctum": {
         target: "http://127.0.0.1:8000",
         changeOrigin: true,
       },

@@ -9,7 +9,7 @@ audit logs.
 Web, desktop, and mobile clients share one Laravel REST API so data and
 business rules stay consistent everywhere.
 
-> **Current status:** Phases 1–8 (backend) complete — project foundation, the full
+> **Current status:** Phases 1–8 (backend) + Phase 9a (frontend) complete — project foundation, the full
 > approved PostgreSQL schema as migrations, Sanctum SPA authentication (login/
 > logout/me, role policies), the students/houses feature modules with
 > **transactional house assignments/transfers**, **events + attendance**
@@ -195,7 +195,7 @@ npm run test       # Vitest (unit/component)
 6. Announcements + notifications
 7. Reports + audit-log reads (backend) — frontend dashboards still pending
 8. Deployment infrastructure (Docker Compose, Nginx, backup)
-9. Frontend integration + dashboards
+9. Frontend integration (9a: auth flow, typed client, dashboard, routing) + dashboards (9b: remaining module screens)
 10. Hardening, accessibility, UAT + release
 
 See `docs/backend docu/backend.md` §12 for the full phase plan and open

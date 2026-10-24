@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HouseAssignmentController;
 use App\Http\Controllers\Api\V1\HouseController;
@@ -45,4 +47,20 @@ Route::middleware('auth')->group(function () {
     Route::post('house-assignments', [HouseAssignmentController::class, 'store']);
     Route::get('house-assignments/{houseAssignment}', [HouseAssignmentController::class, 'show']);
     Route::get('students/{student}/house-assignments', [HouseAssignmentController::class, 'index']);
+
+    // Module 3: events (reads for all roles, drafts admin/creator-only;
+    // lifecycle transitions and the rotating QR display are staff-only).
+    Route::resource('events', EventController::class)
+        ->only(['index', 'show', 'store', 'update', 'destroy']);
+    Route::patch('events/{event}/status', [EventController::class, 'status']);
+    Route::get('events/{event}/qr-token', [EventController::class, 'qrToken']);
+
+    // Module 4: attendance (role-scoped reads; manual records and QR
+    // check-ins are transactional + audited; corrections keep their trail).
+    Route::get('events/{event}/attendance', [AttendanceController::class, 'index']);
+    Route::get('events/{event}/attendance/summary', [AttendanceController::class, 'summary']);
+    Route::post('events/{event}/attendance', [AttendanceController::class, 'store']);
+    Route::post('attendance/verify', [AttendanceController::class, 'verify'])
+        ->middleware('throttle:check-in');
+    Route::delete('attendance/{attendance}', [AttendanceController::class, 'destroy']);
 });

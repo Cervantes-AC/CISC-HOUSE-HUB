@@ -74,4 +74,9 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::Faculty;
     }
+
+    public function isStudent(): bool
+    {
+        return $this->role === UserRole::Student;
+    }
 }

@@ -51,6 +51,7 @@ export function AttendancePage() {
           <select
             value={eventId ?? ""}
             onChange={(e) => setEventId(e.target.value ? Number(e.target.value) : null)}
+            aria-label="Select event for attendance"
             className="rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             <option value="">Select a completed event…</option>

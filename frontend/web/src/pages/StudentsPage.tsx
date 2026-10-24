@@ -52,6 +52,7 @@ export function StudentsPage() {
 
       <input
         type="search"
+        aria-label="Search students by name or number"
         placeholder="Search by name or number…"
         value={search}
         onChange={(e) => { setSearch(e.target.value); setPage(1); }}

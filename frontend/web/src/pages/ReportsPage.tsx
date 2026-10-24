@@ -54,11 +54,13 @@ export function ReportsPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Reports</h1>
 
-      <div className="flex gap-2">
+      <div className="flex gap-2" role="tablist" aria-label="Report type">
         {(["membership", "attendance"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
+            role="tab"
+            aria-selected={tab === t}
             className={`rounded-full border px-4 py-1.5 text-sm capitalize transition-colors ${
               tab === t ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"
             }`}
@@ -68,11 +70,11 @@ export function ReportsPage() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="text-muted-foreground">From:</label>
-        <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
-        <label className="text-muted-foreground">To:</label>
-        <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
+      <div className="flex flex-wrap items-center gap-3 text-sm" role="group" aria-label="Date range filter">
+        <label htmlFor="report-from" className="text-muted-foreground">From:</label>
+        <input id="report-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
+        <label htmlFor="report-to" className="text-muted-foreground">To:</label>
+        <input id="report-to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
       </div>
 
       {tab === "membership" && (

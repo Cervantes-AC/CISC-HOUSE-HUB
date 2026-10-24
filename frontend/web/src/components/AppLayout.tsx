@@ -51,8 +51,16 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      {/* Skip-to-content link — visible on focus for keyboard users */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
+
       {/* Sidebar — hidden on mobile, shown on md+ */}
-      <aside className="hidden w-56 flex-col border-r border-border bg-muted/30 p-4 md:flex">
+      <aside className="hidden w-56 flex-col border-r border-border bg-muted/30 p-4 md:flex" role="complementary" aria-label="Sidebar">
         <div className="mb-6 flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
             C
@@ -62,7 +70,7 @@ export function AppLayout() {
             <p className="text-xs text-muted-foreground">Management</p>
           </div>
         </div>
-        <nav className="flex-1 space-y-1">
+        <nav className="flex-1 space-y-1" role="navigation" aria-label="Main navigation">
           {visibleItems.map((item) => (
             <NavLink
               key={item.to}
@@ -87,7 +95,8 @@ export function AppLayout() {
             <p className="text-xs text-muted-foreground">{user.role}</p>
             <button
               onClick={handleLogout}
-              className="mt-2 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              aria-label="Sign out of CISC House Hub"
+              className="mt-2 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <LogOut className="h-3 w-3" /> Sign out
             </button>
@@ -98,7 +107,7 @@ export function AppLayout() {
       {/* Main area */}
       <div className="flex flex-1 flex-col">
         {/* Mobile header */}
-        <header className="flex items-center justify-between border-b border-border px-4 py-3 md:hidden">
+        <header className="flex items-center justify-between border-b border-border px-4 py-3 md:hidden" role="banner">
           <div className="flex items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded bg-primary text-xs font-bold text-primary-foreground">
               C
@@ -106,17 +115,17 @@ export function AppLayout() {
             <span className="text-sm font-semibold">CISC House Hub</span>
           </div>
           {user && (
-            <button onClick={handleLogout} className="text-xs text-muted-foreground">
+            <button onClick={handleLogout} aria-label="Sign out" className="text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               Sign out
             </button>
           )}
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+        <main id="main-content" role="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6" tabIndex={-1}>
           <Outlet />
         </main>
 
-        <footer className="border-t border-border py-4">
+        <footer className="border-t border-border py-4" role="contentinfo">
           <p className="text-center text-xs text-muted-foreground">
             Java · Python · Perl — all times shown in Asia/Manila.
           </p>

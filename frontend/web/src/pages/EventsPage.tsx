@@ -41,7 +41,7 @@ export function EventsPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Events</h1>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter events by status">
         {STATUSES.map((s) => (
           <button
             key={s}

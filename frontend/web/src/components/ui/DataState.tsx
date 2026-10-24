@@ -23,7 +23,7 @@ interface Props<T> {
 export function DataState<T>({ query, render, empty }: Props<T>) {
   if (query.isPending) {
     return (
-      <div className="flex items-center justify-center py-12">
+      <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         <span className="ml-2 text-sm text-muted-foreground">Loading…</span>
       </div>
@@ -32,7 +32,7 @@ export function DataState<T>({ query, render, empty }: Props<T>) {
 
   if (query.isError) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+      <div role="alert" aria-live="assertive" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
         <p className="font-medium">Something went wrong</p>
         <p className="mt-1">{query.error?.message ?? "Unknown error"}</p>
       </div>
@@ -45,7 +45,7 @@ export function DataState<T>({ query, render, empty }: Props<T>) {
 
   if (empty && empty(query.data)) {
     return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
+      <div className="py-12 text-center text-sm text-muted-foreground" role="status" aria-live="polite">
         No records found.
       </div>
     );

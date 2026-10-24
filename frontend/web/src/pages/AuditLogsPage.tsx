@@ -38,8 +38,9 @@ export function AuditLogsPage() {
       <h1 className="text-2xl font-semibold">Audit Log</h1>
 
       <div className="flex items-center gap-3">
-        <label className="text-sm text-muted-foreground">Filter table:</label>
+        <label htmlFor="audit-table-filter" className="text-sm text-muted-foreground">Filter table:</label>
         <input
+          id="audit-table-filter"
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
           value={table}
           onChange={(e) => { setTable(e.target.value); setPage(1); }}

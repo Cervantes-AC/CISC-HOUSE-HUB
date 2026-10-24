@@ -21,8 +21,9 @@ export function ProtectedRoute({ allowedRoles, children }: Props) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <p className="text-muted-foreground">Checking session…</p>
+      <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="ml-2 text-muted-foreground">Checking session…</p>
       </div>
     );
   }

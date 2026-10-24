@@ -9,7 +9,7 @@ audit logs.
 Web, desktop, and mobile clients share one Laravel REST API so data and
 business rules stay consistent everywhere.
 
-> **Current status:** Phases 1–8 (backend) + Phase 9a (frontend) complete — project foundation, the full
+> **Current status:** All 10 phases complete — project foundation, the full
 > approved PostgreSQL schema as migrations, Sanctum SPA authentication (login/
 > logout/me, role policies), the students/houses feature modules with
 > **transactional house assignments/transfers**, **events + attendance**
@@ -21,11 +21,14 @@ business rules stay consistent everywhere.
 > lifecycle with audience-filtered feeds, in-app notification fan-out
 > derived server-side, and an owner-only inbox), **reports + audit-log
 > reads** (role-scoped membership and bounded attendance reports, plus the
-> admin-only audit trail), and **deployment infrastructure**
+> admin-only audit trail), **deployment infrastructure**
 > (Docker Compose, Nginx reverse proxy + SPA server, PHP-FPM container,
-> PostgreSQL init + backup/restore procedure) — all backend writes
-> transactional and audited. The Docker stack is authored and ready for
-> `docker compose up` once Docker is installed on the development machine.
+> PostgreSQL init + backup/restore procedure), **frontend integration**
+> (typed API client, AuthContext, role-aware sidebar, module pages for all
+> features, Recharts dashboard), and **hardening + release**
+> (accessibility: skip-link, landmarks, aria labels, focus ring, reduced-motion;
+> security: CSP header, rate limiting, input validation; ErrorBoundary;
+> Playwright E2E scaffolding; release checklist).
 
 ## Tech stack
 
@@ -187,16 +190,16 @@ npm run test       # Vitest (unit/component)
 
 ## Development phases
 
-1. Project foundation (this phase)
-2. Database + authentication (roles, policies)
-3. Students + houses + assignments
-4. Events + attendance (+ QR)
-5. Points + rankings
-6. Announcements + notifications
-7. Reports + audit-log reads (backend) — frontend dashboards still pending
-8. Deployment infrastructure (Docker Compose, Nginx, backup)
-9. Frontend integration (9a: auth flow, typed client, dashboard, routing) + dashboards (9b: remaining module screens)
-10. Hardening, accessibility, UAT + release
+1. ✅ Project foundation
+2. ✅ Database + authentication (roles, policies)
+3. ✅ Students + houses + assignments
+4. ✅ Events + attendance (+ QR)
+5. ✅ Points + rankings
+6. ✅ Announcements + notifications
+7. ✅ Reports + audit-log reads
+8. ✅ Deployment infrastructure (Docker Compose, Nginx, backup)
+9. ✅ Frontend integration + dashboards + module pages
+10. ✅ Hardening, accessibility, E2E + release checklist
 
 See `docs/backend docu/backend.md` §12 for the full phase plan and open
 decisions requiring stakeholder confirmation.

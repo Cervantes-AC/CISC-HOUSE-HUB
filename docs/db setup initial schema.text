@@ -1,0 +1,321 @@
+-- =====================================================================
+-- CISC House Hub - initial schema (PostgreSQL 17)
+-- ITSD 85 requirement D1/D2: keys, constraints, stored as a migration.
+-- Timestamps are UTC (timestamptz); the frontend converts to Asia/Manila.
+-- =====================================================================
+
+BEGIN;
+
+-- ---------- Enumerated types ----------
+CREATE TYPE user_role         AS ENUM ('admin', 'house_officer', 'faculty', 'student');
+CREATE TYPE event_status      AS ENUM ('draft', 'scheduled', 'ongoing', 'completed', 'cancelled');
+CREATE TYPE attendance_method AS ENUM ('qr_geofence', 'manual');
+CREATE TYPE attempt_result    AS ENUM ('accepted', 'rejected');
+CREATE TYPE reject_reason     AS ENUM (
+  'invalid_qr', 'expired_qr', 'outside_geofence', 'poor_gps_accuracy',
+  'house_not_allowed', 'duplicate', 'event_not_open', 'no_house_assigned', 'no_location'
+);
+CREATE TYPE notification_type AS ENUM ('announcement', 'event_created', 'event_reminder', 'points_awarded', 'system');
+
+-- ---------- Shared trigger: keep updated_at current ----------
+CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- =====================================================================
+-- Module 2: houses
+-- =====================================================================
+CREATE TABLE houses (
+  id           SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name         VARCHAR(30)  NOT NULL UNIQUE,          -- Java, Python, Perl
+  color_hex    CHAR(7)      NOT NULL CHECK (color_hex ~ '^#[0-9A-Fa-f]{6}$'),
+  motto        VARCHAR(200),
+  description  TEXT,
+  created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- =====================================================================
+-- Module 7: users and access
+-- =====================================================================
+CREATE TABLE users (
+  id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email          VARCHAR(255) NOT NULL,
+  password_hash  VARCHAR(255) NOT NULL,                -- bcrypt / Argon2 only (B3)
+  full_name      VARCHAR(150) NOT NULL,
+  role           user_role    NOT NULL,
+  officer_house_id SMALLINT REFERENCES houses(id),     -- house an officer manages
+  is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
+  failed_logins  SMALLINT     NOT NULL DEFAULT 0,
+  last_login_at  TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  CONSTRAINT users_email_format CHECK (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  CONSTRAINT users_officer_has_house CHECK (role <> 'house_officer' OR officer_house_id IS NOT NULL)
+);
+CREATE UNIQUE INDEX users_email_lower_uq ON users (lower(email));
+
+CREATE TABLE refresh_tokens (
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id     BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash  CHAR(64)    NOT NULL UNIQUE,             -- SHA-256 of the token, never the token
+  device      VARCHAR(100),                            -- 'web', 'mobile', 'desktop'
+  expires_at  TIMESTAMPTZ NOT NULL,
+  revoked_at  TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX refresh_tokens_user_idx ON refresh_tokens (user_id);
+
+-- =====================================================================
+-- Module 1: students
+-- =====================================================================
+CREATE TABLE students (
+  id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  student_number VARCHAR(20)  NOT NULL UNIQUE,
+  user_id        BIGINT UNIQUE REFERENCES users(id) ON DELETE SET NULL,  -- login account, if any
+  first_name     VARCHAR(80)  NOT NULL,
+  middle_name    VARCHAR(80),
+  last_name      VARCHAR(80)  NOT NULL,
+  course         VARCHAR(100) NOT NULL,                -- e.g. BSIT, BSCS, BSIS
+  year_level     SMALLINT     NOT NULL CHECK (year_level BETWEEN 1 AND 6),
+  is_active      BOOLEAN      NOT NULL DEFAULT TRUE,   -- "deactivate", never hard delete
+  deactivated_at TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  CONSTRAINT students_deactivation_consistent CHECK (is_active OR deactivated_at IS NOT NULL)
+);
+CREATE INDEX students_name_idx   ON students (last_name, first_name);
+CREATE INDEX students_course_idx ON students (course, year_level);
+
+-- =====================================================================
+-- Module 2: house assignment history (one ACTIVE house per student)
+-- =====================================================================
+CREATE TABLE house_assignments (
+  id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  student_id   BIGINT      NOT NULL REFERENCES students(id),
+  house_id     SMALLINT    NOT NULL REFERENCES houses(id),
+  assigned_by  BIGINT      NOT NULL REFERENCES users(id),
+  assigned_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ended_at     TIMESTAMPTZ,                            -- NULL = current assignment
+  reason       VARCHAR(300),                           -- required for transfers (app-level)
+  CONSTRAINT house_assignments_period CHECK (ended_at IS NULL OR ended_at >= assigned_at)
+);
+-- Core rule: a student has at most one open assignment at a time.
+CREATE UNIQUE INDEX house_assignments_one_active_uq
+  ON house_assignments (student_id) WHERE ended_at IS NULL;
+CREATE INDEX house_assignments_house_active_idx
+  ON house_assignments (house_id) WHERE ended_at IS NULL;
+
+-- =====================================================================
+-- Module 3: events (with geofence for the enabling technology)
+-- =====================================================================
+CREATE TABLE events (
+  id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title              VARCHAR(200) NOT NULL,
+  description        TEXT,
+  venue_name         VARCHAR(200) NOT NULL,
+  venue_latitude     NUMERIC(9,6) CHECK (venue_latitude  BETWEEN -90  AND 90),
+  venue_longitude    NUMERIC(9,6) CHECK (venue_longitude BETWEEN -180 AND 180),
+  geofence_radius_m  INTEGER      CHECK (geofence_radius_m BETWEEN 10 AND 5000),
+  max_gps_accuracy_m INTEGER      NOT NULL DEFAULT 50 CHECK (max_gps_accuracy_m > 0),
+  starts_at          TIMESTAMPTZ  NOT NULL,
+  ends_at            TIMESTAMPTZ  NOT NULL,
+  checkin_opens_at   TIMESTAMPTZ,                      -- defaults to starts_at in the app
+  checkin_closes_at  TIMESTAMPTZ,                      -- defaults to ends_at in the app
+  status             event_status NOT NULL DEFAULT 'draft',
+  qr_secret          VARCHAR(64)  NOT NULL,            -- server-only key for rotating QR tokens
+  qr_rotation_secs   SMALLINT     NOT NULL DEFAULT 30 CHECK (qr_rotation_secs BETWEEN 10 AND 300),
+  created_by         BIGINT       NOT NULL REFERENCES users(id),
+  created_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  CONSTRAINT events_time_order CHECK (ends_at > starts_at),
+  CONSTRAINT events_checkin_window CHECK (
+    checkin_opens_at IS NULL OR checkin_closes_at IS NULL OR checkin_closes_at > checkin_opens_at
+  ),
+  -- geofence is all-or-nothing
+  CONSTRAINT events_geofence_complete CHECK (
+    (venue_latitude IS NULL AND venue_longitude IS NULL AND geofence_radius_m IS NULL)
+    OR (venue_latitude IS NOT NULL AND venue_longitude IS NOT NULL AND geofence_radius_m IS NOT NULL)
+  )
+);
+CREATE INDEX events_starts_idx ON events (starts_at);
+CREATE INDEX events_status_idx ON events (status, starts_at);
+
+-- Which houses may participate in an event
+CREATE TABLE event_houses (
+  event_id  BIGINT   NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  house_id  SMALLINT NOT NULL REFERENCES houses(id),
+  PRIMARY KEY (event_id, house_id)
+);
+
+-- =====================================================================
+-- Module 4: attendance (accepted check-ins only; one per student per event)
+-- =====================================================================
+CREATE TABLE attendance (
+  id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id       BIGINT      NOT NULL REFERENCES events(id),
+  student_id     BIGINT      NOT NULL REFERENCES students(id),
+  house_id       SMALLINT    NOT NULL REFERENCES houses(id),   -- house at time of check-in
+  method         attendance_method NOT NULL,
+  checked_in_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  distance_m     NUMERIC(8,1),                                  -- result only, no location trail
+  gps_accuracy_m NUMERIC(8,1),
+  recorded_by    BIGINT REFERENCES users(id),                   -- officer, for manual entries
+  manual_reason  VARCHAR(300),
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT attendance_one_per_event UNIQUE (event_id, student_id),   -- prevents duplicates
+  CONSTRAINT attendance_manual_needs_officer CHECK (
+    method <> 'manual' OR (recorded_by IS NOT NULL AND manual_reason IS NOT NULL)
+  ),
+  CONSTRAINT attendance_qr_needs_distance CHECK (
+    method <> 'qr_geofence' OR distance_m IS NOT NULL
+  )
+);
+CREATE INDEX attendance_event_house_idx ON attendance (event_id, house_id);
+CREATE INDEX attendance_student_idx     ON attendance (student_id);
+
+-- T4 traceability: EVERY check-in attempt, accepted or rejected.
+-- Also the data source for the T5 evaluation (false accepts / rejects, response time).
+CREATE TABLE attendance_attempts (
+  id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id        BIGINT         NOT NULL REFERENCES events(id),
+  student_id      BIGINT         NOT NULL REFERENCES students(id),
+  user_id         BIGINT         NOT NULL REFERENCES users(id),
+  qr_token_ref    VARCHAR(64),                                  -- token window id, not the secret
+  result          attempt_result NOT NULL,
+  reject_reason   reject_reason,
+  distance_m      NUMERIC(8,1),
+  gps_accuracy_m  NUMERIC(8,1),
+  response_ms     INTEGER CHECK (response_ms >= 0),
+  client_platform VARCHAR(20),                                  -- 'mobile', 'web', 'desktop'
+  model_version   VARCHAR(30) NOT NULL DEFAULT 'geofence-v1',
+  created_at      TIMESTAMPTZ    NOT NULL DEFAULT now(),
+  CONSTRAINT attempts_reason_matches_result CHECK (
+    (result = 'accepted' AND reject_reason IS NULL)
+    OR (result = 'rejected' AND reject_reason IS NOT NULL)
+  )
+);
+CREATE INDEX attendance_attempts_event_idx ON attendance_attempts (event_id, created_at);
+
+-- =====================================================================
+-- Module 5: points and rankings
+-- =====================================================================
+CREATE TABLE point_rules (
+  id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name        VARCHAR(120) NOT NULL UNIQUE,            -- e.g. 'Event participation', '1st place'
+  description TEXT,
+  points      INTEGER      NOT NULL CHECK (points <> 0),
+  is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
+  created_by  BIGINT       NOT NULL REFERENCES users(id),
+  created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- Ledger: rows are never edited or deleted, only voided (kept for audit).
+CREATE TABLE point_awards (
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  house_id    SMALLINT    NOT NULL REFERENCES houses(id),
+  event_id    BIGINT      REFERENCES events(id),
+  rule_id     INTEGER     REFERENCES point_rules(id),
+  points      INTEGER     NOT NULL CHECK (points <> 0),    -- copied from rule; allows penalties
+  remarks     VARCHAR(300),
+  awarded_by  BIGINT      NOT NULL REFERENCES users(id),
+  awarded_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  voided_at   TIMESTAMPTZ,
+  voided_by   BIGINT      REFERENCES users(id),
+  void_reason VARCHAR(300),
+  CONSTRAINT point_awards_needs_source CHECK (event_id IS NOT NULL OR rule_id IS NOT NULL),
+  CONSTRAINT point_awards_void_complete CHECK (
+    (voided_at IS NULL AND voided_by IS NULL AND void_reason IS NULL)
+    OR (voided_at IS NOT NULL AND voided_by IS NOT NULL AND void_reason IS NOT NULL)
+  )
+);
+CREATE INDEX point_awards_house_idx ON point_awards (house_id) WHERE voided_at IS NULL;
+CREATE INDEX point_awards_event_idx ON point_awards (event_id);
+
+-- Accumulated points and ranking (ties share a rank)
+CREATE VIEW house_rankings AS
+SELECT h.id AS house_id,
+       h.name,
+       COALESCE(SUM(pa.points), 0)::INTEGER AS total_points,
+       RANK() OVER (ORDER BY COALESCE(SUM(pa.points), 0) DESC) AS rank
+FROM houses h
+LEFT JOIN point_awards pa ON pa.house_id = h.id AND pa.voided_at IS NULL
+GROUP BY h.id, h.name;
+
+-- =====================================================================
+-- Module 9: announcements and notifications
+-- =====================================================================
+CREATE TABLE announcements (
+  id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title         VARCHAR(200) NOT NULL,
+  body          TEXT         NOT NULL,
+  house_id      SMALLINT     REFERENCES houses(id),    -- NULL = all houses
+  is_pinned     BOOLEAN      NOT NULL DEFAULT FALSE,
+  author_id     BIGINT       NOT NULL REFERENCES users(id),
+  published_at  TIMESTAMPTZ,                           -- NULL = draft
+  expires_at    TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  CONSTRAINT announcements_expiry CHECK (expires_at IS NULL OR published_at IS NULL OR expires_at > published_at)
+);
+CREATE INDEX announcements_feed_idx ON announcements (published_at DESC) WHERE published_at IS NOT NULL;
+
+CREATE TABLE notifications (
+  id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id          BIGINT            NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type             notification_type NOT NULL,
+  title            VARCHAR(200)      NOT NULL,
+  body             TEXT,
+  announcement_id  BIGINT REFERENCES announcements(id) ON DELETE CASCADE,
+  event_id         BIGINT REFERENCES events(id) ON DELETE CASCADE,
+  scheduled_for    TIMESTAMPTZ NOT NULL DEFAULT now(),  -- reminders are created in advance
+  read_at          TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX notifications_inbox_idx ON notifications (user_id, scheduled_for DESC);
+CREATE INDEX notifications_unread_idx ON notifications (user_id) WHERE read_at IS NULL;
+
+-- =====================================================================
+-- Module 10: audit trail (append-only)
+-- =====================================================================
+CREATE TABLE audit_logs (
+  id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  actor_user_id  BIGINT REFERENCES users(id),          -- NULL for system actions
+  action         VARCHAR(60)  NOT NULL,                -- 'house.transfer', 'attendance.manual', ...
+  entity_type    VARCHAR(40)  NOT NULL,                -- 'student', 'attendance', 'point_award', ...
+  entity_id      BIGINT,
+  old_values     JSONB,
+  new_values     JSONB,
+  ip_address     INET,
+  client_platform VARCHAR(20),
+  created_at     TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE INDEX audit_logs_entity_idx ON audit_logs (entity_type, entity_id);
+CREATE INDEX audit_logs_actor_idx  ON audit_logs (actor_user_id, created_at DESC);
+CREATE INDEX audit_logs_time_idx   ON audit_logs (created_at DESC);
+
+CREATE OR REPLACE FUNCTION audit_logs_immutable() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'audit_logs is append-only';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER audit_logs_no_update_delete
+  BEFORE UPDATE OR DELETE ON audit_logs
+  FOR EACH ROW EXECUTE FUNCTION audit_logs_immutable();
+
+-- =====================================================================
+-- updated_at triggers
+-- =====================================================================
+CREATE TRIGGER houses_updated_at       BEFORE UPDATE ON houses       FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER users_updated_at        BEFORE UPDATE ON users        FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER students_updated_at     BEFORE UPDATE ON students     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER events_updated_at       BEFORE UPDATE ON events       FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER point_rules_updated_at  BEFORE UPDATE ON point_rules  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER announcements_updated_at BEFORE UPDATE ON announcements FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+COMMIT;

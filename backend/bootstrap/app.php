@@ -30,11 +30,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Every /api/* request answers in JSON. Without this, an unauthenticated
+        // request without an Accept header is redirected to the web `login`
+        // route — which this API-only app does not define — and surfaces as a
+        // 500 HTML page the SPA cannot parse.
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+
         // Render a consistent JSON envelope for API requests, and never leak
         // internal exception details (class name, message, trace) in
         // production — the generic 500 message is returned instead.
         $exceptions->render(function (Throwable $e, Request $request) {
-            if (! $request->expectsJson() || ! $request->is('api/*')) {
+            if (! $request->is('api/*')) {
                 return null; // let Laravel's default handling apply elsewhere
             }
 

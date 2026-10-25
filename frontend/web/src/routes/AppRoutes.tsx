@@ -1,27 +1,63 @@
-import { Routes, Route } from "react-router-dom";
+import { lazy } from "react";
+import { Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { ProtectedRoute } from "@/routes/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import { AuthLayout } from "@/components/AuthLayout";
 import { PublicLayout } from "@/components/PublicLayout";
 import { AccessDeniedPage } from "@/pages/AccessDeniedPage";
-import { AnnouncementsPage } from "@/pages/AnnouncementsPage";
-import { AttendancePage } from "@/pages/AttendancePage";
-import { AuditLogsPage } from "@/pages/AuditLogsPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { EventsPage } from "@/pages/EventsPage";
-import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
-import { HousesPage } from "@/pages/HousesPage";
 import { LegalPage } from "@/pages/LegalPage";
-import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { NotificationsPage } from "@/pages/NotificationsPage";
-import { RankingsPage } from "@/pages/RankingsPage";
-import { RegisterPage } from "@/pages/RegisterPage";
-import { ReportsPage } from "@/pages/ReportsPage";
-import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { RootPage } from "@/pages/RootPage";
-import { StudentsPage } from "@/pages/StudentsPage";
+
+/**
+ * Authed and account screens are loaded on demand: the public landing page
+ * should not pay for the dashboard's charts, the roster's forms or the
+ * officer-only report tables. Each import becomes its own chunk, and the
+ * layouts render a skeleton while it arrives.
+ */
+const DashboardPage = lazy(() =>
+  import("@/pages/DashboardPage").then((module) => ({ default: module.DashboardPage })),
+);
+const StudentsPage = lazy(() =>
+  import("@/pages/StudentsPage").then((module) => ({ default: module.StudentsPage })),
+);
+const HousesPage = lazy(() =>
+  import("@/pages/HousesPage").then((module) => ({ default: module.HousesPage })),
+);
+const EventsPage = lazy(() =>
+  import("@/pages/EventsPage").then((module) => ({ default: module.EventsPage })),
+);
+const AttendancePage = lazy(() =>
+  import("@/pages/AttendancePage").then((module) => ({ default: module.AttendancePage })),
+);
+const RankingsPage = lazy(() =>
+  import("@/pages/RankingsPage").then((module) => ({ default: module.RankingsPage })),
+);
+const AnnouncementsPage = lazy(() =>
+  import("@/pages/AnnouncementsPage").then((module) => ({ default: module.AnnouncementsPage })),
+);
+const NotificationsPage = lazy(() =>
+  import("@/pages/NotificationsPage").then((module) => ({ default: module.NotificationsPage })),
+);
+const ReportsPage = lazy(() =>
+  import("@/pages/ReportsPage").then((module) => ({ default: module.ReportsPage })),
+);
+const AuditLogsPage = lazy(() =>
+  import("@/pages/AuditLogsPage").then((module) => ({ default: module.AuditLogsPage })),
+);
+const LoginPage = lazy(() =>
+  import("@/pages/LoginPage").then((module) => ({ default: module.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import("@/pages/RegisterPage").then((module) => ({ default: module.RegisterPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import("@/pages/ForgotPasswordPage").then((module) => ({ default: module.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import("@/pages/ResetPasswordPage").then((module) => ({ default: module.ResetPasswordPage })),
+);
 
 export function AppRoutes() {
   return (

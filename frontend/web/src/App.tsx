@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 import { BrowserRouter } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppRoutes } from "@/routes/AppRoutes";
@@ -21,9 +22,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
+        {/* `reducedMotion="user"` makes every animation in the app honour the
+            OS setting without each component checking it. */}
+        <MotionConfig reducedMotion="user">
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </MotionConfig>
       </QueryClientProvider>
     </ErrorBoundary>
   );

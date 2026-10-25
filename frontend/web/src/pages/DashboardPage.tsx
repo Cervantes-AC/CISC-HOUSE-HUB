@@ -1,95 +1,524 @@
 import { useQuery } from "@tanstack/react-query";
-import { client } from "@/api/client";
-import { useAuth } from "@/features/auth/AuthContext";
-import { roleLabel } from "@/lib/roles";
-import { DataState } from "@/components/ui/DataState";
+import { Link } from "react-router-dom";
 import {
-  BarChart,
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  ClipboardList,
+  Megaphone,
+  Trophy,
+  Users,
+} from "lucide-react";
+import {
   Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from "recharts";
+import { client } from "@/api/client";
+import { DataState } from "@/components/ui/DataState";
+import { HouseMark } from "@/components/ui/HouseMark";
+import { SectionLabel } from "@/components/ui/SectionLabel";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { StatValue } from "@/components/ui/StatValue";
+import { Surface } from "@/components/ui/Surface";
+import { useAuth } from "@/features/auth/AuthContext";
+import { useNotificationSummary } from "@/features/notifications/api";
+import { houseBrand } from "@/lib/branding";
+import { formatDay, formatLongDate, formatMonth, formatRelative, formatTime } from "@/lib/format";
+import { canViewStudents, roleLabel } from "@/lib/roles";
+import { cn } from "@/lib/utils";
+
+/** RankingController rows: {rank, house_id, name, total_points}. */
+interface RankingRow {
+  rank: number;
+  house_id: number;
+  name: string;
+  total_points: number;
+}
+
+interface EventRow {
+  id: number;
+  title: string;
+  venue_name: string | null;
+  starts_at: string | null;
+  status: string;
+  houses?: { id: number; name: string }[];
+}
+
+/** Modules every authenticated role may open (all have `viewAny` = true). */
+const QUICK_ACTIONS = [
+  { to: "/events", label: "Events", icon: CalendarDays },
+  { to: "/attendance", label: "Attendance", icon: ClipboardList },
+  { to: "/rankings", label: "Rankings", icon: Trophy },
+  { to: "/announcements", label: "Announcements", icon: Megaphone },
+];
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const role = user?.role ?? "";
 
   const rankingsQuery = useQuery({
     queryKey: ["rankings"],
-    queryFn: async () => {
+    queryFn: async (): Promise<RankingRow[]> => {
       const { data } = await client.GET("/v1/rankings");
-      const body = data as { data?: unknown[] } | undefined;
-      return body?.data ?? [];
+      return (data as { data?: RankingRow[] } | undefined)?.data ?? [];
     },
   });
 
+  const notificationsQuery = useNotificationSummary();
+
+  const eventsQuery = useQuery({
+    queryKey: ["events", "upcoming"],
+    queryFn: async (): Promise<EventRow[]> => {
+      const { data } = await client.GET("/v1/events", {
+        // Scramble doesn't emit query params for resource-index routes; cast to bypass.
+        params: { query: { from: new Date().toISOString(), per_page: 10 } as never },
+      });
+      const rows = (data as { data?: EventRow[] } | undefined)?.data ?? [];
+
+      // The API filters by date; the status filter keeps drafts and cancelled
+      // events out of a "what's next" list.
+      return rows
+        .filter((event) => event.status === "scheduled" || event.status === "ongoing")
+        .sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""))
+        .slice(0, 4);
+    },
+  });
+
+  const studentsQuery = useQuery({
+    queryKey: ["students", "count"],
+    enabled: canViewStudents(role),
+    queryFn: async (): Promise<number> => {
+      const { data } = await client.GET("/v1/students", { params: { query: { per_page: 1 } as never } });
+      return (data as { meta?: { total?: number } } | undefined)?.meta?.total ?? 0;
+    },
+  });
+
+  const rankings = rankingsQuery.data ?? [];
+  const leader = rankings[0];
+  const leaderBrand = leader ? houseBrand(leader.name) : null;
+  const totalPoints = rankings.reduce((sum, row) => sum + row.total_points, 0);
+  const notifications = notificationsQuery.data;
+
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Welcome, {user?.full_name ?? "there"}
-          {user ? ` · ${roleLabel(user.role)}` : null}
-        </p>
-      </div>
+      {/* ── Page heading ──────────────────────────────────────────────── */}
+      <header className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <SectionLabel>{formatLongDate(new Date().toISOString())}</SectionLabel>
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Welcome, {user?.full_name ?? "there"}
+            {user ? ` · ${roleLabel(user.role)}` : null}
+          </p>
+        </div>
 
-      {/* House Standings Chart */}
-      <section className="rounded-lg border border-border bg-card p-4">
-        <h2 className="mb-4 text-lg font-medium">House Rankings</h2>
-        <DataState
-          query={rankingsQuery}
-          empty={(d) => d.length === 0}
-          render={(rankings) => {
-            // RankingController rows: {rank, house_id, name, total_points}.
-            const chartData = (rankings as Array<{
-              name: string;
-              total_points: number;
-              rank: number;
-            }>).map((r) => ({
-              name: r.name,
-              points: r.total_points,
-            }));
-            return (
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" fontSize={12} />
-                    <YAxis fontSize={12} />
-                    <Tooltip />
-                    <Bar
-                      dataKey="points"
-                      fill="var(--color-primary)"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+        <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
+          {QUICK_ACTIONS.map((action) => (
+            <Link
+              key={action.to}
+              to={action.to}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors duration-200 ease-quint hover:border-primary/40 hover:bg-accent"
+            >
+              <action.icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              {action.label}
+            </Link>
+          ))}
+          {canViewStudents(role) && (
+            <Link
+              to="/students"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors duration-200 ease-quint hover:border-primary/40 hover:bg-accent"
+            >
+              <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Students
+            </Link>
+          )}
+        </nav>
+      </header>
+
+      {/* ── Leader + headline numbers ─────────────────────────────────── */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.95fr)]">
+        <section className="relative isolate flex flex-col justify-between overflow-hidden rounded-hero bg-ink-deep p-6 text-white sm:p-7">
+          <div aria-hidden="true" className="tex-aurora pointer-events-none absolute inset-0" />
+          <div aria-hidden="true" className="tex-grain pointer-events-none absolute inset-0" />
+
+          <div className="relative">
+            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/60">
+              <Trophy className="h-3.5 w-3.5 text-cisc-yellow" aria-hidden="true" />
+              Current leader
+            </p>
+
+            {rankingsQuery.isPending && (
+              <div className="mt-6 flex items-center gap-4">
+                <Skeleton className="h-16 w-16 rounded-xl bg-white/10" />
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-28 bg-white/10" />
+                  <Skeleton className="h-4 w-20 bg-white/10" />
+                </div>
               </div>
-            );
-          }}
-        />
-      </section>
+            )}
 
-      {/* Quick summary cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <SummaryCard title="Role" value={user ? roleLabel(user.role) : "Guest"} />
-        <SummaryCard
-          title="Account status"
-          value={user?.is_active ? "Active" : "Pending activation"}
-        />
-        <SummaryCard title="Timezone" value="Asia/Manila (display)" />
+            {rankingsQuery.isError && (
+              <p className="mt-6 text-sm text-white/70">
+                Standings are unavailable right now. Try again from the rankings page.
+              </p>
+            )}
+
+            {rankingsQuery.isSuccess && !leader && (
+              <p className="mt-6 text-sm text-white/70">No points have been awarded yet.</p>
+            )}
+
+            {leader && (
+              <div className="mt-5 flex items-center gap-4">
+                {leaderBrand ? (
+                  <HouseMark slug={leaderBrand.slug} className="h-16 w-16 shrink-0 text-2xl" />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="h-16 w-16 shrink-0 rounded-xl bg-white/15 ring-1 ring-white/25"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-xl font-semibold tracking-tight">
+                    {leader.name} House
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">
+                    Rank {leader.rank} of {rankings.length}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {leader && (
+            <div className="relative mt-8 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-4xl font-semibold tracking-tight">
+                  <StatValue value={leader.total_points} />
+                </p>
+                <p className="mt-1 text-xs text-white/65">points from approved awards</p>
+              </div>
+              <Link
+                to="/rankings"
+                className="group inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ease-quint hover:border-white/50 hover:bg-white/10"
+              >
+                Rankings
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 ease-quint group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+          )}
+        </section>
+
+        <div
+          className={cn(
+            "grid gap-px overflow-hidden rounded-hero border border-border bg-border",
+            canViewStudents(role) ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3",
+          )}
+        >
+          <StatTile
+            label="Points awarded"
+            hint="Sum of every house total"
+            pending={rankingsQuery.isPending}
+            value={totalPoints}
+          />
+          <StatTile
+            label="Houses competing"
+            hint="Standings rows returned"
+            pending={rankingsQuery.isPending}
+            value={rankings.length}
+          />
+          <StatTile
+            label="Unread notifications"
+            hint="Your inbox"
+            pending={notificationsQuery.isPending}
+            value={notifications?.unread ?? 0}
+          />
+          {canViewStudents(role) && (
+            <StatTile
+              label="Students on record"
+              hint="Active and inactive"
+              pending={studentsQuery.isPending}
+              value={studentsQuery.data ?? 0}
+            />
+          )}
+        </div>
       </div>
+
+      {/* ── Standings + upcoming events ───────────────────────────────── */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Surface className="lg:col-span-2" padding="md">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight">House standings</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Totals come from the point ledger, not from hand-edited numbers.
+              </p>
+            </div>
+            <Link
+              to="/rankings"
+              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Full rankings
+            </Link>
+          </div>
+
+          <DataState
+            query={{ ...rankingsQuery, data: rankingsQuery.data }}
+            empty={(rows) => rows.length === 0}
+            render={(rows) => <StandingsChart rows={rows} />}
+          />
+        </Surface>
+
+        <Surface padding="md">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold tracking-tight">What&apos;s next</h2>
+            <Link
+              to="/events"
+              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              All events
+            </Link>
+          </div>
+
+          <DataState
+            query={eventsQuery}
+            empty={(rows) => rows.length === 0}
+            render={(rows) => (
+              <ul className="mt-4 divide-y divide-border">
+                {rows.map((event) => (
+                  <li key={event.id} className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0">
+                    <div className="flex w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-surface-2 py-1.5">
+                      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-subtle">
+                        {formatMonth(event.starts_at)}
+                      </span>
+                      <span className="text-base font-semibold leading-tight">
+                        {formatDay(event.starts_at)}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{event.title}</p>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {formatTime(event.starts_at)}
+                        {event.venue_name ? ` · ${event.venue_name}` : null}
+                      </p>
+                      {event.houses && event.houses.length > 0 && (
+                        <div className="mt-2 flex items-center gap-1.5">
+                          {event.houses.slice(0, 3).map((house) => {
+                            const brand = houseBrand(house.name);
+                            return (
+                              <span
+                                key={house.id}
+                                aria-hidden="true"
+                                className="h-2 w-2 rounded-full"
+                                style={{
+                                  backgroundColor: brand?.colorVar ?? "var(--primary)",
+                                }}
+                              />
+                            );
+                          })}
+                          <span className="sr-only">
+                            {event.houses.map((house) => `${house.name} House`).join(", ")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          />
+        </Surface>
+      </div>
+
+      {/* ── Notification feed ─────────────────────────────────────────── */}
+      <Surface padding="md">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
+            <h2 className="text-base font-semibold tracking-tight">Recent notifications</h2>
+          </div>
+          <Link
+            to="/notifications"
+            className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Open inbox
+          </Link>
+        </div>
+
+        <DataState
+          query={notificationsQuery}
+          empty={(data) => data.rows.length === 0}
+          render={(data) => (
+            <ul className="mt-4 grid gap-x-8 gap-y-1 sm:grid-cols-2">
+              {data.rows.map((notification) => (
+                <li
+                  key={notification.id}
+                  className="flex items-start gap-2.5 border-b border-border/70 py-3 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
+                      notification.is_read ? "bg-line-strong" : "bg-primary",
+                    )}
+                  />
+                  <div className="min-w-0">
+                    <p
+                      className={cn(
+                        "truncate text-sm",
+                        notification.is_read ? "text-muted-foreground" : "font-medium",
+                      )}
+                    >
+                      {notification.title}
+                    </p>
+                    {notification.body && (
+                      <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                        {notification.body}
+                      </p>
+                    )}
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
+                      {formatRelative(notification.scheduled_for ?? notification.created_at)}
+                      {notification.is_read ? null : " · Unread"}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        />
+      </Surface>
     </div>
   );
 }
 
-function SummaryCard({ title, value }: { title: string; value: string }) {
+function StatTile({
+  label,
+  hint,
+  value,
+  pending,
+}: {
+  label: string;
+  hint: string;
+  value: number;
+  pending: boolean;
+}) {
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
-      <p className="text-xs text-muted-foreground">{title}</p>
-      <p className="mt-1 text-lg font-medium">{value}</p>
+    <div className="bg-card p-5">
+      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">{label}</p>
+      {pending ? (
+        <Skeleton className="mt-3 h-8 w-16" />
+      ) : (
+        <p className="mt-2 text-3xl font-semibold tracking-tight">
+          <StatValue value={value} />
+        </p>
+      )}
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+function StandingsChart({ rows }: { rows: RankingRow[] }) {
+  const chartData = rows.map((row) => ({
+    name: row.name,
+    points: row.total_points,
+    color: houseBrand(row.name)?.colorVar ?? "var(--primary)",
+  }));
+
+  const maxPoints = Math.max(1, ...rows.map((row) => row.total_points));
+
+  return (
+    <div className="mt-4">
+      <figure>
+        {/* Decorative: the same numbers are printed in the list below and in
+            the sr-only figcaption. Recharts' accessibility layer would add a
+            focusable, aria-hidden wrapper — an axe `aria-hidden-focus` hit. */}
+        <div aria-hidden="true" className="h-56 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              accessibilityLayer={false}
+              data={chartData}
+              margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
+            >
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 4" />
+              <XAxis
+                dataKey="name"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+                width={44}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              />
+              <Tooltip
+                cursor={{ fill: "var(--surface-2)" }}
+                contentStyle={{
+                  borderRadius: 12,
+                  border: "1px solid var(--border)",
+                  background: "var(--card)",
+                  fontSize: 12,
+                  color: "var(--foreground)",
+                }}
+                formatter={(value) => [`${Number(value ?? 0)} points`, "Total"]}
+              />
+              <Bar dataKey="points" radius={[6, 6, 0, 0]} maxBarSize={72}>
+                {chartData.map((entry) => (
+                  <Cell key={entry.name} fill={entry.color} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <figcaption className="sr-only">
+          Total points by house:{" "}
+          {chartData.map((entry) => `${entry.name} ${entry.points}`).join(", ")}.
+        </figcaption>
+      </figure>
+
+      <ul className="mt-4 space-y-2.5">
+        {rows.map((row) => {
+          const brand = houseBrand(row.name);
+          const accent = brand?.colorVar ?? "var(--primary)";
+
+          return (
+            <li key={row.house_id} className="flex items-center gap-3">
+              <span className="w-4 shrink-0 font-mono text-xs text-ink-subtle">{row.rank}</span>
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: accent }}
+              />
+              <span className="w-24 shrink-0 truncate text-sm font-medium">{row.name} House</span>
+              <span
+                aria-hidden="true"
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3"
+              >
+                <span
+                  className="block h-full rounded-full transition-[width] duration-700 ease-quint"
+                  style={{
+                    width: `${Math.round((row.total_points / maxPoints) * 100)}%`,
+                    backgroundColor: accent,
+                  }}
+                />
+              </span>
+              <span className="w-12 shrink-0 text-right text-sm font-semibold tabular">
+                {row.total_points}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { client } from "@/api/client";
 import { useAuth } from "@/features/auth/AuthContext";
+import { roleLabel } from "@/lib/roles";
 import { DataState } from "@/components/ui/DataState";
 import {
   BarChart,
@@ -26,9 +27,13 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">
-        Welcome, {user?.name ?? "User"}
-      </h1>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">
+          Welcome, {user?.full_name ?? "there"}
+          {user ? ` · ${roleLabel(user.role)}` : null}
+        </p>
+      </div>
 
       {/* House Standings Chart */}
       <section className="rounded-lg border border-border bg-card p-4">
@@ -69,8 +74,11 @@ export function DashboardPage() {
 
       {/* Quick summary cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <SummaryCard title="Role" value={user?.role ?? "guest"} />
-        <SummaryCard title="Houses" value="Java · Python · Perl" />
+        <SummaryCard title="Role" value={user ? roleLabel(user.role) : "Guest"} />
+        <SummaryCard
+          title="Account status"
+          value={user?.is_active ? "Active" : "Pending activation"}
+        />
         <SummaryCard title="Timezone" value="Asia/Manila (display)" />
       </div>
     </div>

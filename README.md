@@ -80,6 +80,27 @@ CREATE DATABASE cisc_house_hub_test OWNER cisc_app;
 `cisc_house_hub` is the dev database; `cisc_house_hub_test` is used by PHPUnit.
 Change these names/credentials to suit your environment and keep them in `.env`.
 
+**Using Supabase-hosted PostgreSQL:** the app is already PostgreSQL, so no code
+changes are involved — only connection values. Use the Supabase **session
+pooler** (`aws-0-<region>.pooler.supabase.com`, port `5432`) with
+`DB_SSLMODE=require`, `DB_DATABASE=postgres` and the **tenant-qualified**
+username `postgres.<project-ref>` (plain `postgres` is rejected by the pooler).
+This project is wired in the staged layout: the local database stays active and
+Supabase is reached through a dedicated `supabase` connection fed by
+`SUPABASE_DB_*` in `backend/.env`:
+
+```powershell
+php artisan db:check-supabase                        # TLS + tenant preflight, writes nothing
+php artisan migrate --force --database=supabase      # 15 migrations
+php artisan db:seed --force --database=supabase      # houses + bootstrap admin
+```
+
+To make Supabase the application database instead, copy those values onto the
+plain `DB_*` keys and run `php artisan config:clear`. Full walkthrough —
+dashboard locations, data-migration/rollback steps and the RLS/secret-key
+rationale — is in [`docs/deployment.md` §3](docs/deployment.md). No Supabase API
+key is used or needed: the browser only ever talks to the Laravel API.
+
 ### 2. Backend (Laravel)
 
 ```powershell

@@ -189,6 +189,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/auth/register — self-service sign-up
+         * @description Always creates a `student` account with is_active = false and never
+         *     starts a session: an administrator must approve the account before it
+         *     can sign in (privilege-escalation guard, constraints.md §5).
+         */
+        post: operations["auth.register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/auth/forgot-password — send a reset link through the password
+         *     broker. The response is identical for known and unknown emails so the
+         *     endpoint cannot be used to enumerate accounts
+         */
+        post: operations["auth.forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST /api/v1/auth/reset-password — complete the reset with a broker token */
+        post: operations["auth.resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -522,6 +582,40 @@ export interface paths {
         patch: operations["pointRule.update"];
         trace?: never;
     };
+    "/v1/public/houses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET /api/v1/public/houses — public house branding for the landing page */
+        get: operations["public.houses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET /api/v1/public/rankings — the same derived standings members see */
+        get: operations["public.rankings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rankings": {
         parameters: {
             query?: never;
@@ -619,6 +713,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["user.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH /api/v1/users/{user} — role, activation state, officer house */
+        patch: operations["user.update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -640,6 +751,15 @@ export interface components {
          * @enum {string}
          */
         EventStatus: "draft" | "scheduled" | "ongoing" | "completed" | "cancelled";
+        /**
+         * ForgotPasswordRequest
+         * @description Password-reset request (POST /api/v1/auth/forgot-password). The response is
+         *     deliberately generic: it never reveals whether the email is registered.
+         */
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
+        };
         /** HealthResource */
         HealthResource: {
             application: string;
@@ -694,6 +814,38 @@ export interface components {
         RecordAttendanceRequest: {
             student_id: number;
             reason: string;
+        };
+        /**
+         * RegisterRequest
+         * @description Self-service registration (POST /api/v1/auth/register).
+         *
+         *     Only full_name/email/password are accepted. Role and activation state are
+         *     never client-controlled: the controller always creates a `student` account
+         *     with is_active = false, and an administrator approves it later
+         *     (privilege-escalation guard, constraints.md §5).
+         */
+        RegisterRequest: {
+            full_name: string;
+            /**
+             * Format: email
+             * @description users.email is uniquely indexed on lower(email), so the check
+             *     must be case-insensitive to give an accurate validation message.
+             */
+            email: string;
+            password: string;
+            password_confirmation: string;
+        };
+        /**
+         * ResetPasswordRequest
+         * @description Completes a password reset with the token issued by the password broker
+         *     (POST /api/v1/auth/reset-password).
+         */
+        ResetPasswordRequest: {
+            token: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            password_confirmation: string;
         };
         /**
          * StoreAnnouncementRequest
@@ -871,6 +1023,22 @@ export interface components {
             year_level?: number;
             is_active?: boolean;
         };
+        /**
+         * UpdateUserRequest
+         * @description Administrator account maintenance (PATCH /api/v1/users/{user}): role,
+         *     activation state and officer house. Password hashes are never accepted here.
+         */
+        UpdateUserRequest: {
+            role?: components["schemas"]["UserRole"];
+            is_active?: boolean;
+            officer_house_id?: number | null;
+        };
+        /**
+         * UserRole
+         * @description Application roles. Values match the PostgreSQL user_role enum exactly (constraints.md §3); changing them requires a schema migration.
+         * @enum {string}
+         */
+        UserRole: "admin" | "house_officer" | "faculty" | "student";
         /**
          * VoidPointAwardRequest
          * @description Voiding a ledger row (Module 5). The reversal path required by
@@ -1318,6 +1486,78 @@ export interface operations {
                         message: "The provided credentials are incorrect.";
                         errors: null;
                     };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.forgotPassword": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.resetPassword": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             422: components["responses"]["ValidationException"];
@@ -2097,6 +2337,44 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "public.houses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    "public.rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
     "ranking.index": {
         parameters: {
             query?: never;
@@ -2304,7 +2582,9 @@ export interface operations {
     };
     "user.index": {
         parameters: {
-            query?: never;
+            query?: {
+                is_active?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2321,6 +2601,73 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "user.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "user.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
 }

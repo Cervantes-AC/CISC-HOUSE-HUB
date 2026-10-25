@@ -2,33 +2,50 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 /**
- * E2E Smoke: Login → Dashboard flow (web.md §10, Phase 10).
+ * E2E Smoke (web.md §10): public landing page, sign-in and dashboard access.
  *
- * Requires running backend + seed data with:
+ * Requires the Vite dev server on :5173 with the Laravel API reachable through
+ * its proxy, and seed data containing:
  *   - admin@cischouse.test / password
  */
 
 const BASE = "http://localhost:5173";
 
-test.describe("Login and Dashboard", () => {
-  test("redirects unauthenticated visitors to /login", async ({ page }) => {
-    await page.goto(`${BASE}/`);
+async function signIn(page: import("@playwright/test").Page) {
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel("Email").fill("admin@cischouse.test");
+  await page.getByLabel("Password").fill("password");
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 10_000 });
+}
+
+test.describe("Public site", () => {
+  test("serves the landing page to guests", async ({ page }) => {
+    await page.goto(BASE);
+
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/every house/i);
+    await expect(page.getByRole("link", { name: /create account/i }).first()).toBeVisible();
+  });
+
+  test("protects the application routes", async ({ page }) => {
+    await page.goto(`${BASE}/students`);
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("login with valid credentials navigates to dashboard", async ({ page }) => {
-    await page.goto(`${BASE}/login`);
+  test("landing page passes axe accessibility scan", async ({ page }) => {
+    await page.goto(BASE);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+});
 
-    await page.getByLabel("Email").fill("admin@cischouse.test");
-    await page.getByLabel("Password").fill("password");
-    await page.getByRole("button", { name: /sign in/i }).click();
-
-    // Should land on dashboard (index route)
-    await expect(page).toHaveURL(BASE + "/", { timeout: 10_000 });
-    await expect(page.getByRole("heading", { name: /dashboard/i })).toBeVisible({ timeout: 10_000 });
+test.describe("Authentication", () => {
+  test("login with valid credentials navigates to the dashboard", async ({ page }) => {
+    await signIn(page);
+    await expect(page).toHaveURL(/\/dashboard/);
   });
 
-  test("login with invalid credentials shows error", async ({ page }) => {
+  test("login with invalid credentials shows an error", async ({ page }) => {
     await page.goto(`${BASE}/login`);
 
     await page.getByLabel("Email").fill("bad@cischouse.test");
@@ -38,40 +55,26 @@ test.describe("Login and Dashboard", () => {
     await expect(page.getByRole("alert")).toBeVisible({ timeout: 10_000 });
   });
 
-  test("sidebar navigation is keyboard accessible", async ({ page }) => {
-    // Login first
+  test("login page passes axe accessibility scan", async ({ page }) => {
     await page.goto(`${BASE}/login`);
-    await page.getByLabel("Email").fill("admin@cischouse.test");
-    await page.getByLabel("Password").fill("password");
-    await page.getByRole("button", { name: /sign in/i }).click();
-    await expect(page.getByRole("heading", { name: /dashboard/i })).toBeVisible({ timeout: 10_000 });
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+});
 
-    // Skip-link should appear on focus
+test.describe("Application shell", () => {
+  test("sidebar navigation is keyboard accessible", async ({ page }) => {
+    await signIn(page);
+
     await page.keyboard.press("Tab");
-    const skipLink = page.getByText("Skip to main content");
-    await expect(skipLink).toBeVisible();
+    await expect(page.getByText("Skip to main content")).toBeVisible();
 
-    // Navigate using Tab to sidebar links
-    await page.keyboard.press("Escape"); // dismiss skip
     const nav = page.getByRole("navigation", { name: /main navigation/i });
     await expect(nav).toBeVisible();
   });
 
   test("dashboard passes axe accessibility scan", async ({ page }) => {
-    // Login
-    await page.goto(`${BASE}/login`);
-    await page.getByLabel("Email").fill("admin@cischouse.test");
-    await page.getByLabel("Password").fill("password");
-    await page.getByRole("button", { name: /sign in/i }).click();
-    await expect(page.getByRole("heading", { name: /dashboard/i })).toBeVisible({ timeout: 10_000 });
-
-    // Run axe
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations).toEqual([]);
-  });
-
-  test("login page passes axe accessibility scan", async ({ page }) => {
-    await page.goto(`${BASE}/login`);
+    await signIn(page);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });

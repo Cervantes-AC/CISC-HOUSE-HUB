@@ -1,12 +1,12 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { AuthUser } from "@/features/auth/AuthContext";
 import type { ReactNode } from "react";
 
 /**
- * Route guard — redirects unauthenticated users to /login and optionally
- * restricts access by role. This is a UX convenience only; Laravel is the
- * real authorization boundary (web.md §3.2, security-checklist §2).
+ * Route guard — redirects unauthenticated users to /login and role-mismatched
+ * users to /access-denied. This is a UX convenience only; Laravel is the real
+ * authorization boundary (web.md §3.2, security-checklist §2).
  *
  * When used as a `<Route element={...}>` wrapper it renders `<Outlet />`.
  * When used as an inline component with children it renders the children.
@@ -18,22 +18,24 @@ interface Props {
 
 export function ProtectedRoute({ allowedRoles, children }: Props) {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
+      <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        <p className="ml-2 text-muted-foreground">Checking session…</p>
+        <span className="ml-2 text-sm text-muted-foreground">Checking session…</span>
       </div>
     );
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    // Remember the requested page so sign-in can return there.
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/access-denied" replace />;
   }
 
   return <>{children ?? <Outlet />}</>;

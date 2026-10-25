@@ -63,6 +63,9 @@ let csrfReady = false;
 
 const client = createClient<paths>({
   baseUrl: BASE_URL,
+  // Always ask for JSON: the API answers in JSON by design, and an explicit
+  // Accept header keeps error responses parseable behind any proxy.
+  headers: { Accept: "application/json" },
   fetch: async (input: Request) => {
     const method = input.method.toUpperCase();
     const isStateful = method !== "GET" && method !== "HEAD";
@@ -72,6 +75,11 @@ const client = createClient<paths>({
       csrfReady = true;
     }
 
+    // A Request body can only be consumed once, and building a new Request
+    // from `input` consumes it. Keep a clone so the 419 retry below can send
+    // the same payload again instead of throwing a construction error.
+    const retry = input.clone();
+
     const response = await performFetch(input, isStateful);
 
     // CSRF mismatch: refresh token once and retry the original request.
@@ -79,7 +87,7 @@ const client = createClient<paths>({
       csrfReady = false;
       await ensureCsrf();
       csrfReady = true;
-      return performFetch(input, true);
+      return performFetch(retry, true);
     }
 
     return response;

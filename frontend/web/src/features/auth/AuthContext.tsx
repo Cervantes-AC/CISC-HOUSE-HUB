@@ -1,95 +1,58 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useEffect,
-  type ReactNode,
-} from "react";
-import { client, resetCsrf } from "@/api/client";
+import { createContext, useContext } from "react";
+import type { Role } from "@/lib/roles";
 
 /**
- * Auth state provided via React context.
+ * Auth state shared by the provider and every consumer.
  *
- * Laravel is the real authorization boundary — this context mirrors the
- * server-side role so the frontend can conditionally render navigation,
- * route visibility, and action buttons (UX only).
+ * Authentication is cookie-based (Sanctum SPA): no token is stored in
+ * JavaScript. Laravel is the real authorization boundary — this context mirrors
+ * the server-side role so the UI can conditionally render navigation,
+ * routes and actions (UX only).
+ *
+ * The provider component lives in `AuthProvider.tsx`; this module exports no
+ * components so Fast Refresh keeps working when the provider changes.
  */
 
 export interface AuthUser {
   id: number;
-  name: string;
+  full_name: string;
   email: string;
-  role: "admin" | "house_officer" | "faculty" | "student";
+  role: Role;
   officer_house_id: number | null;
+  is_active: boolean;
+  last_login_at: string | null;
+  created_at: string | null;
 }
 
-interface AuthContextValue {
+export interface RegisterInput {
+  full_name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface ResetPasswordInput {
+  email: string;
+  token: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
+  register: (input: RegisterInput) => Promise<string>;
+  requestPasswordReset: (email: string) => Promise<string>;
+  resetPassword: (input: ResetPasswordInput) => Promise<string>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  // On mount, check for an existing session (page refresh, tab restore).
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data } = await client.GET("/v1/auth/me");
-        const body = data as { data?: AuthUser } | undefined;
-        if (!cancelled && body?.data) {
-          setUser(body.data);
-        }
-      } catch {
-        // 401 = not authenticated, expected for guests.
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const login = useCallback(async (email: string, password: string) => {
-    const { data, error, response } = await client.POST("/v1/auth/login", {
-      body: { email, password },
-    });
-    if (response.status === 401) {
-      const msg = (data as { message?: string } | undefined)?.message ?? "Invalid credentials.";
-      throw new Error(msg);
-    }
-    if (error) {
-      throw new Error("Login failed");
-    }
-    const body = data as { data?: AuthUser } | undefined;
-    if (body?.data) {
-      setUser(body.data);
-    }
-  }, []);
-
-  const logout = useCallback(async () => {
-    await client.POST("/v1/auth/logout", {});
-    setUser(null);
-    resetCsrf();
-  }, []);
-
-  return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
-}
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be inside AuthProvider");
+
   return ctx;
 }

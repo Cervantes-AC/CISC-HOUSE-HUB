@@ -1,70 +1,85 @@
 @import "tailwindcss";
 
 /*
- * CISC House Hub theme tokens (shadcn/ui convention).
- * House colors mirror the official houses: Java, Python, Perl.
- * Values are plain CSS custom properties so shadcn/ui components
- * and Tailwind utilities can reference them via `bg-primary` etc.
+ * CISC House Hub theme tokens.
+ *
+ * Colors come from docs/project docu/logo-branding.md §4 — the single place
+ * that records the institution's palette. Components reference the tokens
+ * (`bg-primary`, `bg-house-java`, …) and never inline a hex value.
  */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.2 0.02 265);
+  --background: #ffffff;
+  --foreground: #16211a;
 
-  --primary: oklch(0.45 0.18 265);
-  --primary-foreground: oklch(0.98 0.01 265);
+  /* System identity: deep green from the CISC logo */
+  --primary: #1b6b3a;
+  --primary-foreground: #ffffff;
+  --secondary: #eef4ef;
+  --secondary-foreground: #1b2b20;
 
-  --secondary: oklch(0.94 0.02 265);
-  --secondary-foreground: oklch(0.25 0.04 265);
+  --muted: #f2f5f2;
+  --muted-foreground: #5c6b60;
 
-  --muted: oklch(0.95 0.01 265);
-  --muted-foreground: oklch(0.5 0.02 265);
+  --card: #ffffff;
+  --card-foreground: #16211a;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 265);
+  --accent: #e8f2ec;
+  --accent-foreground: #14532d;
 
-  --accent: oklch(0.93 0.03 265);
-  --accent-foreground: oklch(0.25 0.04 265);
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
 
-  --destructive: oklch(0.55 0.22 25);
-  --destructive-foreground: oklch(0.98 0.01 25);
-
-  --border: oklch(0.9 0.01 265);
-  --input: oklch(0.9 0.01 265);
-  --ring: oklch(0.45 0.18 265);
+  --border: #dde5de;
+  --input: #d5ddd6;
+  --ring: #1b6b3a;
 
   --radius: 0.5rem;
 
-  /* House brand colors */
-  --house-java: oklch(0.55 0.19 45);
-  --house-python: oklch(0.55 0.15 240);
-  --house-perl: oklch(0.5 0.17 300);
+  /* CISC system brand tokens (logo-branding.md §6). `--primary` carries the
+     same green so components can use one conventional token everywhere. */
+  --cisc-green: #1b6b3a;
+  --cisc-yellow: #f5b800;
+
+  /* House colors — logo-branding.md §4 (approximate, [TO CONFIRM]) */
+  --house-java: #4c2a72;
+  --house-java-accent: #c9a13b;
+  --house-python: #2e2a17;
+  --house-python-accent: #b8912f;
+  --house-perl: #6b1220;
+  --house-perl-accent: #d4a72c;
+
+  color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.2 0.03 265);
-  --foreground: oklch(0.95 0.01 265);
+  --background: #101713;
+  --foreground: #e8efe9;
 
-  --primary: oklch(0.7 0.15 265);
-  --primary-foreground: oklch(0.2 0.03 265);
+  --primary: #4fae7b;
+  --primary-foreground: #08130d;
 
-  --secondary: oklch(0.3 0.04 265);
-  --secondary-foreground: oklch(0.9 0.02 265);
+  --secondary: #1c2a22;
+  --secondary-foreground: #e3ece6;
 
-  --muted: oklch(0.3 0.03 265);
-  --muted-foreground: oklch(0.7 0.02 265);
+  --muted: #1a2620;
+  --muted-foreground: #9db0a4;
 
-  --card: oklch(0.25 0.03 265);
-  --card-foreground: oklch(0.95 0.01 265);
+  --card: #16211b;
+  --card-foreground: #e8efe9;
 
-  --accent: oklch(0.35 0.05 265);
-  --accent-foreground: oklch(0.9 0.02 265);
+  --accent: #1f3128;
+  --accent-foreground: #d7e8dd;
 
-  --destructive: oklch(0.6 0.2 25);
-  --destructive-foreground: oklch(0.98 0.01 25);
+  --destructive: #f2857c;
+  --destructive-foreground: #2a0b09;
 
-  --border: oklch(0.35 0.03 265);
-  --input: oklch(0.35 0.03 265);
-  --ring: oklch(0.7 0.15 265);
+  --border: #2a3a31;
+  --input: #2a3a31;
+  --ring: #4fae7b;
+
+  --cisc-green: #4fae7b;
+
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -87,11 +102,32 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --color-cisc-green: var(--cisc-green);
+  --color-cisc-yellow: var(--cisc-yellow);
+
   --color-house-java: var(--house-java);
+  --color-house-java-accent: var(--house-java-accent);
   --color-house-python: var(--house-python);
+  --color-house-python-accent: var(--house-python-accent);
   --color-house-perl: var(--house-perl);
+  --color-house-perl-accent: var(--house-perl-accent);
 
   --radius-lg: var(--radius);
+}
+
+/* ─── Base surface ─── */
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--background);
+    color: var(--foreground);
+  }
 }
 
 /* ─── Accessibility: global focus ring ─── */

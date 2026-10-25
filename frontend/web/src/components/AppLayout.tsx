@@ -13,8 +13,10 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  Plus,
   ScrollText,
   Trophy,
+  UserCog,
   Users,
   X,
   type LucideIcon,
@@ -41,6 +43,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { to: "/rankings", label: "Rankings", icon: Trophy },
+      { to: "/points", label: "Points", icon: Plus },
     ],
   },
   {
@@ -75,6 +78,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
         roles: ["admin", "house_officer", "faculty"],
       },
       { to: "/audit-logs", label: "Audit Logs", icon: ScrollText, roles: ["admin"] },
+      { to: "/users", label: "User Accounts", icon: UserCog, roles: ["admin"] },
     ],
   },
 ];

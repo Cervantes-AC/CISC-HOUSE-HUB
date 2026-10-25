@@ -34,6 +34,9 @@ const AttendancePage = lazy(() =>
 const RankingsPage = lazy(() =>
   import("@/pages/RankingsPage").then((module) => ({ default: module.RankingsPage })),
 );
+const PointsPage = lazy(() =>
+  import("@/pages/PointsPage").then((module) => ({ default: module.PointsPage })),
+);
 const AnnouncementsPage = lazy(() =>
   import("@/pages/AnnouncementsPage").then((module) => ({ default: module.AnnouncementsPage })),
 );
@@ -45,6 +48,9 @@ const ReportsPage = lazy(() =>
 );
 const AuditLogsPage = lazy(() =>
   import("@/pages/AuditLogsPage").then((module) => ({ default: module.AuditLogsPage })),
+);
+const UsersPage = lazy(() =>
+  import("@/pages/UsersPage").then((module) => ({ default: module.UsersPage })),
 );
 const LoginPage = lazy(() =>
   import("@/pages/LoginPage").then((module) => ({ default: module.LoginPage })),
@@ -89,6 +95,7 @@ export function AppRoutes() {
             <Route path="events" element={<EventsPage />} />
             <Route path="attendance" element={<AttendancePage />} />
             <Route path="rankings" element={<RankingsPage />} />
+            <Route path="points" element={<PointsPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
 
@@ -97,9 +104,10 @@ export function AppRoutes() {
               <Route path="reports" element={<ReportsPage />} />
             </Route>
 
-            {/* Admin-only audit trail */}
+            {/* Admin-only audit trail and user management */}
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
               <Route path="audit-logs" element={<AuditLogsPage />} />
+              <Route path="users" element={<UsersPage />} />
             </Route>
           </Route>
         </Route>

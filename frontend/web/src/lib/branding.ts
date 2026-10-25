@@ -4,8 +4,22 @@
  *
  * The brand files in `public/branding/` are build-time copies of the single
  * source of truth in `assets/images/` (logo-branding.md §6 "copy into client
- * asset folders at build time"). House colors come from the backend
- * (`houses.color_hex`) whenever available; the tokens here are only fallbacks.
+ * asset folders at build time"):
+ *
+ *   assets/images/house_of_java.svg   → public/branding/house-java.svg
+ *   assets/images/house_of_python.svg → public/branding/house-python.svg
+ *   assets/images/house_of_perl.svg   → public/branding/house-perl.svg
+ *   assets/images/cisc_logo.svg       → public/branding/cisc-logo.svg
+ *
+ * Re-copy them whenever the source art changes: the copies are plain files, so
+ * nothing warns when they drift apart.
+ *
+ * Note: the house crest files are JPEG artwork wrapped in an `<svg>` shell, so
+ * they have an opaque white background — render them on a plate instead of
+ * blending them into a surface (`multiply` would erase them in the dark theme).
+ *
+ * House colors come from the backend (`houses.color_hex`) whenever available;
+ * the tokens here are only fallbacks.
  */
 
 export const SYSTEM_BRANDING = {
@@ -22,33 +36,47 @@ export type HouseSlug = "java" | "python" | "perl";
 interface HouseBrand {
   slug: HouseSlug;
   name: string;
+  /** Single initials used where the crest would be too small to read. */
+  monogram: string;
   crest: string;
   crestAlt: string;
   /** Tailwind color utility backed by a theme token (fallback only). */
   colorClass: string;
+  /** Raw token, for gradients and box shadows applied via inline style. */
+  colorVar: string;
+  accentVar: string;
 }
 
 export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
   java: {
     slug: "java",
     name: "Java",
+    monogram: "J",
     crest: "/branding/house-java.svg",
     crestAlt: "House Java crest",
     colorClass: "bg-house-java",
+    colorVar: "var(--house-java)",
+    accentVar: "var(--house-java-accent)",
   },
   python: {
     slug: "python",
     name: "Python",
+    monogram: "P",
     crest: "/branding/house-python.svg",
     crestAlt: "House Python crest",
     colorClass: "bg-house-python",
+    colorVar: "var(--house-python)",
+    accentVar: "var(--house-python-accent)",
   },
   perl: {
     slug: "perl",
     name: "Perl",
+    monogram: "P",
     crest: "/branding/house-perl.svg",
     crestAlt: "House Perl crest",
     colorClass: "bg-house-perl",
+    colorVar: "var(--house-perl)",
+    accentVar: "var(--house-perl-accent)",
   },
 };
 

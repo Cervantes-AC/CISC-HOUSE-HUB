@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatValue } from "@/components/ui/StatValue";
 import { Surface } from "@/components/ui/Surface";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
+import { useAuth } from "@/features/auth/AuthContext";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
  * Backend report envelopes (ReportController):
  * - GET /v1/reports/membership → { data: StudentResource[] (roster),
  *   meta: { …pagination, houses: [{house_id, name, members}],
- *           by_course_year: [...] } }
+ *           by_course_year: [{course, year_level, members}] } }
  * - GET /v1/reports/attendance → { data: { summary: {events, records},
  *   per_house: [{house_id, name, records}],
  *   events: [{event_id, title, starts_at, records, distinct_students,
@@ -27,8 +28,15 @@ interface HouseMemberRow {
   members: number;
 }
 
+interface CourseYearRow {
+  course: string;
+  year_level: number;
+  members: number;
+}
+
 interface MembershipResult {
   houses: HouseMemberRow[];
+  byCourseYear: CourseYearRow[];
   total: number;
 }
 
@@ -61,115 +69,243 @@ interface AttendanceResult {
   events: EventBreakdownRow[];
 }
 
+interface HouseOption {
+  id: number;
+  name: string;
+}
+
+interface EventOption {
+  id: number;
+  title: string;
+}
+
 type Tab = "membership" | "attendance";
 
 const TABS: Tab[] = ["membership", "attendance"];
 
 const THIS_YEAR = new Date().getFullYear();
-const DATE_INPUT_CLASS =
+const FILTER_CLASS =
   "h-9 rounded-lg border border-input bg-card px-2 text-sm focus-visible:border-ring";
 
 export function ReportsPage() {
+  const { user } = useAuth();
+  const isOfficer = user?.role === "house_officer";
+
   const [tab, setTab] = useState<Tab>("membership");
   const [dateFrom, setDateFrom] = useState(`${THIS_YEAR}-01-01`);
   const [dateTo, setDateTo] = useState(`${THIS_YEAR}-12-31`);
+  const [houseId, setHouseId] = useState<number | "">("");
+  const [course, setCourse] = useState("");
+  const [yearLevel, setYearLevel] = useState("");
+  const [eventId, setEventId] = useState<number | "">("");
+
+  const housesQuery = useQuery({
+    queryKey: ["houses", "options"],
+    queryFn: async () => {
+      const { data } = await client.GET("/v1/houses", { params: { query: { per_page: 100 } as never } });
+      return ((data as unknown as { data?: HouseOption[] })?.data) ?? [];
+    },
+  });
+
+  const eventsQuery = useQuery({
+    queryKey: ["events", "select", "reports"],
+    enabled: tab === "attendance",
+    queryFn: async () => {
+      const { data } = await client.GET("/v1/events", { params: { query: { per_page: 100 } as never } });
+      return ((data as unknown as { data?: EventOption[] })?.data) ?? [];
+    },
+  });
 
   const membershipQuery = useQuery({
-    queryKey: ["reports", "membership", dateFrom, dateTo],
+    queryKey: ["reports", "membership", houseId, course, yearLevel],
     enabled: tab === "membership",
     queryFn: async () => {
-      // Scramble missed conditional `sometimes` fields in MembershipReportRequest.
+      const query: Record<string, string | number> = { per_page: 1 };
+      // An officer is scoped server-side to their own house; sending the filter
+      // explicitly would 403, so the UI only offers it to admins.
+      if (!isOfficer && houseId !== "") query.house_id = houseId;
+      if (course.trim()) query.course = course.trim();
+      if (yearLevel !== "") query.year_level = yearLevel;
+
       const { data } = await client.GET("/v1/reports/membership", {
-        params: { query: { date_from: dateFrom, date_to: dateTo } as never },
+        params: { query: query as never },
       });
-      const body = data as unknown as
-        | { data?: unknown[]; meta?: { total?: number; houses?: HouseMemberRow[] } }
-        | undefined;
+      const meta = (data as unknown as {
+        meta?: { total?: number; houses?: HouseMemberRow[]; by_course_year?: CourseYearRow[] };
+      })?.meta;
       return {
-        houses: body?.meta?.houses ?? [],
-        total: body?.meta?.total ?? 0,
+        houses: meta?.houses ?? [],
+        byCourseYear: meta?.by_course_year ?? [],
+        total: meta?.total ?? 0,
       } satisfies MembershipResult;
     },
   });
 
   const attendanceQuery = useQuery({
-    queryKey: ["reports", "attendance", dateFrom, dateTo],
+    queryKey: ["reports", "attendance", dateFrom, dateTo, houseId, eventId],
     enabled: tab === "attendance",
     queryFn: async () => {
-      // Backend expects `from`/`to` for attendance report.
+      const query: Record<string, string | number> = { from: dateFrom, to: dateTo };
+      if (!isOfficer && houseId !== "") query.house_id = houseId;
+      if (eventId !== "") query.event_id = eventId;
+
       const { data } = await client.GET("/v1/reports/attendance", {
-        params: { query: { from: dateFrom, to: dateTo } },
+        params: { query: query as never },
       });
       const body = data as unknown as { data?: AttendanceResult } | undefined;
       return (
-        body?.data ?? {
-          summary: { events: 0, records: 0 },
-          per_house: [],
-          events: [],
-        }
+        body?.data ?? { summary: { events: 0, records: 0 }, per_house: [], events: [] }
       );
     },
   });
+
+  function resetFilters() {
+    setHouseId("");
+    setCourse("");
+    setYearLevel("");
+    setEventId("");
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Administration"
         title="Reports"
-        description="Membership and attendance summaries for the selected date range. Figures are aggregated by the reports API, not recalculated in the browser."
+        description="Membership and attendance summaries. Figures are aggregated by the reports API — never recalculated in the browser."
       />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          role="tablist"
-          aria-label="Report type"
-          className="inline-flex w-fit rounded-full border border-border bg-card p-1"
-        >
-          {TABS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              id={`report-tab-${value}`}
-              aria-controls={`report-panel-${value}`}
-              aria-selected={tab === value}
-              onClick={() => setTab(value)}
-              className={cn(
-                "rounded-full px-4 py-1.5 text-sm font-medium capitalize transition-colors duration-200 ease-quint",
-                tab === value
-                  ? "bg-primary text-primary-foreground shadow-elev-1"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
+      <div
+        role="tablist"
+        aria-label="Report type"
+        className="inline-flex w-fit rounded-full border border-border bg-card p-1"
+      >
+        {TABS.map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            id={`report-tab-${value}`}
+            aria-controls={`report-panel-${value}`}
+            aria-selected={tab === value}
+            onClick={() => setTab(value)}
+            className={cn(
+              "rounded-full px-4 py-1.5 text-sm font-medium capitalize transition-colors duration-200 ease-quint",
+              tab === value
+                ? "bg-primary text-primary-foreground shadow-elev-1"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {value}
+          </button>
+        ))}
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Date range filter">
-          <label htmlFor="report-from" className="text-sm text-muted-foreground">
-            From
+      {/* ── Filters ───────────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Report filters">
+        {tab === "attendance" && (
+          <>
+            <label htmlFor="report-from" className="space-y-1 text-sm">
+              <span className="block text-muted-foreground">From</span>
+              <input
+                id="report-from"
+                type="date"
+                value={dateFrom}
+                max={dateTo}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className={FILTER_CLASS}
+              />
+            </label>
+            <label htmlFor="report-to" className="space-y-1 text-sm">
+              <span className="block text-muted-foreground">To</span>
+              <input
+                id="report-to"
+                type="date"
+                value={dateTo}
+                min={dateFrom}
+                onChange={(e) => setDateTo(e.target.value)}
+                className={FILTER_CLASS}
+              />
+            </label>
+          </>
+        )}
+
+        {!isOfficer && (
+          <label htmlFor="report-house" className="space-y-1 text-sm">
+            <span className="block text-muted-foreground">House</span>
+            <select
+              id="report-house"
+              value={houseId}
+              onChange={(e) => setHouseId(e.target.value === "" ? "" : Number(e.target.value))}
+              className={FILTER_CLASS}
+            >
+              <option value="">All houses</option>
+              {housesQuery.data?.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
           </label>
-          <input
-            id="report-from"
-            type="date"
-            value={dateFrom}
-            max={dateTo}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className={DATE_INPUT_CLASS}
-          />
-          <label htmlFor="report-to" className="text-sm text-muted-foreground">
-            To
+        )}
+
+        {tab === "membership" && (
+          <>
+            <label htmlFor="report-course" className="space-y-1 text-sm">
+              <span className="block text-muted-foreground">Course</span>
+              <input
+                id="report-course"
+                type="text"
+                placeholder="Any course"
+                value={course}
+                onChange={(e) => setCourse(e.target.value)}
+                className={FILTER_CLASS}
+              />
+            </label>
+            <label htmlFor="report-year" className="space-y-1 text-sm">
+              <span className="block text-muted-foreground">Year</span>
+              <select
+                id="report-year"
+                value={yearLevel}
+                onChange={(e) => setYearLevel(e.target.value)}
+                className={FILTER_CLASS}
+              >
+                <option value="">Any year</option>
+                {[1, 2, 3, 4, 5, 6, 7].map((y) => (
+                  <option key={y} value={y}>
+                    Year {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+
+        {tab === "attendance" && (
+          <label htmlFor="report-event" className="space-y-1 text-sm">
+            <span className="block text-muted-foreground">Event</span>
+            <select
+              id="report-event"
+              value={eventId}
+              onChange={(e) => setEventId(e.target.value === "" ? "" : Number(e.target.value))}
+              className={FILTER_CLASS}
+            >
+              <option value="">All events</option>
+              {eventsQuery.data?.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.title}
+                </option>
+              ))}
+            </select>
           </label>
-          <input
-            id="report-to"
-            type="date"
-            value={dateTo}
-            min={dateFrom}
-            onChange={(e) => setDateTo(e.target.value)}
-            className={DATE_INPUT_CLASS}
-          />
-        </div>
+        )}
+
+        <button
+          type="button"
+          onClick={resetFilters}
+          className="h-9 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground hover:bg-accent"
+        >
+          Reset
+        </button>
       </div>
 
       {tab === "membership" && (
@@ -177,12 +313,12 @@ export function ReportsPage() {
           role="tabpanel"
           id="report-panel-membership"
           aria-labelledby="report-tab-membership"
-          className="space-y-4"
+          className="space-y-5"
         >
           <DataState
             query={membershipQuery}
             empty={(d) => d.houses.length === 0}
-            emptyHint="No membership records fall inside this date range."
+            emptyHint="No active members match these filters."
             render={(result) => {
               const maxMembers = Math.max(1, ...result.houses.map((row) => row.members));
 
@@ -200,9 +336,7 @@ export function ReportsPage() {
 
                   <TableShell>
                     <Table>
-                      <caption className="sr-only">
-                        Active members per house for the selected date range.
-                      </caption>
+                      <caption className="sr-only">Active members per house.</caption>
                       <thead>
                         <tr>
                           <Th>House</Th>
@@ -232,6 +366,37 @@ export function ReportsPage() {
                       </tbody>
                     </Table>
                   </TableShell>
+
+                  <div className="space-y-3">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                      Membership by course &amp; year level
+                    </p>
+                    {result.byCourseYear.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">No breakdown for these filters.</p>
+                    ) : (
+                      <TableShell>
+                        <Table>
+                          <caption className="sr-only">Active members grouped by course and year level.</caption>
+                          <thead>
+                            <tr>
+                              <Th>Course</Th>
+                              <Th className="text-right">Year</Th>
+                              <Th className="text-right">Members</Th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {result.byCourseYear.map((row) => (
+                              <Tr key={`${row.course}-${row.year_level}`}>
+                                <Td>{row.course}</Td>
+                                <Td className="tabular text-right">{row.year_level}</Td>
+                                <Td className="tabular text-right font-medium">{row.members}</Td>
+                              </Tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </TableShell>
+                    )}
+                  </div>
                 </>
               );
             }}
@@ -248,8 +413,8 @@ export function ReportsPage() {
         >
           <DataState
             query={attendanceQuery}
-            empty={(d) => d.per_house.length === 0}
-            emptyHint="No attendance was recorded inside this date range."
+            empty={(d) => d.per_house.length === 0 && d.events.length === 0}
+            emptyHint="No attendance was recorded inside this range."
             render={(report) => {
               const maxCheckIns = Math.max(1, ...report.per_house.map((row) => row.records));
 
@@ -260,27 +425,19 @@ export function ReportsPage() {
                       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
                         Events
                       </p>
-                      <StatValue
-                        value={report.summary.events}
-                        className="mt-1 block text-2xl font-semibold"
-                      />
+                      <StatValue value={report.summary.events} className="mt-1 block text-2xl font-semibold" />
                     </Surface>
                     <Surface tone="sunken" padding="sm">
                       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
                         Check-ins
                       </p>
-                      <StatValue
-                        value={report.summary.records}
-                        className="mt-1 block text-2xl font-semibold"
-                      />
+                      <StatValue value={report.summary.records} className="mt-1 block text-2xl font-semibold" />
                     </Surface>
                   </div>
 
                   <TableShell>
                     <Table>
-                      <caption className="sr-only">
-                        Total attendance check-ins per house for the selected date range.
-                      </caption>
+                      <caption className="sr-only">Total attendance check-ins per house.</caption>
                       <thead>
                         <tr>
                           <Th>House</Th>
@@ -357,9 +514,7 @@ export function ReportsPage() {
                                   <Td className="tabular text-right">{house.present}</Td>
                                   <Td className="tabular text-right">{house.expected_members}</Td>
                                   <Td className="tabular text-right font-medium">
-                                    {house.attendance_rate_pct !== null
-                                      ? `${house.attendance_rate_pct}%`
-                                      : "—"}
+                                    {house.attendance_rate_pct !== null ? `${house.attendance_rate_pct}%` : "—"}
                                   </Td>
                                 </Tr>
                               ))}

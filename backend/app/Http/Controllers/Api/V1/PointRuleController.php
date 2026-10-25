@@ -22,6 +22,10 @@ class PointRuleController extends Controller
 {
     public function __construct(private readonly PointService $service) {}
 
+    /**
+     * List rules alphabetically. `?active=1|0` narrows the list to active or
+     * retired rules; omitting it (or sending a non-boolean) returns both.
+     */
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', PointRule::class);

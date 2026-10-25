@@ -30,7 +30,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useNotificationSummary } from "@/features/notifications/api";
 import { houseBrand } from "@/lib/branding";
 import { formatDay, formatLongDate, formatMonth, formatRelative, formatTime } from "@/lib/format";
-import { canViewStudents, roleLabel } from "@/lib/roles";
+import { canViewReports, canViewStudents, roleLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 /** RankingController rows: {rank, house_id, name, total_points}. */
@@ -48,6 +48,16 @@ interface EventRow {
   starts_at: string | null;
   status: string;
   houses?: { id: number; name: string }[];
+}
+
+/** AnnouncementResource: the feed is audience-filtered server-side. */
+interface AnnouncementRow {
+  id: number;
+  title: string;
+  body: string | null;
+  is_pinned: boolean;
+  published_at: string | null;
+  house?: { id: number; name: string } | null;
 }
 
 /** Modules every authenticated role may open (all have `viewAny` = true). */
@@ -90,11 +100,69 @@ export function DashboardPage() {
     },
   });
 
+  const announcementsQuery = useQuery({
+    queryKey: ["announcements", "dashboard"],
+    queryFn: async (): Promise<AnnouncementRow[]> => {
+      const { data } = await client.GET("/v1/announcements", {
+        params: { query: { per_page: 3 } as never },
+      });
+      return (data as { data?: AnnouncementRow[] } | undefined)?.data ?? [];
+    },
+  });
+
   const studentsQuery = useQuery({
     queryKey: ["students", "count"],
     enabled: canViewStudents(role),
     queryFn: async (): Promise<number> => {
       const { data } = await client.GET("/v1/students", { params: { query: { per_page: 1 } as never } });
+      return (data as { meta?: { total?: number } } | undefined)?.meta?.total ?? 0;
+    },
+  });
+
+  // Staff-only aggregates (the reports endpoints require the viewReports gate).
+  const membershipQuery = useQuery({
+    queryKey: ["reports", "membership", "dashboard"],
+    enabled: canViewReports(role),
+    queryFn: async () => {
+      const { data } = await client.GET("/v1/reports/membership", {
+        params: { query: { per_page: 1 } as never },
+      });
+      const meta = (data as unknown as {
+        meta?: { total?: number; houses?: { house_id: number; name: string; members: number }[] };
+      })?.meta;
+      return { total: meta?.total ?? 0, houses: meta?.houses ?? [] };
+    },
+  });
+
+  const attendanceReportQuery = useQuery({
+    queryKey: ["reports", "attendance", "dashboard"],
+    enabled: canViewReports(role),
+    queryFn: async () => {
+      const { data } = await client.GET("/v1/reports/attendance", {
+        params: { query: {} as never },
+      });
+      // ApiResponse::ok wraps the report body in `data`.
+      const body = (data as unknown as {
+        data?: {
+          summary?: { events: number; records: number };
+          events?: { event_id: number; title: string; records: number; distinct_students: number }[];
+        };
+      })?.data;
+      return {
+        summary: body?.summary ?? { events: 0, records: 0 },
+        events: (body?.events ?? []).slice(0, 4),
+      };
+    },
+  });
+
+  // Pending self-registrations awaiting approval (D-08) — admin only.
+  const pendingQuery = useQuery({
+    queryKey: ["users", "pending-count"],
+    enabled: role === "admin",
+    queryFn: async (): Promise<number> => {
+      const { data } = await client.GET("/v1/users", {
+        params: { query: { account_status: "pending", per_page: 1 } as never },
+      });
       return (data as { meta?: { total?: number } } | undefined)?.meta?.total ?? 0;
     },
   });
@@ -338,63 +406,222 @@ export function DashboardPage() {
         </Surface>
       </div>
 
-      {/* ── Notification feed ─────────────────────────────────────────── */}
-      <Surface padding="md">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
-            <h2 className="text-base font-semibold tracking-tight">Recent notifications</h2>
-          </div>
-          <Link
-            to="/notifications"
-            className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Open inbox
-          </Link>
-        </div>
-
-        <DataState
-          query={notificationsQuery}
-          empty={(data) => data.rows.length === 0}
-          render={(data) => (
-            <ul className="mt-4 grid gap-x-8 gap-y-1 sm:grid-cols-2">
-              {data.rows.map((notification) => (
-                <li
-                  key={notification.id}
-                  className="flex items-start gap-2.5 border-b border-border/70 py-3 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
+      {/* ── Staff aggregates: membership, attendance, pending approvals ── */}
+      {canViewReports(role) && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Surface padding="md" className="lg:col-span-2">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold tracking-tight">Active members by house</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Students with an open assignment, from the membership report.
+                </p>
+              </div>
+              {role === "admin" && (
+                <Link
+                  to="/users"
+                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-accent"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
-                      notification.is_read ? "bg-line-strong" : "bg-primary",
-                    )}
-                  />
-                  <div className="min-w-0">
-                    <p
-                      className={cn(
-                        "truncate text-sm",
-                        notification.is_read ? "text-muted-foreground" : "font-medium",
-                      )}
-                    >
-                      {notification.title}
+                  Pending approvals:{" "}
+                  <span className="tabular font-semibold">
+                    {pendingQuery.isPending ? "…" : pendingQuery.data ?? 0}
+                  </span>
+                </Link>
+              )}
+            </div>
+
+            <DataState
+              query={membershipQuery}
+              empty={(d) => d.houses.length === 0}
+              emptyHint="Assign active students to houses to see the distribution."
+              skeleton={<Skeleton className="mt-4 h-40 w-full" />}
+              render={(d) => {
+                const max = Math.max(1, ...d.houses.map((h) => h.members));
+                return (
+                  <div className="mt-4 space-y-3">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                      {d.total} active {d.total === 1 ? "member" : "members"}
                     </p>
-                    {notification.body && (
-                      <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                        {notification.body}
+                    <ul className="space-y-2.5">
+                      {d.houses.map((house) => {
+                        const accent = houseBrand(house.name)?.colorVar ?? "var(--primary)";
+                        return (
+                          <li key={house.house_id} className="flex items-center gap-3">
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: accent }}
+                            />
+                            <span className="w-28 shrink-0 truncate text-sm font-medium">
+                              {house.name} House
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3"
+                            >
+                              <span
+                                className="block h-full rounded-full"
+                                style={{
+                                  width: `${Math.round((house.members / max) * 100)}%`,
+                                  backgroundColor: accent,
+                                }}
+                              />
+                            </span>
+                            <span className="w-10 shrink-0 text-right text-sm font-semibold tabular">
+                              {house.members}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              }}
+            />
+          </Surface>
+
+          <Surface padding="md">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold tracking-tight">Recent attendance</h2>
+              <Link
+                to="/reports"
+                className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Reports
+              </Link>
+            </div>
+
+            <DataState
+              query={attendanceReportQuery}
+              empty={(d) => d.events.length === 0}
+              emptyHint="No check-ins were recorded in the last 30 days."
+              skeleton={<Skeleton className="mt-4 h-32 w-full" />}
+              render={(d) => (
+                <div className="mt-4 space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="tabular font-semibold text-foreground">{d.summary.records}</span>{" "}
+                    check-ins across{" "}
+                    <span className="tabular font-semibold text-foreground">{d.summary.events}</span>{" "}
+                    {d.summary.events === 1 ? "event" : "events"} in the last 30 days.
+                  </p>
+                  <ul className="space-y-2">
+                    {d.events.map((event) => (
+                      <li key={event.event_id} className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-sm first:border-t-0 first:pt-0">
+                        <span className="truncate">{event.title}</span>
+                        <span className="shrink-0 text-right text-xs text-muted-foreground">
+                          <span className="tabular font-medium text-foreground">{event.records}</span> check-ins
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            />
+          </Surface>
+        </div>
+      )}
+
+      {/* ── Announcements + notification feed ────────────────────────── */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Surface padding="md">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
+              <h2 className="text-base font-semibold tracking-tight">Recent announcements</h2>
+            </div>
+            <Link
+              to="/announcements"
+              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              All announcements
+            </Link>
+          </div>
+
+          <DataState
+            query={announcementsQuery}
+            empty={(rows) => rows.length === 0}
+            emptyHint="Nothing has been published to your audience yet."
+            skeleton={<Skeleton className="mt-4 h-24 w-full" />}
+            render={(rows) => (
+              <ul className="mt-4 space-y-3">
+                {rows.map((announcement) => (
+                  <li
+                    key={announcement.id}
+                    className="border-b border-border/70 pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <p className="text-sm font-medium">{announcement.title}</p>
+                    {announcement.body && (
+                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                        {announcement.body}
                       </p>
                     )}
                     <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
-                      {formatRelative(notification.scheduled_for ?? notification.created_at)}
-                      {notification.is_read ? null : " · Unread"}
+                      {announcement.house ? `${announcement.house.name} House` : "All houses"}
+                      {announcement.is_pinned ? " · Pinned" : null}
+                      {announcement.published_at ? ` · ${formatRelative(announcement.published_at)}` : null}
                     </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        />
-      </Surface>
+                  </li>
+                ))}
+              </ul>
+            )}
+          />
+        </Surface>
+
+        {/* ── Notification feed ─────────────────────────────────────────── */}
+        <Surface padding="md">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
+              <h2 className="text-base font-semibold tracking-tight">Recent notifications</h2>
+            </div>
+            <Link
+              to="/notifications"
+              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open inbox
+            </Link>
+          </div>
+
+          <DataState
+            query={notificationsQuery}
+            empty={(data) => data.rows.length === 0}
+            render={(data) => (
+              <ul className="mt-4 divide-y divide-border">
+                {data.rows.map((notification) => (
+                  <li key={notification.id} className="flex items-start gap-2.5 py-3 first:pt-0 last:pb-0">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
+                        notification.is_read ? "bg-line-strong" : "bg-primary",
+                      )}
+                    />
+                    <div className="min-w-0">
+                      <p
+                        className={cn(
+                          "truncate text-sm",
+                          notification.is_read ? "text-muted-foreground" : "font-medium",
+                        )}
+                      >
+                        {notification.title}
+                      </p>
+                      {notification.body && (
+                        <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                          {notification.body}
+                        </p>
+                      )}
+                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
+                        {formatRelative(notification.scheduled_for ?? notification.created_at)}
+                        {notification.is_read ? null : " · Unread"}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          />
+        </Surface>
+      </div>
     </div>
   );
 }

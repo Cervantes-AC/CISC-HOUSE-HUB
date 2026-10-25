@@ -226,23 +226,24 @@ export function LandingPage() {
                         PILLAR_HEIGHT[index],
                       )}
                       style={{
-                        // A soft top-light over the house tint keeps even the
+                        // A soft top-light plus a centred spotlight keep even the
                         // darkest token (Python is near-black) reading as a lit
-                        // panel rather than a hole in the hero.
-                        backgroundImage: `linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.02) 38%, transparent 62%), linear-gradient(158deg, ${brand.colorVar} 0%, color-mix(in oklab, ${brand.colorVar} 66%, var(--ink-deep)) 100%)`,
+                        // panel, and give the cut-out crest something to sit on.
+                        backgroundImage: `linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.02) 38%, transparent 62%), radial-gradient(circle at 50% 44%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.07) 34%, transparent 64%), linear-gradient(158deg, ${brand.colorVar} 0%, color-mix(in oklab, ${brand.colorVar} 66%, var(--ink-deep)) 100%)`,
                       }}
                     >
                       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-white/25" />
-                      {/* Crest files are JPEG art in an svg shell, so they sit on
-                          their own opaque plate instead of blending in. The name
-                          is printed underneath, so the image stays decorative. */}
+                      {/* Transparent cut-out (scripts/make-crest-cutouts.mjs), so
+                          the crest floats on the tinted banner with no white
+                          box. The name is printed underneath, so the image
+                          stays decorative. */}
                       <img
-                        src={brand.crest}
+                        src={brand.crestCutout}
                         alt=""
-                        width={112}
-                        height={112}
+                        width={640}
+                        height={640}
                         decoding="async"
-                        className="relative h-16 w-16 rounded-lg border border-white/30 object-contain shadow-[0_10px_26px_-14px_rgba(0,0,0,0.8)] transition-transform duration-500 ease-quint group-hover:scale-[1.05] sm:h-24 sm:w-24"
+                        className="relative h-16 w-16 object-contain drop-shadow-[0_14px_20px_rgba(0,0,0,0.55)] transition-transform duration-500 ease-quint group-hover:scale-[1.05] sm:h-28 sm:w-28"
                       />
                       <span
                         aria-hidden="true"

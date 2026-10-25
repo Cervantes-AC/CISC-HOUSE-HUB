@@ -15,8 +15,10 @@
  * nothing warns when they drift apart.
  *
  * Note: the house crest files are JPEG artwork wrapped in an `<svg>` shell, so
- * they have an opaque white background — render them on a plate instead of
- * blending them into a surface (`multiply` would erase them in the dark theme).
+ * they have an opaque white background. `crest` is that original; `crestCutout`
+ * is the transparent derivative the UI renders where the crest must sit on a
+ * surface without a plate. Regenerate it with `node scripts/make-crest-cutouts.mjs`
+ * after any source art change.
  *
  * House colors come from the backend (`houses.color_hex`) whenever available;
  * the tokens here are only fallbacks.
@@ -37,6 +39,8 @@ interface HouseBrand {
   slug: HouseSlug;
   name: string;
   crest: string;
+  /** Transparent WebP cut-out of the same art, for surfaces with no plate. */
+  crestCutout: string;
   crestAlt: string;
   /** Tailwind color utility backed by a theme token (fallback only). */
   colorClass: string;
@@ -50,6 +54,7 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
     slug: "java",
     name: "Java",
     crest: "/branding/house-java.svg",
+    crestCutout: "/branding/house-java-crest.webp",
     crestAlt: "House Java crest",
     colorClass: "bg-house-java",
     colorVar: "var(--house-java)",
@@ -59,6 +64,7 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
     slug: "python",
     name: "Python",
     crest: "/branding/house-python.svg",
+    crestCutout: "/branding/house-python-crest.webp",
     crestAlt: "House Python crest",
     colorClass: "bg-house-python",
     colorVar: "var(--house-python)",
@@ -68,6 +74,7 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
     slug: "perl",
     name: "Perl",
     crest: "/branding/house-perl.svg",
+    crestCutout: "/branding/house-perl-crest.webp",
     crestAlt: "House Perl crest",
     colorClass: "bg-house-perl",
     colorVar: "var(--house-perl)",

@@ -19,4 +19,10 @@ class UserPolicy
     {
         return $actor->isAdmin() || $actor->isHouseOfficer();
     }
+
+    /** Role and activation changes are administrator-only. */
+    public function update(User $actor, User $target): bool
+    {
+        return $actor->isAdmin();
+    }
 }

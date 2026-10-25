@@ -54,7 +54,10 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    // Admin directory; activation/role changes are audited (Module 7).
     Route::get('users', [UserController::class, 'index']);
+    Route::get('users/{user}', [UserController::class, 'show']);
+    Route::patch('users/{user}', [UserController::class, 'update']);
 
     // Module 1: students (reads policy-scoped, writes admin-only, soft delete).
     Route::resource('students', StudentController::class)

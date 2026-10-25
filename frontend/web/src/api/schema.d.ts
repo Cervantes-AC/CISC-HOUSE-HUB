@@ -557,6 +557,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List rules alphabetically. `?active=1|0` narrows the list to active or
+         *     retired rules; omitting it (or sending a non-boolean) returns both
+         */
         get: operations["pointRule.index"];
         put?: never;
         post: operations["pointRule.store"];
@@ -706,7 +710,11 @@ export interface paths {
         };
         get: operations["user.index"];
         put?: never;
-        post?: never;
+        /**
+         * POST /api/v1/users — administrator creates an account (D-07).
+         *     No password is set (D-10); a broker reset link activates it separately
+         */
+        post: operations["user.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -728,6 +736,130 @@ export interface paths {
         head?: never;
         /** PATCH /api/v1/users/{user} — role, activation state, officer house */
         patch: operations["user.update"];
+        trace?: never;
+    };
+    "/v1/users/{user}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/approve — activate a pending/rejected account
+         *     (D-08). Audited as user.approved; the legacy PATCH path is unchanged
+         */
+        post: operations["user.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/reject — deactivate with a mandatory reason
+         *     (D-08). Never deletes the account. Revokes live sessions (D-06)
+         */
+        post: operations["user.reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/suspend — temporarily withdraw access (D-05).
+         *     Suspension is the reversible sibling of rejection: identity, role and
+         *     history stay intact, `is_active` drops to false (which also locks the
+         *     legacy login path and the `active` middleware), and only an administrator
+         *     can put it back. The account is never deleted
+         */
+        post: operations["user.suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/reactivate — restore a suspended or deactivated
+         *     account (D-05). Restoring clears the stored reason so a stale explanation
+         *     cannot shadow the new state; the act itself is audited
+         */
+        post: operations["user.reactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/send-password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/send-password-reset — admin-triggered broker
+         *     reset (D-11). Audited; the reset link/token is never returned in the body
+         */
+        post: operations["user.sendPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/link-student-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/link-student-record — provision the students
+         *     row for an approved member that lacks one (D-17, finding A-7)
+         */
+        post: operations["user.linkStudentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -769,6 +901,24 @@ export interface components {
             /** @description ISO-8601 instant; the client renders it in Asia/Manila. */
             time: string;
             timezone: string;
+        };
+        /**
+         * LinkStudentRecordRequest
+         * @description Explicit member → student-record provisioning (POST /api/v1/users/{user}/link-student-record).
+         *
+         *     A self-registered account is only a `users` row, so it can never be assigned
+         *     to a house, check in, or earn points until a `students` record is linked by
+         *     the unique students.user_id (audit finding A-7, decision D-17). This is an
+         *     audited, validated action — never an implicit auto-create — and a record is
+         *     only provisioned for an account that does not already have one.
+         */
+        LinkStudentRecordRequest: {
+            student_number: string;
+            course: string;
+            year_level: number;
+            first_name?: string;
+            middle_name?: string | null;
+            last_name?: string;
         };
         /**
          * LoginRequest
@@ -834,6 +984,16 @@ export interface components {
             email: string;
             password: string;
             password_confirmation: string;
+        };
+        /**
+         * RejectUserRequest
+         * @description Administrator rejection of a pending registration (POST /api/v1/users/{user}/reject).
+         *     A reason is mandatory and audited. Rejection deactivates the account — it is
+         *     never deleted, because eight RESTRICT foreign keys (and history preservation)
+         *     make deletion a data-loss operation (D-08).
+         */
+        RejectUserRequest: {
+            reason: string;
         };
         /**
          * ResetPasswordRequest
@@ -937,6 +1097,31 @@ export interface components {
             last_name: string;
             course: string;
             year_level: number;
+        };
+        /**
+         * StoreUserRequest
+         * @description Administrator account creation (POST /api/v1/users). No password is accepted
+         *     (D-10): the new account is created inactive and the administrator triggers a
+         *     secure broker reset link separately. A house officer target must carry a
+         *     house (users_officer_has_house CHECK).
+         */
+        StoreUserRequest: {
+            full_name: string;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["UserRole"];
+            officer_house_id?: number | null;
+        };
+        /**
+         * SuspendUserRequest
+         * @description Administrator suspension of an account (POST /api/v1/users/{user}/suspend).
+         *     Suspension is temporary and reversible by design (D-05): the account keeps
+         *     its identity, role and history, only its access is withdrawn. A reason is
+         *     mandatory so the audit trail explains the withdrawal; the account is never
+         *     deleted.
+         */
+        SuspendUserRequest: {
+            reason: string;
         };
         /**
          * UpdateAnnouncementRequest
@@ -2603,6 +2788,32 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "user.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "user.show": {
         parameters: {
             query?: never;
@@ -2641,6 +2852,231 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "user.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "user.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "user.suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "user.reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "user.sendPasswordReset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "user.linkStudentRecord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkStudentRecordRequest"];
             };
         };
         responses: {

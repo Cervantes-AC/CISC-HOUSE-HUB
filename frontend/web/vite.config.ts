@@ -33,4 +33,18 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    // Keep the initial download small: charting and form libraries are only
+    // needed by authenticated screens, so they get their own chunks.
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom", "react-router-dom"],
+          query: ["@tanstack/react-query"],
+          charts: ["recharts"],
+          forms: ["react-hook-form", "zod", "@hookform/resolvers"],
+        },
+      },
+    },
+  },
 });

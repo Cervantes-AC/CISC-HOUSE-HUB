@@ -13,6 +13,12 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // The local API is `php artisan serve`, which handles one request at a time.
+  // A dashboard load fires several API calls plus a cold Vite transform of the
+  // lazily-loaded page chunk, so parallel workers starve each other and trip
+  // the navigation timeouts. Locally the suite runs serially; CI runs against
+  // real Nginx + PHP-FPM and can parallelise.
+  workers: process.env.CI ? 4 : 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "html",

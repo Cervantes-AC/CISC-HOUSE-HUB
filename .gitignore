@@ -24,6 +24,9 @@ backend/public/build/
 logs/
 backend/storage/logs/*.log
 
+# Local dev scaffolding (server logs, QA screenshots, scratch scripts)
+.dev/
+
 # Test / tooling artifacts
 coverage/
 playwright-report/

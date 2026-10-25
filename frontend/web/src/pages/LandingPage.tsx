@@ -17,7 +17,6 @@ import {
 import { usePublicHouses, usePublicRankings } from "@/features/public/api";
 import { HOUSE_BRANDING, houseBrand, SYSTEM_BRANDING, type HouseSlug } from "@/lib/branding";
 import type { PublicHouse } from "@/lib/api-types";
-import { HouseMark } from "@/components/ui/HouseMark";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -203,7 +202,7 @@ export function LandingPage() {
             </motion.p>
           </motion.div>
 
-          {/* Skyline of the three houses — abstract marks, no heavy artwork */}
+          {/* Skyline of the three houses — the real crests on tinted banners */}
           <motion.div
             initial={{ opacity: 0, y: 26 }}
             animate={{ opacity: 1, y: 0 }}
@@ -221,13 +220,36 @@ export function LandingPage() {
                       className="absolute inset-x-3 bottom-2 h-16 rounded-full opacity-0 blur-2xl transition-opacity duration-500 ease-quint group-hover:opacity-70"
                       style={{ backgroundColor: brand.colorVar }}
                     />
-                    <HouseMark
-                      slug={slug}
+                    <div
                       className={cn(
-                        "relative mx-auto h-40 w-full text-3xl shadow-[0_24px_60px_-28px_rgba(0,0,0,0.95)] transition-transform duration-500 ease-quint group-hover:-translate-y-2 sm:text-4xl",
+                        "relative flex items-center justify-center overflow-hidden rounded-xl border border-white/15 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.95)] transition-transform duration-500 ease-quint group-hover:-translate-y-2",
                         PILLAR_HEIGHT[index],
                       )}
-                    />
+                      style={{
+                        // A soft top-light over the house tint keeps even the
+                        // darkest token (Python is near-black) reading as a lit
+                        // panel rather than a hole in the hero.
+                        backgroundImage: `linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.02) 38%, transparent 62%), linear-gradient(158deg, ${brand.colorVar} 0%, color-mix(in oklab, ${brand.colorVar} 66%, var(--ink-deep)) 100%)`,
+                      }}
+                    >
+                      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-white/25" />
+                      {/* Crest files are JPEG art in an svg shell, so they sit on
+                          their own opaque plate instead of blending in. The name
+                          is printed underneath, so the image stays decorative. */}
+                      <img
+                        src={brand.crest}
+                        alt=""
+                        width={112}
+                        height={112}
+                        decoding="async"
+                        className="relative h-16 w-16 rounded-lg border border-white/30 object-contain shadow-[0_10px_26px_-14px_rgba(0,0,0,0.8)] transition-transform duration-500 ease-quint group-hover:scale-[1.05] sm:h-24 sm:w-24"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-3 bottom-2 h-0.5 rounded-full opacity-80"
+                        style={{ backgroundColor: brand.accentVar }}
+                      />
+                    </div>
                     <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
                       {brand.name}
                     </p>

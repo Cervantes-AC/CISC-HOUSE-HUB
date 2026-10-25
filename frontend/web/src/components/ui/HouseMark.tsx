@@ -8,12 +8,13 @@ interface HouseMarkProps {
 }
 
 /**
- * Abstract house pillar: the house token as a lit gradient, its monogram, and
+ * Abstract house mark: the house token as a lit gradient, its monogram, and
  * the accent rule.
  *
- * The crest SVGs are 200–600 KB each, so they stay in the houses showcase where
- * they are lazy-loaded and seen at full size. At hero and navigation sizes this
- * mark is sharper, cheaper, and still recognisably "that house".
+ * The crest files are 200–600 KB each (JPEG art inside an `<svg>` shell), so
+ * they are reserved for the places that show house identity at size — the
+ * public hero banners and the houses showcase. At chip, row and card sizes this
+ * mark is sharper, cheaper and still recognisably "that house".
  *
  * Always decorative: every place that renders it also renders the house name in
  * text, so it is hidden from assistive technology.

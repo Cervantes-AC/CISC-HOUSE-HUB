@@ -90,7 +90,7 @@ These are non-negotiable rules already encoded in `docs/db setup initial schema.
 
 # 8. Branding Constraints
 
-- The **CISC logo** (`assets/images/cisc logo.png`) is the only official system brand mark; it may not be recolored, distorted, or replaced by generated imagery.
+- The **CISC logo** (`assets/images/cisc_logo.svg`) is the only official system brand mark; it may not be recolored, distorted, or replaced by generated imagery.
 - The **Java, Python, and Perl logos** represent the three houses exclusively and may not be used for system-level branding or mixed between houses.
 - Full rules are specified in `logo-branding.md`; implementations must reference the shared asset paths, not per-client duplicates.
 

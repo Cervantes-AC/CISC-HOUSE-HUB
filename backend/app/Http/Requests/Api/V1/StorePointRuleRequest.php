@@ -21,6 +21,9 @@ class StorePointRuleRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Mirrors the table constraints (VARCHAR(120) name, INTEGER points with
+        // CHECK (points <> 0)), so bad input fails as 422 instead of reaching
+        // PostgreSQL and surfacing as a server error.
         return [
             'name' => ['required', 'string', 'max:120', 'unique:point_rules,name'],
             'description' => ['nullable', 'string', 'max:2000'],

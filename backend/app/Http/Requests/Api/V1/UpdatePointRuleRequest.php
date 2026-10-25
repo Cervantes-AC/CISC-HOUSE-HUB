@@ -14,7 +14,7 @@ class UpdatePointRuleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user()?->can('update', $this->route('pointRule'));
+        return (bool) $this->user()?->can('update', $this->pointRule());
     }
 
     /**
@@ -22,8 +22,7 @@ class UpdatePointRuleRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var PointRule $rule */
-        $rule = $this->route('pointRule');
+        $rule = $this->pointRule();
 
         return [
             'name' => ['sometimes', 'string', 'max:120', Rule::unique('point_rules', 'name')->ignore($rule?->id)],
@@ -31,5 +30,13 @@ class UpdatePointRuleRequest extends FormRequest
             'points' => ['sometimes', 'integer', 'not_in:0'],
             'is_active' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /** The route-bound rule; null only if the binding has not resolved yet. */
+    private function pointRule(): ?PointRule
+    {
+        $rule = $this->route('pointRule');
+
+        return $rule instanceof PointRule ? $rule : null;
     }
 }

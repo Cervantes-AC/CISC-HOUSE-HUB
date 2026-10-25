@@ -83,7 +83,7 @@ function HouseCard({ house }: { house: House }) {
       >
         <div className="flex items-start gap-4">
           {brand ? (
-            <HouseMark slug={brand.slug} className="h-14 w-14 shrink-0 text-xl" />
+            <HouseMark slug={brand.slug} className="h-16 w-16" />
           ) : (
             <span
               aria-hidden="true"

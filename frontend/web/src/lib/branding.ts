@@ -36,8 +36,6 @@ export type HouseSlug = "java" | "python" | "perl";
 interface HouseBrand {
   slug: HouseSlug;
   name: string;
-  /** Single initials used where the crest would be too small to read. */
-  monogram: string;
   crest: string;
   crestAlt: string;
   /** Tailwind color utility backed by a theme token (fallback only). */
@@ -51,7 +49,6 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
   java: {
     slug: "java",
     name: "Java",
-    monogram: "J",
     crest: "/branding/house-java.svg",
     crestAlt: "House Java crest",
     colorClass: "bg-house-java",
@@ -61,7 +58,6 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
   python: {
     slug: "python",
     name: "Python",
-    monogram: "P",
     crest: "/branding/house-python.svg",
     crestAlt: "House Python crest",
     colorClass: "bg-house-python",
@@ -71,7 +67,6 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
   perl: {
     slug: "perl",
     name: "Perl",
-    monogram: "P",
     crest: "/branding/house-perl.svg",
     crestAlt: "House Perl crest",
     colorClass: "bg-house-perl",

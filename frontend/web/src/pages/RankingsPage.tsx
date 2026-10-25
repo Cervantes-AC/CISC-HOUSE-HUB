@@ -95,7 +95,7 @@ export function RankingsPage() {
                           <Td>
                             <div className="flex items-center gap-3">
                               {brand ? (
-                                <HouseMark slug={brand.slug} className="h-10 w-10 shrink-0 text-sm" />
+                                <HouseMark slug={brand.slug} className="h-11 w-11" />
                               ) : (
                                 <span
                                   aria-hidden="true"

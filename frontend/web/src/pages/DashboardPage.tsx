@@ -176,7 +176,7 @@ export function DashboardPage() {
             {leader && (
               <div className="mt-5 flex items-center gap-4">
                 {leaderBrand ? (
-                  <HouseMark slug={leaderBrand.slug} className="h-16 w-16 shrink-0 text-2xl" />
+                  <HouseMark slug={leaderBrand.slug} className="h-20 w-20" />
                 ) : (
                   <span
                     aria-hidden="true"

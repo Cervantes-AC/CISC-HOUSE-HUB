@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\HouseController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PointAwardController;
 use App\Http\Controllers\Api\V1\PointRuleController;
+use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\RankingController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\StudentController;
@@ -28,10 +29,24 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('health', HealthController::class);
 
-// Public authentication endpoints. Login is rate-limited (security §1).
+// Public landing-page data: approved scope is house identity and standings
+// only (confirmed privacy decision). Nothing here is student-derived.
+Route::prefix('public')->group(function () {
+    Route::get('houses', [PublicController::class, 'houses']);
+    Route::get('rankings', [PublicController::class, 'rankings']);
+});
+
+// Public authentication endpoints. Login, registration and password resets are
+// rate-limited (security §1, constraints.md §5).
 Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login'])
         ->middleware('throttle:login');
+    Route::post('register', [AuthController::class, 'register'])
+        ->middleware('throttle:register');
+    Route::post('forgot-password', [AuthController::class, 'forgotPassword'])
+        ->middleware('throttle:password-reset');
+    Route::post('reset-password', [AuthController::class, 'resetPassword'])
+        ->middleware('throttle:password-reset');
     Route::post('logout', [AuthController::class, 'logout'])
         ->middleware('auth');
     Route::get('me', [AuthController::class, 'me'])

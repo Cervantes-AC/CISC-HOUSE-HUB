@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Http\Request;
@@ -42,6 +43,27 @@ class AppServiceProvider extends ServiceProvider
             $key = strtolower((string) $request->input('email')).'|'.$request->ip();
 
             return Limit::perMinute(5)->by($key);
+        });
+
+        // Self-service registration and password resets are abuse-prone too
+        // (constraints.md §5): five attempts per minute per IP / email.
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        RateLimiter::for('password-reset', function (Request $request) {
+            $key = strtolower((string) $request->input('email')).'|'.$request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
+
+        // Password-reset emails must link to the SPA (the API has no reset
+        // screen of its own). The token is valid per config/auth.php (60 min).
+        ResetPassword::createUrlUsing(function (User $user, #[\SensitiveParameter] string $token): string {
+            $base = rtrim((string) config('app.frontend_url'), '/');
+
+            return $base.'/reset-password?'.http_build_query([
+                'token' => $token,
+                'email' => $user->getEmailForPasswordReset(),
+            ]);
         });
 
         // QR verification is abuse-prone (constraints.md §5): 10 attempts per

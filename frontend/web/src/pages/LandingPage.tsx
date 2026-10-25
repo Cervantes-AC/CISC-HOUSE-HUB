@@ -7,8 +7,6 @@ import {
   ClipboardCheck,
   Home,
   Megaphone,
-  ScanLine,
-  ScrollText,
   ShieldCheck,
   Trophy,
   Users,
@@ -30,24 +28,6 @@ const HOUSE_ORDER: HouseSlug[] = ["java", "python", "perl"];
 
 /** Pillar heights are deliberately uneven — an editorial skyline, not a bar chart. */
 const PILLAR_HEIGHT = ["sm:h-52 lg:h-60", "sm:h-64 lg:h-72", "sm:h-56 lg:h-64"];
-
-const PROMISES: { icon: LucideIcon; title: string; body: string }[] = [
-  {
-    icon: ShieldCheck,
-    title: "Role-based access",
-    body: "Students, officers and administrators see only what their role allows.",
-  },
-  {
-    icon: ScrollText,
-    title: "Auditable records",
-    body: "Points and administrative changes are recorded, never silently overwritten.",
-  },
-  {
-    icon: ScanLine,
-    title: "Server-validated check-in",
-    body: "Event attendance is verified against a single-use, expiring QR token.",
-  },
-];
 
 const PRINCIPLES = [
   {
@@ -264,21 +244,6 @@ export function LandingPage() {
             />
           </motion.div>
         </div>
-      </section>
-
-      {/* ── Promise band ───────────────────────────────────────────────── */}
-      <section aria-label="System guarantees" className="border-b border-border bg-card">
-        <ul className="mx-auto grid w-full max-w-6xl divide-y divide-border px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6">
-          {PROMISES.map((promise) => (
-            <li key={promise.title} className="flex gap-3 py-6 sm:px-6 sm:first:pl-0 sm:last:pr-0">
-              <promise.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-semibold">{promise.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{promise.body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
       </section>
 
       {/* ── About ──────────────────────────────────────────────────────── */}

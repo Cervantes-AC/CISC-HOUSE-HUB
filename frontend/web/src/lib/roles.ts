@@ -25,6 +25,11 @@ export function canViewReports(role: Role | string): boolean {
   return role === "admin" || role === "house_officer" || role === "faculty";
 }
 
+/** Roles that may list student records (mirrors StudentPolicy::viewAny). */
+export function canViewStudents(role: Role | string): boolean {
+  return role === "admin" || role === "house_officer" || role === "faculty";
+}
+
 /** Roles that may maintain records (students, houses, events, points). */
 export function isAdministrator(role: Role | string): boolean {
   return role === "admin";

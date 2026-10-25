@@ -48,16 +48,26 @@ Route::prefix('auth')->group(function () {
     Route::post('reset-password', [AuthController::class, 'resetPassword'])
         ->middleware('throttle:password-reset');
     Route::post('logout', [AuthController::class, 'logout'])
-        ->middleware('auth');
+        ->middleware(['auth', 'active']);
     Route::get('me', [AuthController::class, 'me'])
-        ->middleware('auth');
+        ->middleware(['auth', 'active']);
 });
 
-Route::middleware('auth')->group(function () {
-    // Admin directory; activation/role changes are audited (Module 7).
+Route::middleware(['auth', 'active'])->group(function () {
+    // Admin directory; activation/role changes are audited (Module 7). Sensitive
+    // lifecycle mutations carry the user-admin rate limiter (D-20).
     Route::get('users', [UserController::class, 'index']);
     Route::get('users/{user}', [UserController::class, 'show']);
     Route::patch('users/{user}', [UserController::class, 'update']);
+    Route::post('users', [UserController::class, 'store'])->middleware('throttle:user-admin');
+    Route::post('users/{user}/approve', [UserController::class, 'approve'])->middleware('throttle:user-admin');
+    Route::post('users/{user}/reject', [UserController::class, 'reject'])->middleware('throttle:user-admin');
+    // Reversible access withdrawal (D-05): suspend keeps identity, role and
+    // history; reactivate is the only way back in, admin-only.
+    Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->middleware('throttle:user-admin');
+    Route::post('users/{user}/reactivate', [UserController::class, 'reactivate'])->middleware('throttle:user-admin');
+    Route::post('users/{user}/send-password-reset', [UserController::class, 'sendPasswordReset'])->middleware('throttle:user-admin');
+    Route::post('users/{user}/link-student-record', [UserController::class, 'linkStudentRecord'])->middleware('throttle:user-admin');
 
     // Module 1: students (reads policy-scoped, writes admin-only, soft delete).
     Route::resource('students', StudentController::class)

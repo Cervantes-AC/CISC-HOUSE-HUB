@@ -72,6 +72,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by(($request->user()?->id ?? 'guest').'|'.$request->ip());
         });
 
+        // Sensitive user-administration mutations are rate-limited per actor
+        // (D-20): 30/min keyed by the acting user id, so a compromised admin
+        // session cannot mass-create or mass-flip accounts.
+        RateLimiter::for('user-admin', function (Request $request) {
+            return Limit::perMinute(30)->by((string) ($request->user()?->id ?? 'guest'));
+        });
+
         // The app stores UTC (APP_TIMEZONE=UTC) but a locally hosted
         // PostgreSQL session inherits the server timezone (Asia/Manila).
         // Laravel writes timestamps without an offset, so timestamptz input

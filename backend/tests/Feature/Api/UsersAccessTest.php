@@ -61,4 +61,38 @@ class UsersAccessTest extends TestCase
             ->assertJsonPath('meta.per_page', 2)
             ->assertJsonCount(2, 'data');
     }
+
+    // D-12: `view` is tightened to admin-or-self, closing the IDOR-shaped hole
+    // where any house officer could fetch any single account by id.
+    public function test_house_officer_cannot_read_another_account(): void
+    {
+        $officer = User::factory()->houseOfficer()->create();
+        $target = User::factory()->create();
+
+        Sanctum::actingAs($officer);
+        $this->getJson("/api/v1/users/{$target->id}")->assertForbidden();
+    }
+
+    public function test_faculty_and_student_cannot_read_another_account(): void
+    {
+        $target = User::factory()->create();
+
+        foreach ([
+            User::factory()->faculty()->create(),
+            User::factory()->create(['role' => UserRole::Student]),
+        ] as $actor) {
+            Sanctum::actingAs($actor);
+            $this->getJson("/api/v1/users/{$target->id}")->assertForbidden();
+        }
+    }
+
+    public function test_a_user_can_read_their_own_account(): void
+    {
+        $self = User::factory()->create(['role' => UserRole::Student]);
+        Sanctum::actingAs($self);
+
+        $this->getJson("/api/v1/users/{$self->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $self->id);
+    }
 }

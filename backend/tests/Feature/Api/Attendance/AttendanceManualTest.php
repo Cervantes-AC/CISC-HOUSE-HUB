@@ -127,6 +127,26 @@ class AttendanceManualTest extends TestCase
         $this->assertSame(0, Attendance::count());
     }
 
+    public function test_officer_of_a_non_participating_house_is_denied(): void
+    {
+        // D-15 (finding A-6): AttendancePolicy::record previously ignored the
+        // event and let every officer record against any event. An officer whose
+        // house does not participate (and who did not create the event) is now
+        // refused at the authorization layer — before validation — with a 403.
+        $outside = House::factory()->create();
+        $outsideOfficer = User::factory()->houseOfficer()->create(['officer_house_id' => $outside->id]);
+        $javaStudent = $this->studentInHouse($this->java);
+        $event = $this->event();
+
+        Sanctum::actingAs($outsideOfficer);
+        $this->postJson("/api/v1/events/{$event->id}/attendance", [
+            'student_id' => $javaStudent->id,
+            'reason' => 'cross-house privilege check',
+        ])->assertForbidden();
+
+        $this->assertSame(0, Attendance::count());
+    }
+
     public function test_duplicate_attendance_is_rejected(): void
     {
         $event = $this->event();

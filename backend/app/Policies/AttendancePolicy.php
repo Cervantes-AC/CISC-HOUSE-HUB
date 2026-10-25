@@ -21,14 +21,29 @@ class AttendancePolicy
         return true;
     }
 
-    /** Manual recording: admin, or the officer of a participating house. */
+    /**
+     * Manual recording: admin, or the officer of a house that participates in
+     * the event. Previously this ignored $event and granted every officer the
+     * ability to record against ANY event — the single house-scoping hole
+     * (audit finding A-6), now closed to match EventPolicy::displayQr (D-15).
+     */
     public function record(User $actor, Event $event): bool
     {
         if ($actor->isAdmin()) {
             return true;
         }
 
-        return $actor->isHouseOfficer();
+        if (! $actor->isHouseOfficer()) {
+            return false;
+        }
+
+        // Officers of the creating account, or of a participating house.
+        if ((int) $event->created_by === (int) $actor->id) {
+            return true;
+        }
+
+        return $actor->officer_house_id !== null
+            && $event->houses()->where('house_id', $actor->officer_house_id)->exists();
     }
 
     /** QR check-in: student accounts only; per-attempt rules live in the service. */

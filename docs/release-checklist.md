@@ -11,8 +11,8 @@
 | 1.1 | `tsc --noEmit` — 0 errors | ✅ |
 | 1.2 | `npm run build` — production bundle compiles | ✅ |
 | 1.3 | ESLint (`npx eslint src`) — 0 errors | ✅ |
-| 1.4 | Vitest (`npm run test`) — all component tests pass | ✅ |
-| 1.5 | Backend test suite (`php artisan test`) — 150 tests pass | ✅ |
+| 1.4 | Vitest (`npm run test`) — all component tests pass | ✅ 27 tests / 8 files |
+| 1.5 | Backend test suite (`php artisan test`) — 194 tests pass | ✅ 757 assertions |
 | 1.6 | `php artisan pint` — formatting clean | ✅ |
 | 1.7 | `npm run generate:api` regenerates `schema.d.ts` without drift | 🟡 run before release |
 
@@ -83,6 +83,7 @@
 | 7.3 | API Guidelines up-to-date with all endpoints | ✅ |
 | 7.4 | Security checklist reconciled | ✅ |
 | 7.5 | Release checklist (this document) | ✅ |
+| 7.6 | Release notes cover the behavior changes (D-06, D-12, D-15) | ✅ [`release-notes.md`](./release-notes.md) |
 
 ## 8. Known Issues / Deferred
 

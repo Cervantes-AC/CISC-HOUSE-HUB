@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Search, UserPlus } from "lucide-react";
+import { Home, Search, UserPlus } from "lucide-react";
 import { client } from "@/api/client";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Button } from "@/components/ui/Button";
@@ -73,6 +73,7 @@ export function StudentsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [manageStudent, setManageStudent] = useState<Student | null>(null);
 
   const listQuery = useQuery({
     queryKey: ["students", page, search],
@@ -189,6 +190,7 @@ export function StudentsPage() {
                     <Th className="text-right">Year</Th>
                     <Th>House</Th>
                     <Th>Status</Th>
+                    {isAdmin && <Th className="text-right">Actions</Th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -219,6 +221,14 @@ export function StudentsPage() {
                           {student.is_active ? "Active" : "Inactive"}
                         </span>
                       </Td>
+                      {isAdmin && (
+                        <Td className="text-right">
+                          <Button variant="ghost" size="sm" onClick={() => setManageStudent(student)}>
+                            <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                            {student.house?.house_name ? "Transfer" : "Assign house"}
+                          </Button>
+                        </Td>
+                      )}
                     </Tr>
                   ))}
                 </tbody>
@@ -307,6 +317,171 @@ export function StudentsPage() {
           </form>
         </Dialog>
       )}
+
+      {manageStudent && (
+        <AssignHouseDialog
+          student={manageStudent}
+          onClose={() => setManageStudent(null)}
+          onDone={() => {
+            queryClient.invalidateQueries({ queryKey: ["students"] });
+            setManageStudent(null);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+interface HouseOption {
+  id: number;
+  name: string;
+}
+
+interface AssignmentRow {
+  id: number;
+  house_id: number;
+  house_name: string | null;
+  assigned_at: string | null;
+  ended_at: string | null;
+  reason: string | null;
+  is_current: boolean;
+}
+
+/** Admin-only assign / transfer with immutable history (HouseAssignmentPolicy::assign). */
+function AssignHouseDialog({
+  student,
+  onClose,
+  onDone,
+}: {
+  student: Student;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [houseId, setHouseId] = useState<number | "">("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const housesQuery = useQuery({
+    queryKey: ["houses", "options"],
+    queryFn: async () => {
+      const { data } = await client.GET("/v1/houses", { params: { query: { per_page: 100 } as never } });
+      return ((data as unknown as { data?: HouseOption[] })?.data) ?? [];
+    },
+  });
+
+  const historyQuery = useQuery({
+    queryKey: ["students", student.id, "house-assignments"],
+    queryFn: async () => {
+      const { data } = await client.GET("/v1/students/{student}/house-assignments", {
+        params: { path: { student: student.id }, query: { per_page: 50 } as never },
+      });
+      return (data as unknown as { data?: AssignmentRow[] })?.data ?? [];
+    },
+  });
+
+  const assign = useMutation({
+    mutationFn: async () => {
+      const { error: apiError } = await client.POST("/v1/house-assignments", {
+        body: {
+          student_id: student.id,
+          house_id: Number(houseId),
+          reason: reason.trim() || null,
+        },
+      });
+      if (apiError) {
+        const payload = apiError as { message?: string };
+        throw new Error(payload.message ?? "The assignment could not be saved.");
+      }
+    },
+    onSuccess: () => {
+      historyQuery.refetch();
+      onDone();
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const current = historyQuery.data?.find((h) => h.is_current);
+
+  function submit() {
+    setError(null);
+    if (houseId === "") return setError("Select the destination house.");
+    assign.mutate();
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={`House assignment — ${student.first_name} ${student.last_name}`}
+      description={
+        current
+          ? `Currently in ${current.house_name ?? "a house"}. Assigning a new house records a transfer.`
+          : "Assign this student to their first house."
+      }
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      <div className="space-y-4">
+        <div className="space-y-3 rounded-lg border border-border p-3">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+            {current ? "Transfer to" : "Assign to"}
+          </p>
+          <label className="block space-y-1.5">
+            <span className="block text-sm font-medium">House</span>
+            <select
+              value={houseId}
+              onChange={(e) => setHouseId(e.target.value === "" ? "" : Number(e.target.value))}
+              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            >
+              <option value="">Select a house…</option>
+              {housesQuery.data?.map((h) => (
+                <option key={h.id} value={h.id} disabled={current?.house_id === h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field
+            label="Reason (optional)"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <Button onClick={submit} disabled={assign.isPending}>
+            {assign.isPending ? "Saving…" : current ? "Confirm transfer" : "Assign house"}
+          </Button>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </div>
+
+        <div className="space-y-2">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+            Assignment history
+          </p>
+          {historyQuery.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
+          {historyQuery.data && historyQuery.data.length === 0 && (
+            <p className="text-sm text-muted-foreground">No assignments yet.</p>
+          )}
+          <ul className="space-y-2">
+            {historyQuery.data?.map((row) => (
+              <li key={row.id} className="flex items-start justify-between gap-3 border-t border-border/60 pt-2 text-sm">
+                <span>
+                  <span className="font-medium">{row.house_name ?? `House #${row.house_id}`}</span>
+                  {row.reason && <span className="mt-0.5 block text-xs text-muted-foreground">{row.reason}</span>}
+                </span>
+                <span className="shrink-0 text-right text-xs text-muted-foreground">
+                  {row.is_current ? (
+                    <span className="font-medium text-emerald-800">Current</span>
+                  ) : (
+                    `Ended ${row.ended_at ? new Date(row.ended_at).toLocaleDateString("en-CA") : "—"}`
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Dialog>
   );
 }

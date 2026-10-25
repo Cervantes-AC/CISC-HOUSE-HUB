@@ -2,6 +2,13 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { client } from "@/api/client";
 import { DataState } from "@/components/ui/DataState";
+import { HouseBadge } from "@/components/ui/HouseBadge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatValue } from "@/components/ui/StatValue";
+import { Surface } from "@/components/ui/Surface";
+import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
+import { formatDate, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /**
  * Backend report envelopes (ReportController):
@@ -56,7 +63,11 @@ interface AttendanceResult {
 
 type Tab = "membership" | "attendance";
 
+const TABS: Tab[] = ["membership", "attendance"];
+
 const THIS_YEAR = new Date().getFullYear();
+const DATE_INPUT_CLASS =
+  "h-9 rounded-lg border border-input bg-card px-2 text-sm focus-visible:border-ring";
 
 export function ReportsPage() {
   const [tab, setTab] = useState<Tab>("membership");
@@ -101,120 +112,268 @@ export function ReportsPage() {
   });
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Reports</h1>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Administration"
+        title="Reports"
+        description="Membership and attendance summaries for the selected date range. Figures are aggregated by the reports API, not recalculated in the browser."
+      />
 
-      <div className="flex gap-2" role="tablist" aria-label="Report type">
-        {(["membership", "attendance"] as Tab[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            role="tab"
-            aria-selected={tab === t}
-            className={`rounded-full border px-4 py-1.5 text-sm capitalize transition-colors ${
-              tab === t ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          role="tablist"
+          aria-label="Report type"
+          className="inline-flex w-fit rounded-full border border-border bg-card p-1"
+        >
+          {TABS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              id={`report-tab-${value}`}
+              aria-controls={`report-panel-${value}`}
+              aria-selected={tab === value}
+              onClick={() => setTab(value)}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-sm font-medium capitalize transition-colors duration-200 ease-quint",
+                tab === value
+                  ? "bg-primary text-primary-foreground shadow-elev-1"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-sm" role="group" aria-label="Date range filter">
-        <label htmlFor="report-from" className="text-muted-foreground">From:</label>
-        <input id="report-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
-        <label htmlFor="report-to" className="text-muted-foreground">To:</label>
-        <input id="report-to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="rounded-md border border-input bg-background px-2 py-1" />
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Date range filter">
+          <label htmlFor="report-from" className="text-sm text-muted-foreground">
+            From
+          </label>
+          <input
+            id="report-from"
+            type="date"
+            value={dateFrom}
+            max={dateTo}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className={DATE_INPUT_CLASS}
+          />
+          <label htmlFor="report-to" className="text-sm text-muted-foreground">
+            To
+          </label>
+          <input
+            id="report-to"
+            type="date"
+            value={dateTo}
+            min={dateFrom}
+            onChange={(e) => setDateTo(e.target.value)}
+            className={DATE_INPUT_CLASS}
+          />
+        </div>
       </div>
 
       {tab === "membership" && (
-        <DataState
-          query={membershipQuery}
-          empty={(d) => d.houses.length === 0}
-          render={(result) => (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">{result.total} active members</p>
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left">
-                    <tr><th className="px-3 py-2 font-medium">House</th><th className="px-3 py-2 font-medium">Members</th></tr>
-                  </thead>
-                  <tbody>
-                    {result.houses.map((row) => (
-                      <tr key={row.house_id} className="border-t border-border">
-                        <td className="px-3 py-2">{row.name}</td>
-                        <td className="px-3 py-2">{row.members}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        />
-      )}
+        <div
+          role="tabpanel"
+          id="report-panel-membership"
+          aria-labelledby="report-tab-membership"
+          className="space-y-4"
+        >
+          <DataState
+            query={membershipQuery}
+            empty={(d) => d.houses.length === 0}
+            emptyHint="No membership records fall inside this date range."
+            render={(result) => {
+              const maxMembers = Math.max(1, ...result.houses.map((row) => row.members));
 
-      {tab === "attendance" && (
-        <DataState
-          query={attendanceQuery}
-          empty={(d) => d.per_house.length === 0}
-          render={(report) => (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                {report.summary.events} events · {report.summary.records} check-ins
-              </p>
+              return (
+                <>
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                      Active membership
+                    </p>
+                    <div className="text-right">
+                      <StatValue value={result.total} className="text-3xl font-semibold" />
+                      <p className="text-xs text-muted-foreground">active members</p>
+                    </div>
+                  </div>
 
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left">
-                    <tr><th className="px-3 py-2 font-medium">House</th><th className="px-3 py-2 font-medium">Check-ins</th></tr>
-                  </thead>
-                  <tbody>
-                    {report.per_house.map((row) => (
-                      <tr key={row.house_id} className="border-t border-border">
-                        <td className="px-3 py-2">{row.name}</td>
-                        <td className="px-3 py-2">{row.records}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {report.events.map((evt) => (
-                <section key={evt.event_id} className="space-y-2">
-                  <h3 className="text-sm font-medium">
-                    {evt.title}{" "}
-                    <span className="text-xs text-muted-foreground">
-                      ({new Date(evt.starts_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })})
-                    </span>
-                  </h3>
-                  <div className="overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/50 text-left">
+                  <TableShell>
+                    <Table>
+                      <caption className="sr-only">
+                        Active members per house for the selected date range.
+                      </caption>
+                      <thead>
                         <tr>
-                          <th className="px-3 py-2 font-medium">House</th>
-                          <th className="px-3 py-2 font-medium">Present</th>
-                          <th className="px-3 py-2 font-medium">Expected</th>
-                          <th className="px-3 py-2 font-medium">Rate</th>
+                          <Th>House</Th>
+                          <Th className="text-right">Members</Th>
                         </tr>
                       </thead>
                       <tbody>
-                        {evt.houses.map((h) => (
-                          <tr key={h.house_id} className="border-t border-border">
-                            <td className="px-3 py-2">{h.name}</td>
-                            <td className="px-3 py-2">{h.present}</td>
-                            <td className="px-3 py-2">{h.expected_members}</td>
-                            <td className="px-3 py-2">{h.attendance_rate_pct !== null ? `${h.attendance_rate_pct}%` : "—"}</td>
-                          </tr>
+                        {result.houses.map((row) => (
+                          <Tr key={row.house_id}>
+                            <Td>
+                              <div className="flex items-center gap-3">
+                                <HouseBadge name={row.name} />
+                                <span
+                                  aria-hidden="true"
+                                  className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-surface-3 sm:block"
+                                >
+                                  <span
+                                    className="block h-full rounded-full bg-primary"
+                                    style={{ width: `${Math.round((row.members / maxMembers) * 100)}%` }}
+                                  />
+                                </span>
+                              </div>
+                            </Td>
+                            <Td className="tabular text-right font-medium">{row.members}</Td>
+                          </Tr>
                         ))}
                       </tbody>
-                    </table>
+                    </Table>
+                  </TableShell>
+                </>
+              );
+            }}
+          />
+        </div>
+      )}
+
+      {tab === "attendance" && (
+        <div
+          role="tabpanel"
+          id="report-panel-attendance"
+          aria-labelledby="report-tab-attendance"
+          className="space-y-5"
+        >
+          <DataState
+            query={attendanceQuery}
+            empty={(d) => d.per_house.length === 0}
+            emptyHint="No attendance was recorded inside this date range."
+            render={(report) => {
+              const maxCheckIns = Math.max(1, ...report.per_house.map((row) => row.records));
+
+              return (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Surface tone="sunken" padding="sm">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                        Events
+                      </p>
+                      <StatValue
+                        value={report.summary.events}
+                        className="mt-1 block text-2xl font-semibold"
+                      />
+                    </Surface>
+                    <Surface tone="sunken" padding="sm">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                        Check-ins
+                      </p>
+                      <StatValue
+                        value={report.summary.records}
+                        className="mt-1 block text-2xl font-semibold"
+                      />
+                    </Surface>
                   </div>
-                </section>
-              ))}
-            </div>
-          )}
-        />
+
+                  <TableShell>
+                    <Table>
+                      <caption className="sr-only">
+                        Total attendance check-ins per house for the selected date range.
+                      </caption>
+                      <thead>
+                        <tr>
+                          <Th>House</Th>
+                          <Th className="text-right">Check-ins</Th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.per_house.map((row) => (
+                          <Tr key={row.house_id}>
+                            <Td>
+                              <div className="flex items-center gap-3">
+                                <HouseBadge name={row.name} />
+                                <span
+                                  aria-hidden="true"
+                                  className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-surface-3 sm:block"
+                                >
+                                  <span
+                                    className="block h-full rounded-full bg-primary"
+                                    style={{ width: `${Math.round((row.records / maxCheckIns) * 100)}%` }}
+                                  />
+                                </span>
+                              </div>
+                            </Td>
+                            <Td className="tabular text-right font-medium">{row.records}</Td>
+                          </Tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </TableShell>
+
+                  <div className="space-y-5">
+                    {report.events.map((event) => (
+                      <Surface key={event.event_id} padding="sm" className="space-y-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h2 className="text-sm font-semibold tracking-tight">{event.title}</h2>
+                          <p className="text-xs text-muted-foreground">
+                            {formatDate(event.starts_at)} · {formatTime(event.starts_at)} ·{" "}
+                            <span className="tabular">{event.records}</span> records
+                          </p>
+                        </div>
+
+                        <TableShell className="shadow-none">
+                          <Table>
+                            <caption className="sr-only">
+                              Attendance rate per house for {event.title}.
+                            </caption>
+                            <thead>
+                              <tr>
+                                <Th>House</Th>
+                                <Th className="text-right">Present</Th>
+                                <Th className="text-right">Expected</Th>
+                                <Th className="text-right">Rate</Th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {event.houses.map((house) => (
+                                <Tr key={house.house_id}>
+                                  <Td>
+                                    <div className="flex items-center gap-3">
+                                      <HouseBadge name={house.name} />
+                                      <span
+                                        aria-hidden="true"
+                                        className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-surface-3 sm:block"
+                                      >
+                                        <span
+                                          className="block h-full rounded-full bg-primary"
+                                          style={{
+                                            width: `${Math.min(100, Math.max(0, house.attendance_rate_pct ?? 0))}%`,
+                                          }}
+                                        />
+                                      </span>
+                                    </div>
+                                  </Td>
+                                  <Td className="tabular text-right">{house.present}</Td>
+                                  <Td className="tabular text-right">{house.expected_members}</Td>
+                                  <Td className="tabular text-right font-medium">
+                                    {house.attendance_rate_pct !== null
+                                      ? `${house.attendance_rate_pct}%`
+                                      : "—"}
+                                  </Td>
+                                </Tr>
+                              ))}
+                            </tbody>
+                          </Table>
+                        </TableShell>
+                      </Surface>
+                    ))}
+                  </div>
+                </>
+              );
+            }}
+          />
+        </div>
       )}
     </div>
   );

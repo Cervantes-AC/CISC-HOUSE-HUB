@@ -16,7 +16,12 @@ describe("DataState", () => {
   it("shows error message on failure", () => {
     render(
       <DataState
-        query={{ isPending: false, isError: true, data: undefined, error: new Error("Network error") }}
+        query={{
+          isPending: false,
+          isError: true,
+          data: undefined,
+          error: new Error("Network error"),
+        }}
         render={() => <p>content</p>}
       />,
     );

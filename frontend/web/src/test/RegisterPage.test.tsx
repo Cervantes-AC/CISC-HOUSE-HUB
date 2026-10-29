@@ -55,9 +55,7 @@ describe("RegisterPage", () => {
     await userEvent.type(screen.getByLabelText(/confirm password/i), "password1");
     await userEvent.click(screen.getByRole("button", { name: /create account/i }));
 
-    expect(
-      await screen.findByText(/accept the privacy notice and terms/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/accept the privacy notice and terms/i)).toBeInTheDocument();
     expect(client.POST).not.toHaveBeenCalled();
   });
 
@@ -83,9 +81,7 @@ describe("RegisterPage", () => {
     expect(
       await screen.findByRole("heading", { name: /registration received/i }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/administrator must activate your account/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/administrator must activate your account/i)).toBeInTheDocument();
     expect(client.POST).toHaveBeenCalledWith("/v1/auth/register", {
       body: {
         full_name: "Juan Dela Cruz",

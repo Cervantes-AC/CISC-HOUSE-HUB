@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, type LucideIcon } from "lucide-react";
+import { HouseRibbon } from "@/components/ui/HouseRibbon";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Surface } from "@/components/ui/Surface";
 import { cn } from "@/lib/utils";
@@ -23,8 +24,10 @@ export function AuthHeading({ title, description, eyebrow }: AuthHeadingProps) {
   return (
     <div>
       {eyebrow && <SectionLabel>{eyebrow}</SectionLabel>}
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-      <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+      <h1 className="mt-4 text-[1.9rem] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[2.15rem]">
+        {title}
+      </h1>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{description}</p>
     </div>
   );
 }
@@ -43,10 +46,13 @@ export function AuthAlert({ children }: { children: ReactNode }) {
   );
 }
 
-/** The panel a form sits in. */
+/** The panel a form sits in. The house ribbon across its head ties a form to
+ *  the same signature the shell uses, so an auth screen and a modal feel like
+ *  parts of one product. */
 export function AuthCard({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <Surface padding="md" className={cn("sm:p-7", className)}>
+    <Surface padding="md" className={cn("relative overflow-hidden pt-6 sm:p-7 sm:pt-8", className)}>
+      <HouseRibbon className="absolute inset-x-0 top-0" />
       {children}
     </Surface>
   );
@@ -61,7 +67,13 @@ interface AuthResultProps {
 }
 
 /** Terminal state for a flow (registration received, link expired, …). */
-export function AuthResult({ icon: Icon, tone = "success", title, message, children }: AuthResultProps) {
+export function AuthResult({
+  icon: Icon,
+  tone = "success",
+  title,
+  message,
+  children,
+}: AuthResultProps) {
   return (
     <Surface padding="lg" texture className="text-center">
       <span
@@ -72,7 +84,9 @@ export function AuthResult({ icon: Icon, tone = "success", title, message, child
       >
         <Icon className="h-6 w-6" aria-hidden="true" />
       </span>
-      <h1 className="mt-5 text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+      <h1 className="mt-5 text-[1.5rem] font-medium leading-tight tracking-[-0.03em] sm:text-[1.8rem]">
+        {title}
+      </h1>
       <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
         {message}
       </p>

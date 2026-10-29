@@ -5,12 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, KeyRound, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import {
-  AuthAlert,
-  AuthCard,
-  AuthHeading,
-  AuthResult,
-} from "@/features/auth/AuthPanel";
+import { AuthAlert, AuthCard, AuthHeading, AuthResult } from "@/features/auth/AuthPanel";
 import { useAuth } from "@/features/auth/AuthContext";
 import { resetPasswordSchema, type ResetPasswordValues } from "@/features/auth/schemas";
 
@@ -42,7 +37,7 @@ export function ResetPasswordPage() {
       <AuthResult icon={KeyRound} title="Password updated" message={confirmation}>
         <Link
           to="/login"
-          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-elev-1 transition-colors duration-200 ease-quint hover:bg-primary/90"
+          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
         >
           Go to sign in
         </Link>
@@ -62,7 +57,7 @@ export function ResetPasswordPage() {
       >
         <Link
           to="/forgot-password"
-          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-elev-1 transition-colors duration-200 ease-quint hover:bg-primary/90"
+          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
         >
           Request a new link
         </Link>
@@ -98,8 +93,7 @@ export function ResetPasswordPage() {
         title="Choose a new password"
         description={
           <>
-            Resetting the password for{" "}
-            <span className="font-medium text-foreground">{email}</span>.
+            Resetting the password for <span className="font-medium text-foreground">{email}</span>.
           </>
         }
       />

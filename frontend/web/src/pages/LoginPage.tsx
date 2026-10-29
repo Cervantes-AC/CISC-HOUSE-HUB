@@ -103,12 +103,7 @@ export function LoginPage() {
             </Link>
           </div>
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full rounded-full"
-            disabled={isSubmitting}
-          >
+          <Button type="submit" size="lg" className="w-full rounded-full" disabled={isSubmitting}>
             {isSubmitting ? (
               "Signing in…"
             ) : (

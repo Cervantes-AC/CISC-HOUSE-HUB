@@ -22,7 +22,11 @@ export function ProtectedRoute({ allowedRoles, children }: Props) {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
+      <div
+        className="flex min-h-[60vh] items-center justify-center"
+        role="status"
+        aria-live="polite"
+      >
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         <span className="ml-2 text-sm text-muted-foreground">Checking session…</span>
       </div>
@@ -30,8 +34,12 @@ export function ProtectedRoute({ allowedRoles, children }: Props) {
   }
 
   if (!user) {
-    // Remember the requested page so sign-in can return there.
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    // Remember the requested page so sign-in can return there. The query string
+    // is part of the destination: a venue QR opens /check-in?event=…&token=…,
+    // and dropping it would strand a signed-out student on an empty form.
+    return (
+      <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
+    );
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

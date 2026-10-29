@@ -4,10 +4,16 @@ import { cn } from "@/lib/utils";
 type Tone = "raised" | "sunken" | "glass";
 type Padding = "none" | "sm" | "md" | "lg";
 
+/**
+ * Panes on paper. `raised` is the default content container: a white card with
+ * a hairline rule and a low, wide shadow. `sunken` recesses a block inside a
+ * card using the warm well tone; `glass` is a frosted sheet for overlays and
+ * sticky toolbars, where the page must remain faintly visible underneath.
+ */
 const TONES: Record<Tone, string> = {
-  raised: "border border-border/70 bg-card shadow-elev-2",
-  sunken: "border border-border/60 bg-surface-2",
-  glass: "border border-border/60 bg-card/75 shadow-elev-2 backdrop-blur-xl",
+  raised: "border border-border bg-card shadow-elev-2",
+  sunken: "border border-border bg-surface-2",
+  glass: "border border-border bg-white/70 shadow-elev-2 backdrop-blur-xl",
 };
 
 const PADDING: Record<Padding, string> = {
@@ -48,10 +54,7 @@ export const Surface = forwardRef<HTMLDivElement, SurfaceProps>(function Surface
       {...props}
     >
       {texture && (
-        <span
-          aria-hidden="true"
-          className="tex-grain pointer-events-none absolute inset-0 -z-10"
-        />
+        <span aria-hidden="true" className="tex-grain pointer-events-none absolute inset-0 -z-10" />
       )}
       {children}
     </div>

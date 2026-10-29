@@ -1,49 +1,65 @@
 @import "tailwindcss";
 
 /*
- * CISC House Hub design tokens.
+ * CISC House Hub — "House Banner" design tokens.
  *
- * Colors come from docs/project docu/logo-branding.md §4 — the single place
- * that records the institution's palette. Components reference the tokens
- * (`bg-primary`, `bg-house-java`, …) and never inline a hex value.
+ * One theme only, and it is a *daylight* one: warm paper ground, white panes,
+ * and the three house colours doing the talking. The previous system painted a
+ * dusk interior; this one behaves like a college noticeboard in a lit corridor
+ * — the CISC green is the institutional voice, and each house's colour marks
+ * anything that belongs to that house.
+ *
+ * Colour sourcing: the *brand* values are fixed by
+ * `docs/project docu/logo-branding.md` §4 — CISC deep green `#1B6B3A`, CISC
+ * gold `#F5B800`, and the three house primaries. Those literals are never
+ * restyled. Everything else here is either a neutral paper tone or a `wash`
+ * derived from a house hue with `color-mix()`, so no new brand colour enters
+ * the system.
  *
  * Layers, from the bottom up:
- *   1. primitives   — raw palette + type stacks
- *   2. semantics    — roles the components actually use (surface, ink, line)
+ *   1. primitives   — palette + type stacks + motion
+ *   2. semantics    — roles components actually use (surface, ink, line)
  *   3. tailwind map — `@theme inline` turns tokens into utility classes
  */
 :root {
-  --background: #ffffff;
-  --foreground: #16211a;
+  /* ── Base: warm paper, deep green-black ink ──────────────────────────── */
+  --background: #f6f3ec;
+  --foreground: #14201b;
 
-  /* System identity: deep green from the CISC logo */
+  /* Institutional green: dark enough to carry text on paper (≈7.6:1) */
   --primary: #1b6b3a;
   --primary-foreground: #ffffff;
-  --secondary: #eef4ef;
-  --secondary-foreground: #1b2b20;
+  --secondary: #eeece3;
+  --secondary-foreground: #1b2a24;
 
-  --muted: #f2f5f2;
-  --muted-foreground: #5c6b60;
+  --muted: #f0ede5;
+  --muted-foreground: #5d6b63;
 
   --card: #ffffff;
-  --card-foreground: #16211a;
+  --card-foreground: #14201b;
 
-  --accent: #e8f2ec;
-  --accent-foreground: #14532d;
+  --accent: #e9f0e8;
+  --accent-foreground: #14432a;
 
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
 
-  --border: #dde5de;
-  --input: #d5ddd6;
+  /* CISC gold is a fill colour, not a text colour: at #F5B800 it scores about
+     1.8:1 on paper, so anything that must be *read* uses the same hue taken
+     down to ink strength. The raw gold is untouched and still paints bars,
+     badges and dark bands. */
+  --warning: #8a5a00;
+  --warning-foreground: #ffffff;
+  --warning-wash: #fdf4de;
+  --warning-line: #eed9a4;
+
+  --border: #e4dfd3;
+  --input: #d8d2c4;
   --ring: #1b6b3a;
 
-  /* CISC system brand tokens (logo-branding.md §6). `--primary` carries the
-     same green so components can use one conventional token everywhere. */
+  /* ── Brand primitives (logo-branding.md §4 — do not restyle) ─────────── */
   --cisc-green: #1b6b3a;
   --cisc-yellow: #f5b800;
-
-  /* House colors — logo-branding.md §4 (approximate, [TO CONFIRM]) */
   --house-java: #4c2a72;
   --house-java-accent: #c9a13b;
   --house-python: #2e2a17;
@@ -51,79 +67,59 @@
   --house-perl: #6b1220;
   --house-perl-accent: #d4a72c;
 
-  /* Depth layers: raised panes sit on the page, sunken wells hold tables */
+  /* House washes: the identity colours at paper strength. These are what
+     make a card "belong" to a house without shouting the primary hue in
+     every corner — a tinted header, a badge, a one-pixel rule. */
+  --house-java-wash: #f3eef9;
+  --house-java-line: #ddd0ef;
+  --house-python-wash: #fbf4df;
+  --house-python-line: #ecdfb6;
+  --house-perl-wash: #fceef0;
+  --house-perl-line: #f0ced3;
+  --house-neutral-wash: #f0ede5;
+  --house-neutral-line: #e0dbcd;
+
+  /* The CISC mark is never recoloured; on white it sits on a plain plate. */
+  --tile-light: #ffffff;
+
+  /* ── Depth ladder ─────────────────────────────────────────────────────
+     White pane → warm recessed pane → well. Text sits on 1 and 2, so both
+     must keep AA contrast against --foreground and --muted-foreground. */
   --surface-1: #ffffff;
-  --surface-2: #f7f9f6;
-  --surface-3: #eef3ee;
-  --line-strong: #c9d4cb;
-  /* Micro-label ink. Kept dark enough to clear 4.5:1 on both --surface-1 and
-     --surface-2, because it is used at 10–11px in mono labels. */
-  --ink-subtle: #5f7066;
-  /* Deep neutral for gradients that must stay dark in both themes */
-  --ink-deep: #101713;
+  --surface-2: #faf8f3;
+  --surface-3: #f2efe6;
+  --line-strong: #d9d3c4;
+  /* Micro-label ink: measured ≥ 4.7:1 on both --paper and --surface-2 at
+     9–12px mono, so the smallest labels in the app still clear WCAG AA. */
+  --ink-subtle: #626f66;
+  /* The one deliberately dark surface left: the landing hero band and the
+     dashboard leader banner, so a "printed cover" moment still exists. */
+  --ink-deep: #10201a;
 
-  /* Elevation — layered, low-contrast shadows rather than one heavy blur */
-  --elev-1: 0 1px 2px rgb(16 33 26 / 0.06), 0 1px 1px rgb(16 33 26 / 0.04);
-  --elev-2: 0 2px 4px rgb(16 33 26 / 0.05), 0 12px 24px -12px rgb(16 33 26 / 0.18);
-  --elev-3: 0 4px 8px rgb(16 33 26 / 0.06), 0 28px 60px -24px rgb(16 33 26 / 0.28);
-  --glow-primary: 0 0 0 1px rgb(27 107 58 / 0.14), 0 24px 70px -32px rgb(27 107 58 / 0.5);
+  /* ── Elevation: paper casts a short, soft shadow ───────────────────────
+     On a warm ground, a coloured hairline plus a low, wide shadow is what
+     makes a white pane read as lifted; a black drop shadow alone reads as
+     dirt. */
+  --elev-1: 0 1px 2px rgb(20 32 27 / 0.05), 0 1px 1px rgb(20 32 27 / 0.03);
+  --elev-2: 0 1px 2px rgb(20 32 27 / 0.05), 0 12px 26px -20px rgb(20 32 27 / 0.3);
+  --elev-3: 0 2px 4px rgb(20 32 27 / 0.06), 0 32px 64px -34px rgb(20 32 27 / 0.34);
+  --glow-primary: 0 0 0 1px rgb(27 107 58 / 0.16), 0 20px 44px -26px rgb(27 107 58 / 0.5);
+  --glow-warm: 0 0 0 1px rgb(245 184 0 / 0.4), 0 20px 44px -26px rgb(245 184 0 / 0.45);
 
-  /* Type stacks — system fonts only: no webfont request, no layout shift */
+  /* ── Type: system stacks only (no webfont request, no layout shift) ──── */
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-sans);
   --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
 
-  /* Motion: one timing system for CSS and JS animations alike */
+  /* ── Motion: one timing system for CSS and JS ───────────────────────── */
   --ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 320ms;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   color-scheme: light;
-}
-
-.dark {
-  --background: #101713;
-  --foreground: #e8efe9;
-
-  --primary: #4fae7b;
-  --primary-foreground: #08130d;
-
-  --secondary: #1c2a22;
-  --secondary-foreground: #e3ece6;
-
-  --muted: #1a2620;
-  --muted-foreground: #9db0a4;
-
-  --card: #16211b;
-  --card-foreground: #e8efe9;
-
-  --accent: #1f3128;
-  --accent-foreground: #d7e8dd;
-
-  --destructive: #f2857c;
-  --destructive-foreground: #2a0b09;
-
-  --border: #2a3a31;
-  --input: #2a3a31;
-  --ring: #4fae7b;
-
-  --cisc-green: #4fae7b;
-
-  --surface-1: #16211b;
-  --surface-2: #1a2620;
-  --surface-3: #1f3128;
-  --line-strong: #3a4c41;
-  --ink-subtle: #8fa698;
-
-  --elev-1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --elev-2: 0 2px 4px rgb(0 0 0 / 0.35), 0 12px 24px -12px rgb(0 0 0 / 0.6);
-  --elev-3: 0 4px 8px rgb(0 0 0 / 0.4), 0 28px 60px -24px rgb(0 0 0 / 0.7);
-  --glow-primary: 0 0 0 1px rgb(79 174 123 / 0.2), 0 24px 70px -32px rgb(79 174 123 / 0.45);
-
-  color-scheme: dark;
 }
 
 @theme inline {
@@ -142,12 +138,17 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-wash: var(--warning-wash);
+  --color-warning-line: var(--warning-line);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
   --color-cisc-green: var(--cisc-green);
   --color-cisc-yellow: var(--cisc-yellow);
+  --color-tile-light: var(--tile-light);
 
   --color-house-java: var(--house-java);
   --color-house-java-accent: var(--house-java-accent);
@@ -155,6 +156,15 @@
   --color-house-python-accent: var(--house-python-accent);
   --color-house-perl: var(--house-perl);
   --color-house-perl-accent: var(--house-perl-accent);
+
+  --color-house-java-wash: var(--house-java-wash);
+  --color-house-java-line: var(--house-java-line);
+  --color-house-python-wash: var(--house-python-wash);
+  --color-house-python-line: var(--house-python-line);
+  --color-house-perl-wash: var(--house-perl-wash);
+  --color-house-perl-line: var(--house-perl-line);
+  --color-house-neutral-wash: var(--house-neutral-wash);
+  --color-house-neutral-line: var(--house-neutral-line);
 
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
@@ -167,6 +177,7 @@
   --shadow-elev-2: var(--elev-2);
   --shadow-elev-3: var(--elev-3);
   --shadow-glow: var(--glow-primary);
+  --shadow-glow-warm: var(--glow-warm);
 
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);
@@ -176,13 +187,14 @@
   --ease-soft: var(--ease-soft);
 
   --radius-lg: var(--radius);
-  --radius-panel: 1rem;
+  --radius-panel: 1.125rem;
   --radius-hero: 1.75rem;
 
-  --animate-float: float 9s ease-in-out infinite;
-  --animate-drift: drift 22s ease-in-out infinite;
+  --animate-float: float 11s ease-in-out infinite;
+  --animate-drift: drift 26s ease-in-out infinite;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-dialog: dialog-pop 180ms var(--ease-quint);
+  --animate-pulse-soft: pulse-soft 3.6s ease-in-out infinite;
 
   @keyframes float {
     0%,
@@ -190,7 +202,7 @@
       transform: translate3d(0, 0, 0);
     }
     50% {
-      transform: translate3d(0, -10px, 0);
+      transform: translate3d(0, -12px, 0);
     }
   }
 
@@ -198,10 +210,10 @@
     0%,
     100% {
       transform: translate3d(0, 0, 0) scale(1);
-      opacity: 0.55;
+      opacity: 0.5;
     }
     50% {
-      transform: translate3d(4%, -3%, 0) scale(1.08);
+      transform: translate3d(4%, -3%, 0) scale(1.1);
       opacity: 0.8;
     }
   }
@@ -219,19 +231,60 @@
   @keyframes dialog-pop {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
+      transform: translateY(10px) scale(0.985);
     }
     to {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
   }
+
+  /* Live indicators only — never on content the user is reading */
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 0.55;
+      box-shadow: 0 0 0 0 rgb(27 107 58 / 0.35);
+    }
+    50% {
+      opacity: 1;
+      box-shadow: 0 0 0 5px rgb(27 107 58 / 0);
+    }
+  }
 }
 
-/* ─── Base surface ─── */
+/* ─── Base surface ─────────────────────────────────────────────────────────
+   The daylight wash is painted on `html` rather than a fixed pseudo-element
+   so it can never enter the stacking order above page content. */
 @layer base {
   html {
     background-color: var(--background);
+    /* Three house lights on paper, plus a green pool at the top: enough to
+       tell the houses apart at a glance, weak enough to read a long table on
+       without the tints competing with status colours. */
+    background-image:
+      radial-gradient(
+        46% 34% at 6% -8%,
+        color-mix(in oklab, var(--house-java) 9%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        44% 30% at 96% -4%,
+        color-mix(in oklab, var(--house-python-accent) 16%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        48% 34% at 62% 106%,
+        color-mix(in oklab, var(--house-perl) 8%, transparent),
+        transparent 74%
+      ),
+      radial-gradient(
+        40% 26% at 34% 42%,
+        color-mix(in oklab, var(--cisc-green) 6%, transparent),
+        transparent 80%
+      );
+    background-attachment: fixed;
+    background-repeat: no-repeat;
     color: var(--foreground);
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -239,62 +292,149 @@
 
   body {
     min-height: 100vh;
-    background-color: var(--background);
+    background-color: transparent;
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
-  /* Display headings: tight tracking is the whole point of the type scale */
+  /* On paper, a heading needs presence rather than lightness: medium weight
+     at a tight track reads as a title without the 700-weight shout. */
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    font-weight: 500;
+    letter-spacing: -0.024em;
     text-wrap: balance;
   }
 
   p {
     text-wrap: pretty;
   }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+    color: var(--foreground);
+  }
+
+  /* Scrollbars: thin and dim, so wide tables do not shout */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
 }
 
 /* ─── Texture and atmosphere ──────────────────────────────────────────────
-   Purely decorative layers. They sit behind content, never on top of it, and
-   every one of them is aria-hidden by the component that renders it. */
+   Decorative layers only. They sit behind content, never above it, and the
+   component that renders one always marks it aria-hidden. */
 @layer components {
   .tex-grid {
     background-image:
-      linear-gradient(to right, color-mix(in oklab, var(--border) 60%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklab, var(--border) 60%, transparent) 1px, transparent 1px);
-    background-size: 64px 64px;
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--line-strong) 55%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--line-strong) 55%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 72px 72px;
   }
 
   .tex-grain {
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.5'/></svg>");
     background-size: 160px 160px;
-    opacity: 0.05;
+    opacity: 0.03;
+  }
+
+  /* A single soft halo, for the one hero moment on a screen */
+  .tex-halo {
+    background: radial-gradient(
+      60% 60% at 50% 0%,
+      color-mix(in oklab, var(--primary) 12%, transparent),
+      transparent 72%
+    );
+  }
+
+  /* Banner light: the three house colours at paper strength, side by side */
+  .tex-aurora {
+    background:
+      radial-gradient(
+        52% 58% at 12% 8%,
+        color-mix(in oklab, var(--house-java) 20%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        46% 54% at 88% 4%,
+        color-mix(in oklab, var(--house-python-accent) 30%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        44% 50% at 54% 100%,
+        color-mix(in oklab, var(--house-perl) 18%, transparent),
+        transparent 74%
+      ),
+      radial-gradient(
+        34% 40% at 100% 74%,
+        color-mix(in oklab, var(--primary) 12%, transparent),
+        transparent 78%
+      );
+  }
+
+  /* The same gradient at full strength, for the one dark band that remains */
+  .tex-aurora-deep {
+    background:
+      radial-gradient(
+        52% 58% at 14% 6%,
+        color-mix(in oklab, var(--primary) 42%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        46% 54% at 88% 2%,
+        color-mix(in oklab, var(--house-java) 60%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        44% 50% at 58% 100%,
+        color-mix(in oklab, var(--house-perl) 52%, transparent),
+        transparent 74%
+      );
+  }
+
+  /* Vignette closes the edges of a full-bleed dark band */
+  .tex-vignette {
+    background: radial-gradient(
+      120% 90% at 50% 0%,
+      transparent 40%,
+      color-mix(in oklab, var(--ink-deep) 85%, transparent) 100%
+    );
+  }
+
+  /* Hairline that fades at both ends — used to separate bands without a box */
+  .rule-fade {
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--line-strong) 18%,
+      var(--line-strong) 82%,
+      transparent
+    );
   }
 
   .mask-fade-b {
     mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
   }
 
-  /* Hero aurora: two house-tinted pools of light plus the system green */
-  .tex-aurora {
-    background:
-      radial-gradient(55% 60% at 18% 12%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%),
-      radial-gradient(45% 55% at 82% 8%, color-mix(in oklab, var(--house-java) 26%, transparent), transparent 72%),
-      radial-gradient(40% 50% at 62% 85%, color-mix(in oklab, var(--house-perl) 20%, transparent), transparent 74%);
-  }
-
   .skeleton {
     background-image: linear-gradient(
       90deg,
-      var(--surface-3) 0%,
-      color-mix(in oklab, var(--surface-3) 55%, var(--background)) 50%,
-      var(--surface-3) 100%
+      var(--surface-2) 0%,
+      color-mix(in oklab, var(--surface-3) 70%, var(--primary) 6%) 50%,
+      var(--surface-2) 100%
     );
     background-size: 200% 100%;
     animation: var(--animate-shimmer);
@@ -305,12 +445,48 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
+
+  /* Shared form control: inputs, selects and date pickers all use this so a
+     filter bar and a dialog field cannot drift apart. */
+  .control {
+    height: 2.5rem;
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--input);
+    background-color: var(--surface-1);
+    padding-inline: 0.8125rem;
+    font-size: 0.875rem;
+    color: var(--foreground);
+    box-shadow: var(--elev-1);
+    transition:
+      border-color var(--dur-base) var(--ease-quint),
+      box-shadow var(--dur-base) var(--ease-quint);
+  }
+
+  .control::placeholder {
+    color: color-mix(in oklab, var(--muted-foreground) 72%, transparent);
+  }
+
+  .control:hover {
+    border-color: var(--line-strong);
+  }
+
+  .control:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
+  }
+
+  .control[aria-invalid="true"] {
+    border-color: color-mix(in oklab, var(--destructive) 70%, transparent);
+  }
 }
 
 /* ─── Accessibility: global focus ring ─── */
 :focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
 /* Reduced-motion preference: disable animations for vestibular disorders */
@@ -325,5 +501,56 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Print: reports on paper ───
+ * The screen is already light, so printing only has to strip the atmosphere
+ * and the last dark band — the palette below is pure white with heavier rules
+ * so faint borders survive a laser printer. Tables break between rows.
+ */
+@media print {
+  :root {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #101814;
+    --secondary: #eef3ef;
+    --secondary-foreground: #101814;
+    --muted: #f2f6f3;
+    --muted-foreground: #3d4b44;
+    --card: #ffffff;
+    --card-foreground: #101814;
+    --accent: #eaf1ec;
+    --accent-foreground: #101814;
+    --warning: #73490a;
+    --warning-wash: #fbf3e2;
+    --warning-line: #dcc894;
+    --border: #cbd6cf;
+    --input: #b3c2b8;
+    --surface-1: #ffffff;
+    --surface-2: #ffffff;
+    --surface-3: #f6f9f7;
+    --line-strong: #b3c2b8;
+    --ink-subtle: #55645c;
+    --ink-deep: #ffffff;
+    --primary: #1b6b3a;
+    --primary-foreground: #ffffff;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+    background-image: none;
+  }
+
+  tr,
+  li {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
   }
 }

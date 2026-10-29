@@ -26,7 +26,7 @@ export function HouseMark({ slug, className }: HouseMarkProps) {
     <span
       aria-hidden="true"
       className={cn(
-        "relative block shrink-0 overflow-hidden rounded-[22%] border border-border/60 bg-white shadow-[0_8px_18px_-12px_rgba(0,0,0,0.6)]",
+        "relative block shrink-0 overflow-hidden rounded-[22%] border border-border bg-white shadow-[0_8px_18px_-12px_rgba(0,0,0,0.6)]",
         className,
       )}
     >

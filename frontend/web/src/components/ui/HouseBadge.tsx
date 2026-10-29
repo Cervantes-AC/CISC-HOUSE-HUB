@@ -9,25 +9,32 @@ interface HouseBadgeProps {
 }
 
 /**
- * House chip: color dot plus the name in text.
+ * House chip: color dot plus the name in text, on that house's paper tint.
  *
  * The dot is decorative — the name is always present — so the color is never
- * the only carrier of the house's identity (logo-branding.md §3/§4).
+ * the only carrier of the house's identity (logo-branding.md §3/§4). The wash
+ * is derived from the approved primary; the hue itself is never altered.
  */
 export function HouseBadge({ name, colorHex, className }: HouseBadgeProps) {
-  const color = colorHex ?? houseBrand(name)?.colorVar ?? "var(--primary)";
+  const brand = houseBrand(name);
+  const color = colorHex ?? brand?.colorVar ?? "var(--primary)";
+  const wash = brand ? `${brand.lineClass} ${brand.washClass}` : "border-border bg-surface-2";
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-0.5 text-xs font-medium text-foreground",
+        "inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-xs font-medium text-foreground",
+        wash,
         className,
       )}
     >
       <span
         aria-hidden="true"
-        className="h-2 w-2 shrink-0 rounded-full ring-1 ring-black/5"
-        style={{ backgroundColor: color }}
+        className="h-2 w-2 shrink-0 rounded-full"
+        style={{
+          backgroundColor: color,
+          boxShadow: `0 0 0 3px color-mix(in oklab, ${color} 18%, transparent)`,
+        }}
       />
       {name}
     </span>

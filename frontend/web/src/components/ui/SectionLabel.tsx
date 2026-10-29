@@ -7,9 +7,9 @@ interface SectionLabelProps {
 }
 
 /**
- * Editorial eyebrow: mono, small caps, anchored by a rule that ties it to the
- * page grid. Sits above a section heading; it is a `<p>`, not a heading, so the
- * document outline stays based on the real h2/h3 levels.
+ * Editorial eyebrow: mono, small caps, anchored by a fading rule that ties it
+ * to the page grid. Sits above a section heading; it is a `<p>`, not a heading,
+ * so the document outline stays based on the real h2/h3 levels.
  */
 export function SectionLabel({ children, className }: SectionLabelProps) {
   return (
@@ -19,7 +19,10 @@ export function SectionLabel({ children, className }: SectionLabelProps) {
         className,
       )}
     >
-      <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
+      <span
+        aria-hidden="true"
+        className="h-0.5 w-7 rounded-full bg-gradient-to-r from-primary to-primary/15"
+      />
       {children}
     </p>
   );

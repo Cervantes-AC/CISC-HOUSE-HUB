@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { SESSION_EXPIRED_EVENT } from "@/lib/session";
 import type { paths } from "./schema";
 
 /**
@@ -24,9 +25,7 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "") + "/api";
 
 /** Read a specific cookie value from `document.cookie` (unencoded → decoded). */
 function readCookie(name: string): string | undefined {
-  const match = document.cookie
-    .split("; ")
-    .find((row) => row.startsWith(name + "="));
+  const match = document.cookie.split("; ").find((row) => row.startsWith(name + "="));
   return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
 }
 
@@ -61,6 +60,15 @@ async function performFetch(input: Request, withCsrf: boolean): Promise<Response
 
 let csrfReady = false;
 
+/** Auth endpoints answer 401 as a matter of course (wrong password, guest). */
+function isAuthEndpoint(url: string): boolean {
+  try {
+    return new URL(url, window.location.origin).pathname.startsWith("/api/v1/auth/");
+  } catch {
+    return false;
+  }
+}
+
 const client = createClient<paths>({
   baseUrl: BASE_URL,
   // Always ask for JSON: the API answers in JSON by design, and an explicit
@@ -88,6 +96,13 @@ const client = createClient<paths>({
       await ensureCsrf();
       csrfReady = true;
       return performFetch(retry, true);
+    }
+
+    // The session died while the page was open. Tell the auth provider so the
+    // shell drops to the sign-in screen instead of every panel claiming to be
+    // empty for lack of data.
+    if (response.status === 401 && !isAuthEndpoint(input.url)) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
 
     return response;

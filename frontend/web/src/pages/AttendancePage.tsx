@@ -1,23 +1,43 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, Trash2 } from "lucide-react";
+import { ClipboardCheck, RefreshCw, Search, Trash2 } from "lucide-react";
 import { client } from "@/api/client";
 import { Button } from "@/components/ui/Button";
+import { Banner } from "@/components/ui/Banner";
 import { DataState } from "@/components/ui/DataState";
 import { Dialog } from "@/components/ui/Dialog";
+import { ExportButton } from "@/components/ui/ExportButton";
 import { Field } from "@/components/ui/Field";
+import { FilterBar } from "@/components/ui/FilterBar";
 import { HouseBadge } from "@/components/ui/HouseBadge";
+import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatValue } from "@/components/ui/StatValue";
 import { Surface } from "@/components/ui/Surface";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
 import { useAuth } from "@/features/auth/AuthContext";
 import { formatLongDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { invalidateAfterWrite } from "@/lib/invalidate";
+
+/** Mirrors AttendanceMethod in the backend enum. */
+const METHOD_LABELS: Record<string, string> = {
+  qr_geofence: "QR check-in",
+  manual: "Manual",
+};
+
+/** `all` keeps both capture methods; the enum values are the API strings. */
+type MethodFilter = "all" | "qr_geofence" | "manual";
+
+const METHOD_OPTIONS: SegmentedOption<MethodFilter>[] = [
+  { value: "all", label: "All methods" },
+  { value: "qr_geofence", label: "QR check-in" },
+  { value: "manual", label: "Manual" },
+];
 
 interface HouseRow {
-  house_id: number;
+  id: number;
   name: string;
 }
 
@@ -62,6 +82,8 @@ export function AttendancePage() {
   const queryClient = useQueryClient();
 
   const [eventId, setEventId] = useState<number | null>(null);
+  const [rowSearch, setRowSearch] = useState("");
+  const [methodFilter, setMethodFilter] = useState<MethodFilter>("all");
   const [recordOpen, setRecordOpen] = useState(false);
   const [correctTarget, setCorrectTarget] = useState<AttendanceRow | null>(null);
   const [banner, setBanner] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
@@ -69,7 +91,9 @@ export function AttendancePage() {
   const eventsQuery = useQuery({
     queryKey: ["events", "select", "attendance"],
     queryFn: async () => {
-      const { data } = await client.GET("/v1/events", { params: { query: { per_page: 100 } as never } });
+      const { data } = await client.GET("/v1/events", {
+        params: { query: { per_page: 100 } as never },
+      });
       const body = data as unknown as { data?: EventOption[] };
       return body?.data ?? [];
     },
@@ -78,7 +102,9 @@ export function AttendancePage() {
   const housesQuery = useQuery({
     queryKey: ["houses", "select"],
     queryFn: async () => {
-      const { data } = await client.GET("/v1/houses", { params: { query: { per_page: 100 } as never } });
+      const { data } = await client.GET("/v1/houses", {
+        params: { query: { per_page: 100 } as never },
+      });
       const body = data as unknown as { data?: HouseRow[] };
       return body?.data ?? [];
     },
@@ -88,9 +114,10 @@ export function AttendancePage() {
     queryKey: ["attendance", "summary", eventId],
     enabled: eventId !== null,
     queryFn: async () => {
-      const { data } = await client.GET("/v1/events/{event}/attendance/summary", {
+      const { data, error } = await client.GET("/v1/events/{event}/attendance/summary", {
         params: { path: { event: eventId! } },
       });
+      if (error) throw new Error(errMessage(error, "The attendance summary could not be loaded."));
       const body = data as unknown as { by_house?: HouseSummary[] };
       return body?.by_house ?? [];
     },
@@ -100,9 +127,10 @@ export function AttendancePage() {
     queryKey: ["attendance", "rows", eventId],
     enabled: eventId !== null,
     queryFn: async () => {
-      const { data } = await client.GET("/v1/events/{event}/attendance", {
+      const { data, error } = await client.GET("/v1/events/{event}/attendance", {
         params: { path: { event: eventId! }, query: { per_page: 100 } as never },
       });
+      if (error) throw new Error(errMessage(error, "The attendance rows could not be loaded."));
       return (data as unknown as { data?: AttendanceRow[] })?.data ?? [];
     },
   });
@@ -115,8 +143,12 @@ export function AttendancePage() {
       if (error) throw new Error(errMessage(error, "The record could not be removed."));
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["attendance"] });
-      setBanner({ tone: "ok", text: "Attendance removed; the correction stays in the audit trail." });
+      // The event's roster and the attendance report both derive from this row.
+      invalidateAfterWrite(queryClient, ["attendance", "reports"]);
+      setBanner({
+        tone: "ok",
+        text: "Attendance removed; the correction stays in the audit trail.",
+      });
       setCorrectTarget(null);
     },
     onError: (err: Error) => setBanner({ tone: "err", text: err.message }),
@@ -124,26 +156,48 @@ export function AttendancePage() {
 
   const selectedEvent = eventsQuery.data?.find((event) => event.id === eventId);
 
+  const hasRowFilters = Boolean(rowSearch) || methodFilter !== "all";
+
+  // The roster arrives as a single page-load, so narrowing it is local.
+  function filterRows(rows: AttendanceRow[]): AttendanceRow[] {
+    const terms = rowSearch.trim().toLowerCase();
+
+    return rows.filter((row) => {
+      if (methodFilter !== "all" && row.method !== methodFilter) return false;
+      if (!terms) return true;
+
+      return [row.student?.name, row.student?.student_number, row.house?.name]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(terms);
+    });
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Records"
         title="Attendance"
         description="Check-in totals per house, the full attendance list for an event, and manual records for eligible students. Choose an event to load it."
+        actions={
+          <IconButton
+            label="Refresh attendance"
+            icon={RefreshCw}
+            busy={rowsQuery.isFetching || summaryQuery.isFetching}
+            disabled={eventId === null}
+            onClick={() => {
+              rowsQuery.refetch();
+              summaryQuery.refetch();
+            }}
+          />
+        }
       />
 
       {banner && (
-        <p
-          role="status"
-          className={cn(
-            "rounded-lg border px-3 py-2 text-sm",
-            banner.tone === "ok"
-              ? "border-emerald-600/30 bg-emerald-600/5 text-emerald-800"
-              : "border-destructive/30 bg-destructive/5 text-destructive",
-          )}
-        >
+        <Banner tone={banner.tone} onDismiss={() => setBanner(null)}>
           {banner.text}
-        </p>
+        </Banner>
       )}
 
       <Surface tone="sunken" padding="sm" className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -161,7 +215,7 @@ export function AttendancePage() {
                 id="attendance-event"
                 value={eventId ?? ""}
                 onChange={(e) => setEventId(e.target.value ? Number(e.target.value) : null)}
-                className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm focus-visible:border-ring"
+                className="control"
               >
                 <option value="">Select an event…</option>
                 {events.map((event) => (
@@ -184,6 +238,39 @@ export function AttendancePage() {
       </Surface>
 
       {eventId !== null && (
+        <FilterBar
+          label="Filter attendance rows"
+          onClear={() => {
+            setRowSearch("");
+            setMethodFilter("all");
+          }}
+          clearDisabled={!hasRowFilters}
+        >
+          <div className="relative w-full sm:w-60">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              aria-label="Search attendance by student or house"
+              placeholder="Search student or house…"
+              value={rowSearch}
+              onChange={(e) => setRowSearch(e.target.value)}
+              className="control rounded-full pl-9 pr-3"
+            />
+          </div>
+
+          <Segmented
+            label="Filter by capture method"
+            options={METHOD_OPTIONS}
+            value={methodFilter}
+            onChange={setMethodFilter}
+          />
+        </FilterBar>
+      )}
+
+      {eventId !== null && (
         <DataState
           query={summaryQuery}
           empty={(rows) => rows.length === 0}
@@ -199,12 +286,15 @@ export function AttendancePage() {
                     <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
                       Recorded for
                     </p>
-                    <p className="mt-1 text-lg font-semibold tracking-tight">
+                    <p className="mt-1.5 text-[1.25rem] font-medium leading-tight tracking-[-0.02em]">
                       {selectedEvent?.title ?? "Selected event"}
                     </p>
                   </div>
                   <div className="text-right">
-                    <StatValue value={totalPresent} className="text-3xl font-semibold" />
+                    <StatValue
+                      value={totalPresent}
+                      className="text-[2rem] font-medium tracking-[-0.03em]"
+                    />
                     <p className="text-xs text-muted-foreground">total present</p>
                   </div>
                 </div>
@@ -223,7 +313,7 @@ export function AttendancePage() {
                     <tbody>
                       {summaries.map((summary) => {
                         const name =
-                          housesQuery.data?.find((house) => house.house_id === summary.house_id)?.name ??
+                          housesQuery.data?.find((house) => house.id === summary.house_id)?.name ??
                           `House #${summary.house_id}`;
                         const share = Math.round((summary.present / maxPresent) * 100);
 
@@ -263,54 +353,98 @@ export function AttendancePage() {
           query={rowsQuery}
           empty={(rows) => rows.length === 0}
           emptyHint="No individual attendance rows are visible to you for this event."
-          render={(rows) => (
-            <TableShell>
-              <Table className="min-w-[680px]">
-                <caption className="sr-only">Attendance records for the selected event.</caption>
-                <thead>
-                  <tr>
-                    <Th>Student</Th>
-                    <Th>House</Th>
-                    <Th>Method</Th>
-                    <Th>Checked in</Th>
-                    {isStaff && <Th className="text-right">Actions</Th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <Tr key={row.id}>
-                      <Td className="font-medium">
-                        {row.student?.name ?? `Student #${row.student_id}`}
-                        {row.student?.student_number && (
-                          <span className="ml-2 font-mono text-xs text-muted-foreground">
-                            {row.student.student_number}
-                          </span>
-                        )}
-                      </Td>
-                      <Td>
-                        <HouseBadge name={row.house?.name ?? `House #${row.house_id}`} />
-                      </Td>
-                      <Td className="text-xs capitalize text-muted-foreground">
-                        {row.method ?? "—"}
-                        {row.method === "manual" && row.manual_reason && (
-                          <span className="mt-0.5 block normal-case">{row.manual_reason}</span>
-                        )}
-                      </Td>
-                      <Td className="text-xs text-muted-foreground">{formatLongDate(row.checked_in_at)}</Td>
-                      {isStaff && (
-                        <Td className="text-right">
-                          <Button variant="ghost" size="sm" onClick={() => setCorrectTarget(row)}>
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Correct
-                          </Button>
-                        </Td>
-                      )}
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </TableShell>
-          )}
+          render={(rows) => {
+            const visible = filterRows(rows);
+
+            return (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                    {hasRowFilters ? `${visible.length} of ${rows.length}` : rows.length}{" "}
+                    {rows.length === 1 ? "record" : "records"}
+                  </p>
+                  <ExportButton
+                    filename={`attendance-event-${eventId}-page.csv`}
+                    label="Export"
+                    rows={visible}
+                    columns={[
+                      { header: "Student", value: (row) => row.student?.name ?? "" },
+                      { header: "Student number", value: (row) => row.student?.student_number },
+                      { header: "House", value: (row) => row.house?.name ?? "" },
+                      {
+                        header: "Method",
+                        value: (row) =>
+                          row.method ? (METHOD_LABELS[row.method] ?? row.method) : "",
+                      },
+                      { header: "Checked in", value: (row) => row.checked_in_at },
+                      { header: "Manual reason", value: (row) => row.manual_reason },
+                    ]}
+                  />
+                </div>
+
+                {visible.length === 0 ? (
+                  <p className="rounded-panel border border-dashed border-border bg-surface-2/35 px-5 py-10 text-center text-sm text-muted-foreground">
+                    No records match these filters. Clear one to widen the list.
+                  </p>
+                ) : (
+                  <TableShell>
+                    <Table className="min-w-[680px]">
+                      <caption className="sr-only">
+                        Attendance records for the selected event.
+                      </caption>
+                      <thead>
+                        <tr>
+                          <Th>Student</Th>
+                          <Th>House</Th>
+                          <Th>Method</Th>
+                          <Th>Checked in</Th>
+                          {isStaff && <Th className="text-right">Actions</Th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visible.map((row) => (
+                          <Tr key={row.id}>
+                            <Td className="font-medium">
+                              {row.student?.name ?? `Student #${row.student_id}`}
+                              {row.student?.student_number && (
+                                <span className="ml-2 font-mono text-xs text-muted-foreground">
+                                  {row.student.student_number}
+                                </span>
+                              )}
+                            </Td>
+                            <Td>
+                              <HouseBadge name={row.house?.name ?? `House #${row.house_id}`} />
+                            </Td>
+                            <Td className="text-xs text-muted-foreground">
+                              {row.method ? (METHOD_LABELS[row.method] ?? row.method) : "—"}
+                              {row.method === "manual" && row.manual_reason && (
+                                <span className="mt-0.5 block">{row.manual_reason}</span>
+                              )}
+                            </Td>
+                            <Td className="text-xs text-muted-foreground">
+                              {formatLongDate(row.checked_in_at)}
+                            </Td>
+                            {isStaff && (
+                              <Td className="text-right">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setCorrectTarget(row)}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Correct
+                                </Button>
+                              </Td>
+                            )}
+                          </Tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </TableShell>
+                )}
+              </div>
+            );
+          }}
         />
       )}
 
@@ -321,7 +455,7 @@ export function AttendancePage() {
           onDone={(text) => {
             setBanner({ tone: "ok", text });
             setRecordOpen(false);
-            queryClient.invalidateQueries({ queryKey: ["attendance"] });
+            invalidateAfterWrite(queryClient, ["attendance", "reports"]);
           }}
           onError={(text) => setBanner({ tone: "err", text })}
         />
@@ -359,8 +493,10 @@ function RecordDialog({
   const studentsQuery = useQuery({
     queryKey: ["students", "select", "attendance"],
     queryFn: async () => {
-      const { data } = await client.GET("/v1/students", { params: { query: { per_page: 100 } as never } });
-      return ((data as unknown as { data?: StudentOption[] })?.data) ?? [];
+      const { data } = await client.GET("/v1/students", {
+        params: { query: { per_page: 100 } as never },
+      });
+      return (data as unknown as { data?: StudentOption[] })?.data ?? [];
     },
   });
 
@@ -409,9 +545,11 @@ function RecordDialog({
           <select
             value={studentId}
             onChange={(e) => setStudentId(e.target.value === "" ? "" : Number(e.target.value))}
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            className="control"
           >
-            <option value="">{studentsQuery.isPending ? "Loading students…" : "Select a student…"}</option>
+            <option value="">
+              {studentsQuery.isPending ? "Loading students…" : "Select a student…"}
+            </option>
             {studentsQuery.data?.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.full_name} · {s.student_number}
@@ -421,7 +559,10 @@ function RecordDialog({
         </label>
         <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
         {error && (
-          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          >
             {error}
           </p>
         )}
@@ -473,7 +614,11 @@ function CorrectDialog({
     >
       <div className="space-y-3">
         <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </div>
     </Dialog>
   );

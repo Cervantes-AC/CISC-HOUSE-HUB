@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Printer, RefreshCw } from "lucide-react";
 import { client } from "@/api/client";
+import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
+import { ExportButton } from "@/components/ui/ExportButton";
+import { FilterBar } from "@/components/ui/FilterBar";
 import { HouseBadge } from "@/components/ui/HouseBadge";
+import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { StatValue } from "@/components/ui/StatValue";
 import { Surface } from "@/components/ui/Surface";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
@@ -83,9 +89,17 @@ type Tab = "membership" | "attendance";
 
 const TABS: Tab[] = ["membership", "attendance"];
 
+/** Mirrors AttendanceMethod; `all` leaves the API's own default in place. */
+type MethodFilter = "" | "qr_geofence" | "manual";
+
+const METHOD_OPTIONS: SegmentedOption<MethodFilter>[] = [
+  { value: "", label: "All methods" },
+  { value: "qr_geofence", label: "QR check-in" },
+  { value: "manual", label: "Manual" },
+];
+
 const THIS_YEAR = new Date().getFullYear();
-const FILTER_CLASS =
-  "h-9 rounded-lg border border-input bg-card px-2 text-sm focus-visible:border-ring";
+const FILTER_CLASS = "control h-9 w-auto px-2.5";
 
 export function ReportsPage() {
   const { user } = useAuth();
@@ -98,12 +112,15 @@ export function ReportsPage() {
   const [course, setCourse] = useState("");
   const [yearLevel, setYearLevel] = useState("");
   const [eventId, setEventId] = useState<number | "">("");
+  const [method, setMethod] = useState<MethodFilter>("");
 
   const housesQuery = useQuery({
     queryKey: ["houses", "options"],
     queryFn: async () => {
-      const { data } = await client.GET("/v1/houses", { params: { query: { per_page: 100 } as never } });
-      return ((data as unknown as { data?: HouseOption[] })?.data) ?? [];
+      const { data } = await client.GET("/v1/houses", {
+        params: { query: { per_page: 100 } as never },
+      });
+      return (data as unknown as { data?: HouseOption[] })?.data ?? [];
     },
   });
 
@@ -111,8 +128,10 @@ export function ReportsPage() {
     queryKey: ["events", "select", "reports"],
     enabled: tab === "attendance",
     queryFn: async () => {
-      const { data } = await client.GET("/v1/events", { params: { query: { per_page: 100 } as never } });
-      return ((data as unknown as { data?: EventOption[] })?.data) ?? [];
+      const { data } = await client.GET("/v1/events", {
+        params: { query: { per_page: 100 } as never },
+      });
+      return (data as unknown as { data?: EventOption[] })?.data ?? [];
     },
   });
 
@@ -130,9 +149,11 @@ export function ReportsPage() {
       const { data } = await client.GET("/v1/reports/membership", {
         params: { query: query as never },
       });
-      const meta = (data as unknown as {
-        meta?: { total?: number; houses?: HouseMemberRow[]; by_course_year?: CourseYearRow[] };
-      })?.meta;
+      const meta = (
+        data as unknown as {
+          meta?: { total?: number; houses?: HouseMemberRow[]; by_course_year?: CourseYearRow[] };
+        }
+      )?.meta;
       return {
         houses: meta?.houses ?? [],
         byCourseYear: meta?.by_course_year ?? [],
@@ -142,20 +163,19 @@ export function ReportsPage() {
   });
 
   const attendanceQuery = useQuery({
-    queryKey: ["reports", "attendance", dateFrom, dateTo, houseId, eventId],
+    queryKey: ["reports", "attendance", dateFrom, dateTo, houseId, eventId, method],
     enabled: tab === "attendance",
     queryFn: async () => {
       const query: Record<string, string | number> = { from: dateFrom, to: dateTo };
       if (!isOfficer && houseId !== "") query.house_id = houseId;
       if (eventId !== "") query.event_id = eventId;
+      if (method) query.method = method;
 
       const { data } = await client.GET("/v1/reports/attendance", {
         params: { query: query as never },
       });
       const body = data as unknown as { data?: AttendanceResult } | undefined;
-      return (
-        body?.data ?? { summary: { events: 0, records: 0 }, per_house: [], events: [] }
-      );
+      return body?.data ?? { summary: { events: 0, records: 0 }, per_house: [], events: [] };
     },
   });
 
@@ -164,7 +184,22 @@ export function ReportsPage() {
     setCourse("");
     setYearLevel("");
     setEventId("");
+    setMethod("");
+    setDateFrom(`${THIS_YEAR}-01-01`);
+    setDateTo(`${THIS_YEAR}-12-31`);
   }
+
+  const hasFilters =
+    houseId !== "" ||
+    Boolean(course) ||
+    yearLevel !== "" ||
+    eventId !== "" ||
+    method !== "" ||
+    dateFrom !== `${THIS_YEAR}-01-01` ||
+    dateTo !== `${THIS_YEAR}-12-31`;
+
+  // Refresh follows whichever tab is on screen; the other panel is disabled.
+  const activeQuery = tab === "membership" ? membershipQuery : attendanceQuery;
 
   return (
     <div className="space-y-6">
@@ -172,12 +207,26 @@ export function ReportsPage() {
         eyebrow="Administration"
         title="Reports"
         description="Membership and attendance summaries. Figures are aggregated by the reports API — never recalculated in the browser."
+        actions={
+          <>
+            <IconButton
+              label="Refresh report"
+              icon={RefreshCw}
+              busy={activeQuery.isFetching}
+              onClick={() => activeQuery.refetch()}
+            />
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Print
+            </Button>
+          </>
+        }
       />
 
       <div
         role="tablist"
         aria-label="Report type"
-        className="inline-flex w-fit rounded-full border border-border bg-card p-1"
+        className="inline-flex w-fit rounded-full border border-border bg-card p-1 print:hidden"
       >
         {TABS.map((value) => (
           <button
@@ -201,111 +250,108 @@ export function ReportsPage() {
       </div>
 
       {/* ── Filters ───────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Report filters">
-        {tab === "attendance" && (
-          <>
-            <label htmlFor="report-from" className="space-y-1 text-sm">
-              <span className="block text-muted-foreground">From</span>
-              <input
-                id="report-from"
-                type="date"
-                value={dateFrom}
-                max={dateTo}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className={FILTER_CLASS}
-              />
-            </label>
-            <label htmlFor="report-to" className="space-y-1 text-sm">
-              <span className="block text-muted-foreground">To</span>
-              <input
-                id="report-to"
-                type="date"
-                value={dateTo}
-                min={dateFrom}
-                onChange={(e) => setDateTo(e.target.value)}
-                className={FILTER_CLASS}
-              />
-            </label>
-          </>
-        )}
+      <div className="space-y-3 print:hidden">
+        <FilterBar label="Report filters" onClear={resetFilters} clearDisabled={!hasFilters}>
+          {tab === "attendance" && (
+            <>
+              <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                From
+                <input
+                  type="date"
+                  value={dateFrom}
+                  max={dateTo}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className={FILTER_CLASS}
+                />
+              </label>
+              <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                To
+                <input
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className={FILTER_CLASS}
+                />
+              </label>
+            </>
+          )}
 
-        {!isOfficer && (
-          <label htmlFor="report-house" className="space-y-1 text-sm">
-            <span className="block text-muted-foreground">House</span>
-            <select
-              id="report-house"
-              value={houseId}
-              onChange={(e) => setHouseId(e.target.value === "" ? "" : Number(e.target.value))}
-              className={FILTER_CLASS}
-            >
-              <option value="">All houses</option>
-              {housesQuery.data?.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        {tab === "membership" && (
-          <>
-            <label htmlFor="report-course" className="space-y-1 text-sm">
-              <span className="block text-muted-foreground">Course</span>
-              <input
-                id="report-course"
-                type="text"
-                placeholder="Any course"
-                value={course}
-                onChange={(e) => setCourse(e.target.value)}
-                className={FILTER_CLASS}
-              />
-            </label>
-            <label htmlFor="report-year" className="space-y-1 text-sm">
-              <span className="block text-muted-foreground">Year</span>
+          {!isOfficer && (
+            <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+              House
               <select
-                id="report-year"
-                value={yearLevel}
-                onChange={(e) => setYearLevel(e.target.value)}
+                value={houseId}
+                onChange={(e) => setHouseId(e.target.value === "" ? "" : Number(e.target.value))}
                 className={FILTER_CLASS}
               >
-                <option value="">Any year</option>
-                {[1, 2, 3, 4, 5, 6, 7].map((y) => (
-                  <option key={y} value={y}>
-                    Year {y}
+                <option value="">All houses</option>
+                {housesQuery.data?.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
                   </option>
                 ))}
               </select>
             </label>
-          </>
-        )}
+          )}
+
+          {tab === "membership" && (
+            <>
+              <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                Course
+                <input
+                  type="text"
+                  placeholder="Any course"
+                  value={course}
+                  onChange={(e) => setCourse(e.target.value)}
+                  className={FILTER_CLASS}
+                />
+              </label>
+              <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                Year
+                <select
+                  value={yearLevel}
+                  onChange={(e) => setYearLevel(e.target.value)}
+                  className={FILTER_CLASS}
+                >
+                  <option value="">Any year</option>
+                  {[1, 2, 3, 4, 5, 6, 7].map((y) => (
+                    <option key={y} value={y}>
+                      Year {y}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+
+          {tab === "attendance" && (
+            <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+              Event
+              <select
+                value={eventId}
+                onChange={(e) => setEventId(e.target.value === "" ? "" : Number(e.target.value))}
+                className={FILTER_CLASS}
+              >
+                <option value="">All events</option>
+                {eventsQuery.data?.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </FilterBar>
 
         {tab === "attendance" && (
-          <label htmlFor="report-event" className="space-y-1 text-sm">
-            <span className="block text-muted-foreground">Event</span>
-            <select
-              id="report-event"
-              value={eventId}
-              onChange={(e) => setEventId(e.target.value === "" ? "" : Number(e.target.value))}
-              className={FILTER_CLASS}
-            >
-              <option value="">All events</option>
-              {eventsQuery.data?.map((ev) => (
-                <option key={ev.id} value={ev.id}>
-                  {ev.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Segmented
+            label="Filter by capture method"
+            options={METHOD_OPTIONS}
+            value={method}
+            onChange={setMethod}
+          />
         )}
-
-        <button
-          type="button"
-          onClick={resetFilters}
-          className="h-9 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground hover:bg-accent"
-        >
-          Reset
-        </button>
       </div>
 
       {tab === "membership" && (
@@ -328,9 +374,23 @@ export function ReportsPage() {
                     <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
                       Active membership
                     </p>
-                    <div className="text-right">
-                      <StatValue value={result.total} className="text-3xl font-semibold" />
-                      <p className="text-xs text-muted-foreground">active members</p>
+                    <div className="flex items-center gap-3 print:hidden">
+                      <ExportButton
+                        filename="membership-by-house-page.csv"
+                        label="Export houses"
+                        rows={result.houses}
+                        columns={[
+                          { header: "House", value: (row) => row.name },
+                          { header: "Members", value: (row) => row.members },
+                        ]}
+                      />
+                      <div className="text-right">
+                        <StatValue
+                          value={result.total}
+                          className="text-[2rem] font-medium tracking-[-0.03em]"
+                        />
+                        <p className="text-xs text-muted-foreground">active members</p>
+                      </div>
                     </div>
                   </div>
 
@@ -355,7 +415,9 @@ export function ReportsPage() {
                                 >
                                   <span
                                     className="block h-full rounded-full bg-primary"
-                                    style={{ width: `${Math.round((row.members / maxMembers) * 100)}%` }}
+                                    style={{
+                                      width: `${Math.round((row.members / maxMembers) * 100)}%`,
+                                    }}
                                   />
                                 </span>
                               </div>
@@ -368,15 +430,32 @@ export function ReportsPage() {
                   </TableShell>
 
                   <div className="space-y-3">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
-                      Membership by course &amp; year level
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                        Membership by course &amp; year level
+                      </p>
+                      <ExportButton
+                        filename="membership-by-course-year-page.csv"
+                        label="Export breakdown"
+                        rows={result.byCourseYear}
+                        columns={[
+                          { header: "Course", value: (row) => row.course },
+                          { header: "Year level", value: (row) => row.year_level },
+                          { header: "Members", value: (row) => row.members },
+                        ]}
+                        className="print:hidden"
+                      />
+                    </div>
                     {result.byCourseYear.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No breakdown for these filters.</p>
+                      <p className="text-sm text-muted-foreground">
+                        No breakdown for these filters.
+                      </p>
                     ) : (
                       <TableShell>
                         <Table>
-                          <caption className="sr-only">Active members grouped by course and year level.</caption>
+                          <caption className="sr-only">
+                            Active members grouped by course and year level.
+                          </caption>
                           <thead>
                             <tr>
                               <Th>Course</Th>
@@ -425,14 +504,46 @@ export function ReportsPage() {
                       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
                         Events
                       </p>
-                      <StatValue value={report.summary.events} className="mt-1 block text-2xl font-semibold" />
+                      <StatValue
+                        value={report.summary.events}
+                        className="mt-1 block text-[1.75rem] font-medium tracking-[-0.03em]"
+                      />
                     </Surface>
                     <Surface tone="sunken" padding="sm">
                       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
                         Check-ins
                       </p>
-                      <StatValue value={report.summary.records} className="mt-1 block text-2xl font-semibold" />
+                      <StatValue
+                        value={report.summary.records}
+                        className="mt-1 block text-[1.75rem] font-medium tracking-[-0.03em]"
+                      />
                     </Surface>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                      Check-ins per house
+                    </p>
+                    <ExportButton
+                      filename="attendance-by-event-house-page.csv"
+                      label="Export"
+                      className="print:hidden"
+                      rows={report.events.flatMap((event) =>
+                        event.houses.map((house) => ({
+                          event: event.title,
+                          starts_at: event.starts_at,
+                          ...house,
+                        })),
+                      )}
+                      columns={[
+                        { header: "Event", value: (row) => row.event },
+                        { header: "Starts at", value: (row) => row.starts_at },
+                        { header: "House", value: (row) => row.name },
+                        { header: "Present", value: (row) => row.present },
+                        { header: "Expected", value: (row) => row.expected_members },
+                        { header: "Rate %", value: (row) => row.attendance_rate_pct },
+                      ]}
+                    />
                   </div>
 
                   <TableShell>
@@ -456,7 +567,9 @@ export function ReportsPage() {
                                 >
                                   <span
                                     className="block h-full rounded-full bg-primary"
-                                    style={{ width: `${Math.round((row.records / maxCheckIns) * 100)}%` }}
+                                    style={{
+                                      width: `${Math.round((row.records / maxCheckIns) * 100)}%`,
+                                    }}
                                   />
                                 </span>
                               </div>
@@ -472,7 +585,9 @@ export function ReportsPage() {
                     {report.events.map((event) => (
                       <Surface key={event.event_id} padding="sm" className="space-y-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h2 className="text-sm font-semibold tracking-tight">{event.title}</h2>
+                          <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">
+                            {event.title}
+                          </h2>
                           <p className="text-xs text-muted-foreground">
                             {formatDate(event.starts_at)} · {formatTime(event.starts_at)} ·{" "}
                             <span className="tabular">{event.records}</span> records
@@ -514,7 +629,9 @@ export function ReportsPage() {
                                   <Td className="tabular text-right">{house.present}</Td>
                                   <Td className="tabular text-right">{house.expected_members}</Td>
                                   <Td className="tabular text-right font-medium">
-                                    {house.attendance_rate_pct !== null ? `${house.attendance_rate_pct}%` : "—"}
+                                    {house.attendance_rate_pct !== null
+                                      ? `${house.attendance_rate_pct}%`
+                                      : "—"}
                                   </Td>
                                 </Tr>
                               ))}

@@ -33,8 +33,7 @@ export function useNotificationSummary(perPage = 4) {
         params: { query: { per_page: perPage } as never },
       });
       const body = data as
-        | { data?: NotificationRow[]; meta?: { unread_count?: number } }
-        | undefined;
+        { data?: NotificationRow[]; meta?: { unread_count?: number } } | undefined;
 
       return { rows: body?.data ?? [], unread: body?.meta?.unread_count ?? 0 };
     },

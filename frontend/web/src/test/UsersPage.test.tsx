@@ -114,8 +114,12 @@ describe("UsersPage", () => {
     expect(screen.getByText("3 accounts")).toBeInTheDocument();
 
     // Status badges live inside their row (the filter also offers the labels).
-    expect(within(screen.getByRole("row", { name: /pending user/i })).getByText("Pending")).toBeInTheDocument();
-    expect(within(screen.getByRole("row", { name: /active officer/i })).getByText("Active")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("row", { name: /pending user/i })).getByText("Pending"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("row", { name: /active officer/i })).getByText("Active"),
+    ).toBeInTheDocument();
 
     // Approve appears only on the pending row; Suspend only on the active one;
     // Reactivate only on the suspended one. Manage is offered on every row.
@@ -153,9 +157,7 @@ describe("UsersPage", () => {
       });
     });
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Pending User has been activated.",
-    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Pending User has been activated.");
   });
 
   it("shows the server message when the action is refused", async () => {
@@ -168,7 +170,8 @@ describe("UsersPage", () => {
     renderUsersPage();
     await userEvent.click(await screen.findByRole("button", { name: /approve/i }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    // Failures are announced assertively (role="alert"), successes politely.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "At least one active administrator is required.",
     );
   });

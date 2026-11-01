@@ -23,6 +23,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email:rfc', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'max:4096'],
+            'device_name' => ['sometimes', 'string', 'max:100'],
         ];
     }
 
@@ -34,5 +35,9 @@ class LoginRequest extends FormRequest
     public function password(): string
     {
         return $this->validated()['password'];
+    }
+      public function deviceName(): string
+    {
+        return trim((string) ($this->validated()['device_name'] ?? 'mobile'));
     }
 }

@@ -1,37 +1,45 @@
+import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
+import { Loading } from './src/components/ui';
+import EventsScreen from './src/screens/EventsScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import InboxScreen from './src/screens/InboxScreen';
 import SignInScreen from './src/screens/SignInScreen';
 import { colors } from './src/theme';
 
+type TabKey = 'home' | 'events' | 'inbox';
+
+const TABS: { key: TabKey; label: string }[] = [
+  { key: 'home', label: 'Home' },
+  { key: 'events', label: 'Events' },
+  { key: 'inbox', label: 'Inbox' },
+];
+
 function Root() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
+  const [tab, setTab] = useState<TabKey>('home');
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
-
+  if (loading) return <Loading />;
   if (!user) return <SignInScreen />;
 
-  // Temporary screen: real home, events and check-in arrive in the next step.
-  const house = user.student?.house?.house_name ?? 'No house assigned';
-
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.card}>
-        <Text style={styles.name}>{user.full_name}</Text>
-        <Text style={styles.line}>{user.email}</Text>
-        <Text style={styles.line}>Role: {user.role}</Text>
-        <Text style={styles.line}>House: {house}</Text>
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <View style={styles.content}>
+        {tab === 'home' && <HomeScreen />}
+        {tab === 'events' && <EventsScreen />}
+        {tab === 'inbox' && <InboxScreen />}
       </View>
-      <Pressable style={styles.button} onPress={() => void signOut()}>
-        <Text style={styles.buttonText}>Sign out</Text>
-      </Pressable>
+
+      <View style={styles.tabBar}>
+        {TABS.map((t) => (
+          <Pressable key={t.key} style={styles.tab} onPress={() => setTab(t.key)}>
+            <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text>
+          </Pressable>
+        ))}
+      </View>
     </SafeAreaView>
   );
 }
@@ -48,18 +56,15 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 24, gap: 16 },
-  card: {
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { flex: 1 },
+  tabBar: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     backgroundColor: colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    gap: 4,
   },
-  name: { fontSize: 20, fontWeight: '700', color: colors.text },
-  line: { fontSize: 15, color: colors.muted },
-  button: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
-  buttonText: { color: colors.primaryText, fontSize: 16, fontWeight: '600' },
+  tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
+  tabText: { fontSize: 14, color: colors.muted, fontWeight: '600' },
+  tabTextActive: { color: colors.primary },
 });

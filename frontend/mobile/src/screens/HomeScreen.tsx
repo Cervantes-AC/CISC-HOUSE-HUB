@@ -1,4 +1,4 @@
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Badge, Card, ErrorState, Loading } from '../components/ui';
@@ -14,7 +14,7 @@ interface HomeData {
   events: EventItem[];
 }
 
-export default function HomeScreen() {
+export default function HomeScreen({ onCheckIn }: { onCheckIn?: () => void }) {
   const { user, signOut } = useAuth();
   const houseId = user?.student?.house?.house_id ?? user?.officer_house_id ?? null;
 
@@ -68,6 +68,11 @@ export default function HomeScreen() {
           </Text>
         </Card>
       )}
+            {onCheckIn ? (
+        <Pressable style={styles.checkIn} onPress={onCheckIn}>
+          <Text style={styles.checkInText}>Scan to check in</Text>
+        </Pressable>
+      ) : null}
 
       <Text style={styles.sectionTitle}>Next event</Text>
       {next ? (
@@ -129,4 +134,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     padding: 8,
   },
+    checkIn: {
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  checkInText: { color: colors.primaryText, fontSize: 17, fontWeight: '700' },
 });

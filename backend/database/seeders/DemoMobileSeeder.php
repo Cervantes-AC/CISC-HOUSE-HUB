@@ -59,6 +59,7 @@ class DemoMobileSeeder extends Seeder
         // Times are UTC: 06:00 UTC is 2:00 PM in Manila.
         $events = [
             ['Welcome Fair', 'Main Gym', EventStatus::Ongoing, now()->subHour(), now()->addHours(3)],
+            ['Test', 'Main Gym', EventStatus::Ongoing, now()->subHour(), now()->addHours(5)],
             ['House Orientation', 'Covered Court', EventStatus::Scheduled, now()->addDays(2)->setTime(6, 0), now()->addDays(2)->setTime(9, 0)],
             ['Inter-House Quiz Bee', 'Room 201', EventStatus::Scheduled, now()->addDays(5)->setTime(6, 0), now()->addDays(5)->setTime(9, 0)],
         ];

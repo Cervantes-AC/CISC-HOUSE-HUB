@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "CISC House Hub",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -22,7 +22,9 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      ["expo-camera", { "cameraPermission": "House Hub uses the camera to scan event check-in codes." }],
+      ["expo-location", { "locationWhenInUsePermission": "House Hub uses your location once to confirm you are at the event venue." }]
+]    
   }
 }

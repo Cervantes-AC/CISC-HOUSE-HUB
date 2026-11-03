@@ -1,4 +1,4 @@
-# CISC House Hub
+        # CISC House Hub
 
 A secure, responsive, multi-platform **College House Management System** for
 managing students, the official houses (Java, Python, Perl), house assignments

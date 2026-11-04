@@ -64,6 +64,7 @@ logged out on their own.
   real dashboard aggregates (membership, attendance, pending approvals, announcements).
 - **Reports**: membership report gains house/course/year-level filters and a course × year-level
   breakdown; the attendance report exposes per-event, per-house attendance rates.
+  
 
 ### 🔧 Notes for testers
 
@@ -72,3 +73,7 @@ logged out on their own.
 - `suspended` and `invited` exist in the enum but have no UI; they are reserved for a later
   approved change.
 - House officers still cannot create accounts, assign students, or publish outside their house.
+
+### Additions
+- 6-digit typed check-in code (`short_code`) for students whose camera cannot scan. The
+  `token` field of `POST /attendance/verify` now accepts it (minimum length 6); QR tokens work as before.

@@ -15,3 +15,16 @@ export async function loadUpcomingEvents(houseId: number | null): Promise<EventI
     )
     .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
 }
+
+
+/**
+ * Is check-in open for this event right now? Uses the check-in window if the
+ * event has one, otherwise the event's own start and end. Only a guess to help
+ * the student pick the event: the server makes the real decision.
+ */
+export function isOpenNow(event: EventItem, now: number = Date.now()): boolean {
+  if (event.status !== 'scheduled' && event.status !== 'ongoing') return false;
+  const opens = new Date(event.checkin_opens_at ?? event.starts_at).getTime();
+  const closes = new Date(event.checkin_closes_at ?? event.ends_at).getTime();
+  return now >= opens && now <= closes;
+}

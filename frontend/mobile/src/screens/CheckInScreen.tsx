@@ -6,7 +6,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -14,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../api';
 import { explainFailure, submitCheckIn } from '../checkin';
 import type { Attendance, FailureInfo } from '../checkin';
+import ManualEntry from '../components/ManualEntry';
 import { Loading } from '../components/ui';
 import { getCurrentPosition } from '../location';
 import { parseCheckinQr } from '../qr';
@@ -32,7 +32,6 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>({ name: 'scan' });
   const [hint, setHint] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
-  const [typed, setTyped] = useState('');
   const handled = useRef(false); // the camera reports the same code many times
 
   // Android back button closes the scanner instead of leaving the app.
@@ -57,16 +56,21 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
     }
   }
 
-  function handleValue(value: string) {
+  function startCheckIn(code: CheckinCode) {
+    if (handled.current) return;
+    handled.current = true;
+    setHint(null);
+    void run(code);
+  }
+
+  function handleScanned(value: string) {
     if (handled.current) return;
     const code = parseCheckinQr(value);
     if (!code) {
       setHint('That is not a House Hub check-in code.');
       return;
     }
-    handled.current = true;
-    setHint(null);
-    void run(code);
+    startCheckIn(code);
   }
 
   function scanAgain() {
@@ -99,7 +103,6 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
         <Text style={styles.resultTitle}>You are checked in</Text>
         {phase.event ? <Text style={styles.eventName}>{phase.event.title}</Text> : null}
         {phase.event ? <Text style={styles.resultText}>{phase.event.venue_name}</Text> : null}
-        
         {distance !== null && !Number.isNaN(distance) ? (
           <Text style={styles.resultText}>{distance} m from the venue</Text>
         ) : null}
@@ -145,31 +148,6 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
 
   // ---- scanning --------------------------------------------------------------------
 
-  const renderManual = (onDark: boolean) => (
-    <View style={styles.manual}>
-      <Text style={[styles.manualLabel, onDark && styles.manualLabelDark]}>
-        Paste or type the check-in code
-      </Text>
-      <TextInput
-        style={styles.input}
-        placeholder="chub:v1:…"
-        placeholderTextColor={colors.muted}
-        autoCapitalize="none"
-        autoCorrect={false}
-        value={typed}
-        onChangeText={setTyped}
-      />
-      <Pressable
-        style={[styles.primaryButton, typed.trim() === '' && styles.disabled]}
-        disabled={typed.trim() === ''}
-        onPress={() => handleValue(typed)}
-      >
-        <Text style={styles.primaryText}>Check in</Text>
-      </Pressable>
-      {!onDark && hint ? <Text style={styles.hintDark}>{hint}</Text> : null}
-    </View>
-  );
-
   if (!permission) return <Loading />;
 
   if (!permission.granted) {
@@ -188,7 +166,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
             <Text style={styles.primaryText}>Open Settings</Text>
           </Pressable>
         )}
-        {renderManual(false)}
+        <ManualEntry onSubmit={startCheckIn} onDark={false} />
         <Pressable style={styles.secondaryButton} onPress={onClose}>
           <Text style={styles.secondaryText}>Close</Text>
         </Pressable>
@@ -202,7 +180,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
         style={StyleSheet.absoluteFill}
         facing="back"
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={({ data }) => handleValue(data)}
+        onBarcodeScanned={({ data }) => handleScanned(data)}
       />
 
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
@@ -216,10 +194,10 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
           <Text style={styles.instruction}>Point the camera at the event&apos;s check-in code</Text>
           {hint ? <Text style={styles.hint}>{hint}</Text> : null}
           {typing ? (
-            renderManual(true)
+            <ManualEntry onSubmit={startCheckIn} onDark />
           ) : (
             <Pressable onPress={() => setTyping(true)}>
-              <Text style={styles.link}>Enter the code manually</Text>
+              <Text style={styles.link}>Can&apos;t scan? Enter the code</Text>
             </Pressable>
           )}
         </View>
@@ -283,19 +261,5 @@ const styles = StyleSheet.create({
   },
   instruction: { color: '#ffffff', fontSize: 15, textAlign: 'center' },
   hint: { color: '#fecaca', fontSize: 14, textAlign: 'center' },
-  hintDark: { color: colors.danger, fontSize: 14, textAlign: 'center' },
   link: { color: '#ffffff', fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' },
-  manual: { alignSelf: 'stretch', gap: 8 },
-  manualLabel: { color: colors.muted, fontSize: 13, textAlign: 'center' },
-  manualLabelDark: { color: '#ffffff' },
-  input: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.text,
-  },
 });

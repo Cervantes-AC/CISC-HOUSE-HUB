@@ -54,13 +54,13 @@ type Reason =
 const REASONS: Record<Reason, FailureInfo> = {
   invalid_qr: {
     title: 'Code not recognised',
-    message: 'This code is not valid for this event. Scan the code that is on screen now.',
+    message: 'This code is not valid for this event. Use the code that is on screen now.',
     canRetry: true,
     tone: 'error',
   },
   expired_qr: {
     title: 'Code expired',
-    message: 'This code has expired. Scan the code that is showing now.',
+    message: 'This code has expired. Use the code that is showing now.',
     canRetry: true,
     tone: 'error',
   },

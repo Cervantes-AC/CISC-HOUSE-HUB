@@ -125,13 +125,15 @@ Backend tests: `tests/Feature/Api/Auth/TokenLoginTest.php`.
 1. Student taps **Check in** and allows the camera.
 2. The camera reads a QR code. Only codes in our format are accepted; anything else shows
    "That is not a House Hub check-in code." and scanning continues.
-3. The app asks for location permission and takes **one** high-accuracy reading
+3.  If the camera cannot be used, the student taps ‘Can’t scan? Enter the code’, picks the event (automatic when only one is open) and types the 6-digit code shown under the QR. It follows the same server rules.”
+
+4. The app asks for location permission and takes **one** high-accuracy reading
    (20 s timeout). The reading is sent and not stored.
-4. `POST /attendance/verify` with `event_id`, `token`, `latitude`, `longitude`,
+5. `POST /attendance/verify` with `event_id`, `token`, `latitude`, `longitude`,
    `gps_accuracy` (capped at 1000 m).
-5. The server checks the token, the geofence, GPS accuracy, the check-in window, house
+6. The server checks the token, the geofence, GPS accuracy, the check-in window, house
    participation and duplicates, and writes the attempt either way.
-6. The app shows success (event, venue, distance) or the plain-language reason.
+7. The app shows success (event, venue, distance) or the plain-language reason.
 
 ## 8.2 QR format (contract between web and mobile)
 
@@ -167,8 +169,7 @@ The server reports the reason inside its message text (`Check-in rejected: <reas
 
 ## 8.4 Permissions and fallbacks
 
-- **Camera denied:** a clear message, "Allow camera" (or "Open Settings" if it cannot ask
-  again), and a **manual entry box** where the full code text can be pasted or typed.
+- **Camera denied:** a clear message, ‘Allow camera’ (or ‘Open Settings’), and the typed-code entry (event picker plus 6-digit code).
 - **Location denied:** a clear message and "Open Settings". There is no manual fallback for
   location, because the API requires coordinates to decide the geofence.
 
@@ -176,8 +177,7 @@ The server reports the reason inside its message text (`Check-in rejected: <reas
 
 - `php artisan db:seed --class=DemoMobileSeeder` creates `student@cischouse.test`
   (password `password`) in the Java house, plus three events. **Never run it in production.**
-- `php artisan demo:checkin-qr "<event title>" --lat= --lng= --radius=` prints the QR text
-  for an event and can move its venue to a given location (sets a 300 s rotation).
+- `php artisan demo:checkin-qr "<event title>" --lat= --lng= --radius=` prints the QR text and the 6-digit short code for an event.
   Turn the text into an image with `npx --yes qrcode -o qr.png "<text>"`.
 
 # 9. Security
@@ -239,6 +239,7 @@ browser first. Expo Go must match the project's SDK (58).
 | 8 | Deny camera | Message + manual entry | Unverified |
 | 9 | Type the code in manual entry | Same result as scanning | Unverified |
 | 10 | Deactivate the student on the web while signed in | Returned to sign-in | Unverified |
+| 11 | Type the 6-digit code | "You are checked in" | Unverified and 12 | Type a wrong code | "Code not recognised" | Unverified.
 
 ## 11.3 Definition of done for mobile screens
 
@@ -252,9 +253,7 @@ browser first. Expo Go must match the project's SDK (58).
 # 12. Known limitations
 
 - Camera, GPS and check-in calls have not yet been run on a phone (see §11.2).
-- Nothing displays the check-in code as text, so manual entry needs the code from the
-  development helper. The web Venue QR dialog also still shows the token as plain text and
-  draws no QR (a tested fix is written but not applied; the app does not depend on it).
+- The 6-digit code is shown under the QR only after the web Venue QR change is applied.
 - Deactivated accounts are rejected by the server on the next request; their tokens are not
   deleted automatically.
 - No committed test runner for the mobile logic; no APK/EAS build.
@@ -269,7 +268,6 @@ browser first. Expo Go must match the project's SDK (58).
 | Is a 14-day token lifetime acceptable? | Team | Open |
 | Who reviews the pull requests? | Team | Open |
 | Roles: House Head, House Admin, graduates (D-02, D-03, graduates proposal) | Team + adviser | Open; blocks officer screens |
-| Display the check-in code as text on the web Venue QR dialog (manual fallback)? | Team | Open |
 
 # 14. Change log
 
@@ -280,3 +278,4 @@ browser first. Expo Go must match the project's SDK (58).
 | 2026-11-02 | Mobile: Home, Events, Inbox screens; demo seeder |
 | 2026-11-02 | Mobile: QR check-in, GPS, plain-language results, manual entry; `demo:checkin-qr` helper |
 | 2026-11-02 | Docs: this document; scope decision recorded in `constraints.md` |
+| 2026-11-02 | Mobile + backend + web: 6-digit typed code as a camera-free fallback

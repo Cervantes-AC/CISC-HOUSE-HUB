@@ -15,3 +15,12 @@ export function parseCheckinQr(value: string): CheckinCode | null {
   if (!match) return null;
   return { eventId: Number(match[1]), token: match[2] };
 }
+
+/**
+ * The six-digit code shown under the QR at the event, typed when the camera
+ * cannot be used. Spaces and dashes are ignored ("483 920" works).
+ */
+export function parseShortCode(value: string): string | null {
+  const digits = value.replace(/[\s-]/g, '');
+  return /^\d{6}$/.test(digits) ? digits : null;
+}

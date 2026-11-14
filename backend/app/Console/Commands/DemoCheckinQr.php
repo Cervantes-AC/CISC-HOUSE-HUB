@@ -8,7 +8,8 @@ use Illuminate\Console\Command;
 
 /**
  * Development helper: prints the text a check-in QR code contains for an
- * event, and can place the event's venue at a chosen location. Not for production.
+ * event, plus its six-digit typed code, and can place the event's venue at a
+ * chosen location. Not for production.
  */
 class DemoCheckinQr extends Command
 {
@@ -18,7 +19,7 @@ class DemoCheckinQr extends Command
         {--lng= : Put the venue at this longitude}
         {--radius=150 : Geofence radius in metres, used with --lat and --lng}';
 
-    protected $description = 'Print the check-in QR text for an event (development only)';
+    protected $description = 'Print the check-in QR text and short code for an event (development only)';
 
     public function handle(QrTokenService $qr): int
     {
@@ -45,6 +46,7 @@ class DemoCheckinQr extends Command
         $current = $qr->current($event);
 
         $this->line("chub:v1:{$event->id}:{$current['token']}");
+        $this->line("Short code: {$current['short_code']}");
         $this->comment("Valid until about {$current['expires_at']} (plus one grace window).");
 
         return self::SUCCESS;

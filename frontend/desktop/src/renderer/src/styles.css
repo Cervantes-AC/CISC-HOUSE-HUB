@@ -209,6 +209,44 @@ h1 {
   line-height: 1.6;
 }
 
+.connection-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 27px;
+  color: #67748a;
+  font-size: 12px;
+}
+
+.connection-status-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8798bd;
+}
+
+.connection-status--connected .connection-status-indicator {
+  background: #27835f;
+  box-shadow: 0 0 0 3px #e6f4ed;
+}
+
+.connection-status--disconnected .connection-status-indicator {
+  background: #bb5c52;
+  box-shadow: 0 0 0 3px #faecea;
+}
+
+.connection-status-label {
+  font-weight: 700;
+}
+
+.connection-status-message {
+  flex-basis: 100%;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 .app-footer {
   display: flex;
   min-height: 58px;

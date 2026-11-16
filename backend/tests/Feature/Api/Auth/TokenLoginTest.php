@@ -5,6 +5,9 @@ namespace Tests\Feature\Api\Auth;
 use App\Models\Student;
 use App\Models\User;
 use Tests\TestCase;
+use App\Enums\UserRole;
+use App\Models\Event;
+use Laravel\Sanctum\Sanctum;
 
 class TokenLoginTest extends TestCase
 {
@@ -125,4 +128,175 @@ class TokenLoginTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.student.id', $student->id);
     }
+        private function makeEvent(): Event
+    {
+        return Event::factory()->ongoingWithGeofence()->create([
+            'created_by' => User::factory()->admin()->create()->id,
+        ]);
+    }
+
+    public function test_admin_cannot_get_a_mobile_token(): void
+    {
+        $admin = User::factory()->admin()->create(['password_hash' => 'secret-password']);
+
+        $this->postJson('/api/v1/auth/token', [
+            'email' => $admin->email, 'password' => 'secret-password', 'device_name' => 'pixel-7',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_faculty_cannot_get_a_mobile_token(): void
+    {
+        $faculty = User::factory()->faculty()->create(['password_hash' => 'secret-password']);
+
+        $this->postJson('/api/v1/auth/token', [
+            'email' => $faculty->email, 'password' => 'secret-password',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_role_is_not_revealed_without_valid_credentials(): void
+    {
+        $admin = User::factory()->admin()->create(['password_hash' => 'secret-password']);
+
+        $this->postJson('/api/v1/auth/token', [
+            'email' => $admin->email, 'password' => 'not-the-password',
+        ])->assertUnauthorized();
+    }
+
+    public function test_house_officer_can_get_a_mobile_token(): void
+    {
+        $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
+
+        $this->postJson('/api/v1/auth/token', [
+            'email' => $officer->email, 'password' => 'secret-password',
+        ])->assertCreated()->assertJsonPath('data.user.role', 'house_officer');
+    }
+
+    public function test_an_admin_token_issued_before_the_rule_is_refused_and_deleted(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $token = $admin->createToken('old-phone')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertForbidden();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_token_stops_working_when_the_role_changes_to_admin(): void
+    {
+        $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
+        $token = $this->signIn($officer);
+
+        $this->withToken($token)->getJson('/api/v1/events')->assertOk();
+
+        $officer->forceFill(['role' => UserRole::Admin, 'officer_house_id' => null])->save();
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)->getJson('/api/v1/events')->assertForbidden();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_admin_web_session_login_is_not_affected(): void
+    {
+        $admin = User::factory()->admin()->create(['password_hash' => 'secret-password']);
+
+        $this->withHeaders(['Referer' => 'http://localhost/'])->postJson('/api/v1/auth/login', [
+            'email' => $admin->email, 'password' => 'secret-password',
+        ])->assertOk();
+    }
+
+    public function test_officer_gets_the_qr_token_and_six_digit_code_for_their_house_event(): void
+    {
+        $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
+        $event = $this->makeEvent();
+        $event->houses()->sync([$officer->officer_house_id]);
+
+        $this->withToken($this->signIn($officer))
+            ->getJson("/api/v1/events/{$event->id}/qr-token")
+            ->assertOk()
+            ->assertJsonPath('data.event_id', $event->id)
+            ->assertJsonStructure(['data' => ['token', 'short_code', 'expires_at', 'rotation_secs']])
+            ->assertJsonMissingPath('data.qr_secret');
+    }
+
+    public function test_officer_cannot_get_the_qr_for_another_houses_event(): void
+    {
+        $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
+        $event = $this->makeEvent(); // no houses attached
+
+        $this->withToken($this->signIn($officer))
+            ->getJson("/api/v1/events/{$event->id}/qr-token")
+            ->assertForbidden();
+    }
+
+    public function test_student_cannot_get_the_qr_token(): void
+    {
+        $student = $this->makeUser();
+        $event = $this->makeEvent();
+
+        $this->withToken($this->signIn($student))
+            ->getJson("/api/v1/events/{$event->id}/qr-token")
+            ->assertForbidden();
+    }
+
+    public function test_the_same_officer_can_write_on_the_web_but_not_on_mobile(): void
+    {
+        $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
+
+        // Web (no bearer token): reaches validation, so it is authorized.
+        Sanctum::actingAs($officer);
+        $this->postJson('/api/v1/events', [])->assertUnprocessable();
+
+        // Mobile (bearer token): refused before it gets that far.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->signIn($officer))->postJson('/api/v1/events', [])->assertForbidden();
+    }
+
+    public function test_an_officer_on_mobile_cannot_create_update_or_delete_anything(): void
+    {
+        $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
+        $event = $this->makeEvent();
+        $event->houses()->sync([$officer->officer_house_id]);
+        $token = $this->signIn($officer);
+
+        $this->withToken($token)->postJson('/api/v1/events', [])->assertForbidden();
+        $this->withToken($token)->patchJson("/api/v1/events/{$event->id}", ['title' => 'x'])->assertForbidden();
+        $this->withToken($token)->patchJson("/api/v1/events/{$event->id}/status", ['status' => 'cancelled'])->assertForbidden();
+        $this->withToken($token)->deleteJson("/api/v1/events/{$event->id}")->assertForbidden();
+        $this->withToken($token)->postJson("/api/v1/events/{$event->id}/attendance", [])->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/announcements', [])->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/point-awards', [])->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/notifications/mark-all-read')->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertForbidden();
+
+        $this->assertDatabaseHas('events', ['id' => $event->id]);
+    }
+
+    public function test_an_officer_on_mobile_can_still_view_and_show_the_qr_and_sign_out(): void
+    {
+        $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
+        $event = $this->makeEvent();
+        $event->houses()->sync([$officer->officer_house_id]);
+        $token = $this->signIn($officer);
+
+        $this->withToken($token)->getJson('/api/v1/events')->assertOk();
+        $this->withToken($token)->getJson("/api/v1/events/{$event->id}/qr-token")->assertOk();
+        $this->withToken($token)->deleteJson('/api/v1/auth/token')->assertNoContent();
+    }
+
+    public function test_a_student_on_mobile_cannot_change_anything_except_check_in_and_own_notifications(): void
+    {
+        $student = $this->makeUser();
+        $token = $this->signIn($student);
+
+        $this->withToken($token)->postJson('/api/v1/events', [])->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/announcements', [])->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/notifications/mark-all-read')->assertForbidden();
+
+        // Check-in gets through the gate (it then fails validation, not authorization).
+        $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertUnprocessable();
+    }
+    
 }

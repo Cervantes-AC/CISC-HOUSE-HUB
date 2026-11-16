@@ -22,4 +22,16 @@ enum UserRole: string
             self::Student => 'Student',
         };
     }
+    /**
+     * Whether this role may use the mobile app. Mobile is for house officers
+     * (show the check-in QR) and students (check in). Administrators and
+     * faculty use the web app only.
+     */
+    public function allowsMobile(): bool
+    {
+        return match ($this) {
+            self::HouseOfficer, self::Student => true,
+            self::Admin, self::Faculty => false,
+        };
+    }
 }

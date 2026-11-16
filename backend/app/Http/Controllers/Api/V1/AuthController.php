@@ -162,7 +162,12 @@ class AuthController extends Controller
             || ! $user->is_active) {
             return ApiResponse::unauthorized('The provided credentials are incorrect.');
         }
-
+        
+        if (! $user->role->allowsMobile()) {
+            return ApiResponse::forbidden(
+                'Administrator and faculty accounts cannot use the mobile app. Please use the web app.',
+            );
+        }
         $device = $request->deviceName();
 
         // One token per device: signing in again replaces the old one.

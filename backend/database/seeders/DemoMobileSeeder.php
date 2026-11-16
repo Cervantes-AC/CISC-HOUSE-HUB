@@ -31,7 +31,16 @@ class DemoMobileSeeder extends Seeder
                 'role' => UserRole::Student,
                 'is_active' => true,
             ]);
-
+        // A house officer for trying the "Show QR" screen (officers need a house).
+        User::whereRaw('lower(email) = ?', ['officer@cischouse.test'])->first()
+            ?? User::create([
+                'email' => 'officer@cischouse.test',
+                'password_hash' => Hash::make('password'),
+                'full_name' => 'Demo Officer',
+                'role' => UserRole::HouseOfficer,
+                'officer_house_id' => $house->id,
+                'is_active' => true,
+            ]);
         $student = Student::where('user_id', $user->id)->first()
             ?? Student::factory()->create([
                 'user_id' => $user->id,

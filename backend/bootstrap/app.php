@@ -34,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // routes/api.php via the `active` alias.
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureAccountIsActive::class,
+            'mobile.access' => \App\Http\Middleware\RestrictMobileAccess::class, 
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

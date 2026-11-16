@@ -44,7 +44,7 @@ Route::prefix('auth')->group(function () {
     Route::post('token', [AuthController::class, 'issueToken'])          
         ->middleware('throttle:login');
     Route::delete('token', [AuthController::class, 'revokeToken'])    
-        ->middleware(['auth:sanctum', 'active']);
+        ->middleware(['auth:sanctum', 'active', 'mobile.access']);
     Route::post('register', [AuthController::class, 'register'])
         ->middleware('throttle:register');
     Route::post('forgot-password', [AuthController::class, 'forgotPassword'])
@@ -52,12 +52,12 @@ Route::prefix('auth')->group(function () {
     Route::post('reset-password', [AuthController::class, 'resetPassword'])
         ->middleware('throttle:password-reset');
     Route::post('logout', [AuthController::class, 'logout'])
-        ->middleware(['auth:sanctum', 'active']);                       
+        ->middleware(['auth:sanctum', 'active','mobile.access']);                       
     Route::get('me', [AuthController::class, 'me'])
-        ->middleware(['auth:sanctum', 'active']);                       
+        ->middleware(['auth:sanctum', 'active','mobile.access']);                       
 });
 
-Route::middleware(['auth:sanctum', 'active'])->group(function () {  
+Route::middleware(['auth:sanctum', 'active','mobile.access'])->group(function () {  
     // Admin directory; activation/role changes are audited (Module 7). Sensitive
     // lifecycle mutations carry the user-admin rate limiter (D-20).
     Route::get('users', [UserController::class, 'index']);

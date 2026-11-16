@@ -1,6 +1,6 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, safeStorage } from "electron";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   ApiClient,
   ApiHttpError,
@@ -9,11 +9,18 @@ import {
   ApiTimeoutError,
 } from "./api/ApiClient";
 import { ApiConfigurationError, resolveApiConfig } from "./api/apiConfig";
-import type { ApiConnectionStatus } from "../shared/api";
+import { DesktopAuthService } from "./auth/DesktopAuthService";
+import { EncryptedTokenStore } from "./auth/EncryptedTokenStore";
+import type {
+  ApiConnectionStatus,
+  DesktopAuthStatus,
+  DesktopLoginResult,
+} from "../shared/api";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 let mainWindow: BrowserWindow | null = null;
 let apiClient: ApiClient | undefined;
+let desktopAuthService: DesktopAuthService | undefined;
 
 interface HealthResponse {
   data: {
@@ -29,15 +36,45 @@ interface HealthResponse {
 function assertTrustedSender(event: Electron.IpcMainInvokeEvent): void {
   if (
     event.sender !== mainWindow?.webContents ||
-    event.senderFrame !== event.sender.mainFrame
+    event.senderFrame !== event.sender.mainFrame ||
+    !isTrustedRendererUrl(event.senderFrame.url)
   ) {
     throw new Error("Untrusted sender requested a desktop capability.");
   }
 }
 
+function isTrustedRendererUrl(value: string): boolean {
+  const rendererUrl = process.env.ELECTRON_RENDERER_URL;
+  if (rendererUrl) {
+    try {
+      const actual = new URL(value);
+      const expected = new URL(rendererUrl);
+      return actual.origin === expected.origin && actual.pathname === expected.pathname;
+    } catch {
+      return false;
+    }
+  }
+
+  return (
+    value ===
+    pathToFileURL(join(currentDirectory, "../renderer/index.html")).href
+  );
+}
+
 function getApiClient(): ApiClient {
   apiClient ??= new ApiClient(resolveApiConfig(app.isPackaged));
   return apiClient;
+}
+
+function getDesktopAuthService(): DesktopAuthService {
+  desktopAuthService ??= new DesktopAuthService(
+    getApiClient(),
+    new EncryptedTokenStore(
+      join(app.getPath("userData"), "desktop-auth-token"),
+      safeStorage,
+    ),
+  );
+  return desktopAuthService;
 }
 
 ipcMain.handle("app:get-version", (event, ...args: unknown[]) => {
@@ -48,6 +85,76 @@ ipcMain.handle("app:get-version", (event, ...args: unknown[]) => {
 
   return app.getVersion();
 });
+
+ipcMain.handle(
+  "auth:login",
+  async (
+    event,
+    ...args: unknown[]
+  ): Promise<DesktopLoginResult> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isLoginInput(args[0])) {
+      throw new Error("Invalid administrator sign-in request.");
+    }
+
+    try {
+      return await getDesktopAuthService().login(
+        args[0].email,
+        args[0].password,
+      );
+    } catch (error) {
+      return {
+        status: "error",
+        message:
+          error instanceof ApiConfigurationError
+            ? error.message
+            : "The authentication service is not available.",
+      };
+    }
+  },
+);
+
+ipcMain.handle(
+  "auth:status",
+  async (event, ...args: unknown[]): Promise<DesktopAuthStatus> => {
+    assertTrustedSender(event);
+    if (args.length > 0) {
+      throw new Error("The authentication status request does not accept arguments.");
+    }
+
+    try {
+      return await getDesktopAuthService().getCurrentUser();
+    } catch (error) {
+      return {
+        status: "unavailable",
+        message:
+          error instanceof ApiConfigurationError
+            ? error.message
+            : "The administrator session could not be restored.",
+      };
+    }
+  },
+);
+
+ipcMain.handle(
+  "auth:logout",
+  async (event, ...args: unknown[]): Promise<DesktopAuthStatus> => {
+    assertTrustedSender(event);
+    if (args.length > 0) {
+      throw new Error("The logout request does not accept arguments.");
+    }
+
+    try {
+      return await getDesktopAuthService().logout();
+    } catch {
+      return {
+        status: "unauthenticated",
+        message:
+          "Signed out in this window. The server could not confirm token revocation.",
+      };
+    }
+  },
+);
 
 ipcMain.handle(
   "api:health-check",
@@ -82,6 +189,30 @@ ipcMain.handle(
     }
   },
 );
+
+function isLoginInput(
+  value: unknown,
+): value is { email: string; password: string } {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== 2 ||
+    !("email" in value) ||
+    !("password" in value) ||
+    typeof value.email !== "string" ||
+    typeof value.password !== "string"
+  ) {
+    return false;
+  }
+
+  return (
+    value.email.length <= 255 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email) &&
+    value.password.length >= 8 &&
+    value.password.length <= 4096
+  );
+}
 
 function isHealthResponse(value: unknown): value is HealthResponse {
   if (typeof value !== "object" || value === null || !("data" in value)) {
@@ -129,7 +260,7 @@ function getSafeHealthErrorMessage(error: unknown): string {
 }
 
 function createWindow(): void {
-  mainWindow = new BrowserWindow({
+  const window = new BrowserWindow({
     width: 1100,
     height: 760,
     minWidth: 720,
@@ -146,7 +277,7 @@ function createWindow(): void {
     },
   });
 
-  mainWindow.webContents.on(
+  window.webContents.on(
     "did-fail-load",
     (_event, errorCode, errorDescription, validatedURL) => {
       console.error(
@@ -154,18 +285,24 @@ function createWindow(): void {
       );
     },
   );
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (event, url) => {
+    if (!isTrustedRendererUrl(url)) {
+      event.preventDefault();
+    }
+  });
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow = window;
 
   const rendererUrl = process.env.ELECTRON_RENDERER_URL;
   const loadPage = rendererUrl
-    ? mainWindow.loadURL(rendererUrl)
-    : mainWindow.loadFile(join(currentDirectory, "../renderer/index.html"));
+    ? window.loadURL(rendererUrl)
+    : window.loadFile(join(currentDirectory, "../renderer/index.html"));
 
   void loadPage.catch((error: unknown) => {
     console.error("Could not load the desktop renderer:", error);
   });
 
-  mainWindow.on("closed", () => {
+  window.on("closed", () => {
     mainWindow = null;
   });
 }

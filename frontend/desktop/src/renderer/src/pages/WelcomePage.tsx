@@ -1,17 +1,19 @@
 import { HouseMark } from "../components/HouseMark";
-import type { ApiConnectionStatus } from "../../../shared/api";
+import type { ApiConnectionStatus, DesktopUser } from "../../../shared/api";
 
 interface WelcomePageProps {
+  user: DesktopUser;
   apiStatus: ApiConnectionStatus;
+  sessionMessage?: string;
+  onLogout: () => void;
 }
 
-export function WelcomePage({ apiStatus }: WelcomePageProps) {
-  const statusLabel =
-    apiStatus.status === "checking"
-      ? "Checking connection"
-      : apiStatus.status === "connected"
-        ? "Connected"
-        : "Disconnected";
+export function WelcomePage({
+  user,
+  apiStatus,
+  sessionMessage,
+  onLogout,
+}: WelcomePageProps) {
 
   return (
     <section className="welcome-card" aria-labelledby="welcome-title">
@@ -19,15 +21,18 @@ export function WelcomePage({ apiStatus }: WelcomePageProps) {
         <HouseMark />
       </div>
       <p className="eyebrow">ADMINISTRATOR WORKSPACE</p>
-      <h1 id="welcome-title">College House Management System</h1>
-      <p className="subtitle">Admin Desktop Application</p>
+      <h1 id="welcome-title">Welcome, {user.full_name}</h1>
+      <p className="subtitle">{user.email}</p>
       <div className="welcome-divider" />
-      <p className="welcome-message">
-        Welcome. Your dedicated desktop workspace is ready.
-      </p>
+      <p className="welcome-message">Administrator access confirmed.</p>
       <p className="welcome-note">
-        A focused place to manage the college house community.
+        Your secure administrator session is active.
       </p>
+      {sessionMessage && (
+        <p className="session-notice" role="status">
+          {sessionMessage}
+        </p>
+      )}
       <div
         className={`connection-status connection-status--${apiStatus.status}`}
         role="status"
@@ -35,12 +40,20 @@ export function WelcomePage({ apiStatus }: WelcomePageProps) {
       >
         <span className="connection-status-indicator" />
         <span className="connection-status-label">
-          API: {statusLabel}
+          API:{" "}
+          {apiStatus.status === "checking"
+            ? "Checking connection"
+            : apiStatus.status === "connected"
+              ? "Connected"
+              : "Disconnected"}
         </span>
         {apiStatus.status === "disconnected" && (
           <span className="connection-status-message">{apiStatus.message}</span>
         )}
       </div>
+      <button className="logout-button" type="button" onClick={onLogout}>
+        Sign out
+      </button>
     </section>
   );
 }

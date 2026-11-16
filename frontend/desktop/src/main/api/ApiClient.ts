@@ -5,6 +5,7 @@ export class ApiHttpError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly errors?: Record<string, string[]>,
   ) {
     super(message);
     this.name = "ApiHttpError";
@@ -39,8 +40,20 @@ export class ApiClient {
     return this.request<T>("GET", path);
   }
 
+  getAuthenticated<T>(path: string, token: string): Promise<T> {
+    return this.request<T>("GET", path, undefined, token);
+  }
+
   post<T>(path: string, data?: unknown): Promise<T> {
     return this.request<T>("POST", path, data);
+  }
+
+  postAuthenticated<T>(
+    path: string,
+    token: string,
+    data?: unknown,
+  ): Promise<T> {
+    return this.request<T>("POST", path, data, token);
   }
 
   put<T>(path: string, data?: unknown): Promise<T> {
@@ -59,6 +72,7 @@ export class ApiClient {
     method: string,
     path: string,
     data?: unknown,
+    token?: string,
   ): Promise<T> {
     const url = this.resolvePath(path);
     let body: string | undefined;
@@ -72,6 +86,9 @@ export class ApiClient {
     }
 
     const headers = new Headers({ Accept: "application/json" });
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
     if (body !== undefined) {
       headers.set("Content-Type", "application/json");
     }
@@ -122,7 +139,31 @@ export class ApiClient {
           ? responseBody.message
           : `The API request failed with HTTP ${response.status}.`;
 
-      throw new ApiHttpError(response.status, message);
+      let errors: Record<string, string[]> | undefined;
+      if (
+        typeof responseBody === "object" &&
+        responseBody !== null &&
+        "errors" in responseBody &&
+        typeof responseBody.errors === "object" &&
+        responseBody.errors !== null
+      ) {
+        const validationErrors: Record<string, string[]> = {};
+        for (const [field, messages] of Object.entries(responseBody.errors)) {
+          if (
+            Array.isArray(messages) &&
+            messages.every((item): item is string => typeof item === "string")
+          ) {
+            validationErrors[field] = messages;
+          }
+        }
+        errors = validationErrors;
+      }
+
+      throw new ApiHttpError(
+        response.status,
+        message,
+        errors,
+      );
     }
 
     if (responseBody === undefined) {

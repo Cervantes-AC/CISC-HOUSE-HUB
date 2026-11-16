@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DesktopAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HouseAssignmentController;
 use App\Http\Controllers\Api\V1\HouseController;
@@ -13,8 +14,8 @@ use Illuminate\Support\Facades\Route;
 | API Routes (v1)
 |--------------------------------------------------------------------------
 | Loaded with the "api/v1" prefix (see bootstrap/app.php), so paths resolve
-| under /api/v1/*. The "auth" middleware uses the Sanctum guard, which falls
-| back to the session for stateful (SPA) requests.
+| under /api/v1/*. Existing web routes retain session authentication; desktop
+| token endpoints use explicit auth:sanctum and desktop-token middleware.
 */
 
 Route::get('health', HealthController::class);
@@ -27,6 +28,16 @@ Route::prefix('auth')->group(function () {
         ->middleware('auth');
     Route::get('me', [AuthController::class, 'me'])
         ->middleware('auth');
+});
+
+Route::prefix('desktop/auth')->group(function () {
+    Route::post('login', [DesktopAuthController::class, 'login'])
+        ->middleware('throttle:login');
+
+    Route::middleware(['auth:sanctum', 'desktop.token'])->group(function () {
+        Route::get('me', [DesktopAuthController::class, 'me']);
+        Route::post('logout', [DesktopAuthController::class, 'logout']);
+    });
 });
 
 Route::middleware('auth')->group(function () {

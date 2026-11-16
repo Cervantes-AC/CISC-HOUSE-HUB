@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureDesktopToken;
 use App\Support\ApiResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // requests stateful (session + CSRF) while keeping token auth for
         // desktop/mobile clients. Stateful domains come from config/sanctum.
         $middleware->statefulApi();
+        $middleware->alias([
+            'desktop.token' => EnsureDesktopToken::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Render a consistent JSON envelope for API requests, and never leak

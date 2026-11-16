@@ -1,4 +1,8 @@
-export type Role = 'admin' | 'house_officer' | 'faculty' | 'student';
+export type Role = 'house_officer' | 'student';
+
+export function isMobileRole(role: string): role is Role {
+  return role === 'house_officer' || role === 'student';
+}
 
 export interface StudentProfile {
   id: number;
@@ -83,4 +87,14 @@ export interface Announcement {
   house?: House | null;
   is_pinned: boolean;
   published_at: string | null;
+}
+
+/** GET /events/{id}/qr-token: the code an officer's phone shows. Never includes the secret. */
+export interface QrToken {
+  event_id: number;
+  token: string;
+  short_code: string;
+  window: number;
+  expires_at: string;
+  rotation_secs: number;
 }

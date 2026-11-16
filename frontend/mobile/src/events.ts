@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { EventItem } from './types';
+import type { EventItem, QrToken } from './types';
 
 /** Scheduled or ongoing events for one house (or all houses if none), soonest first. */
 export async function loadUpcomingEvents(houseId: number | null): Promise<EventItem[]> {
@@ -27,4 +27,8 @@ export function isOpenNow(event: EventItem, now: number = Date.now()): boolean {
   const opens = new Date(event.checkin_opens_at ?? event.starts_at).getTime();
   const closes = new Date(event.checkin_closes_at ?? event.ends_at).getTime();
   return now >= opens && now <= closes;
+}
+/** The current rotating check-in code for an event. Officers only; the server refuses anyone else. */
+export function loadQrToken(eventId: number): Promise<QrToken> {
+  return api<QrToken>(`/events/${eventId}/qr-token`);
 }

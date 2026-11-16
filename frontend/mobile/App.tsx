@@ -8,6 +8,7 @@ import CheckInScreen from './src/screens/CheckInScreen';
 import EventsScreen from './src/screens/EventsScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import InboxScreen from './src/screens/InboxScreen';
+import ShowQrScreen from './src/screens/ShowQrScreen';
 import SignInScreen from './src/screens/SignInScreen';
 import { colors } from './src/theme';
 
@@ -22,22 +23,35 @@ function Root() {
   if (loading) return <Loading />;
   if (!user) return <SignInScreen />;
 
-  // Only students check in. Everyone else uses the web app for attendance.
-  const isStudent = user.role === 'student';
+  // Two roles only. A student scans or types a code to check in. A house officer
+  // views events and shows the code for students; the app never changes data for them.
+  const isOfficer = user.role === 'house_officer';
 
-  if (scanning && isStudent) return <CheckInScreen onClose={closeScanner} />;
+  if (scanning) {
+    return isOfficer ? (
+      <ShowQrScreen onClose={closeScanner} />
+    ) : (
+      <CheckInScreen onClose={closeScanner} />
+    );
+  }
+
+  const action = isOfficer
+    ? { label: 'Show QR', home: 'Show check-in QR' }
+    : { label: 'Check in', home: 'Scan to check in' };
 
   const tabs: { key: TabKey | 'scan'; label: string }[] = [
     { key: 'home', label: 'Home' },
     { key: 'events', label: 'Events' },
-    ...(isStudent ? [{ key: 'scan' as const, label: 'Check in' }] : []),
+    { key: 'scan', label: action.label },
     { key: 'inbox', label: 'Inbox' },
   ];
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.content}>
-        {tab === 'home' && <HomeScreen onCheckIn={isStudent ? () => setScanning(true) : undefined} />}
+        {tab === 'home' && (
+          <HomeScreen action={{ label: action.home, onPress: () => setScanning(true) }} />
+        )}
         {tab === 'events' && <EventsScreen />}
         {tab === 'inbox' && <InboxScreen />}
       </View>

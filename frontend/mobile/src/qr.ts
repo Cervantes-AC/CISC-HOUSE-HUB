@@ -24,3 +24,13 @@ export function parseShortCode(value: string): string | null {
   const digits = value.replace(/[\s-]/g, '');
   return /^\d{6}$/.test(digits) ? digits : null;
 }
+
+/** The text the officer's QR code encodes. The exact inverse of parseCheckinQr. */
+export function formatCheckinQr(eventId: number, token: string): string {
+  return `chub:v1:${eventId}:${token}`;
+}
+
+/** "483920" -> "483 920", easier to read aloud and type. */
+export function formatShortCode(code: string): string {
+  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}

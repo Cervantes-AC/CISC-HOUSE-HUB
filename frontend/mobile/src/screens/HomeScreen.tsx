@@ -14,7 +14,11 @@ interface HomeData {
   events: EventItem[];
 }
 
-export default function HomeScreen({ onCheckIn }: { onCheckIn?: () => void }) {
+export default function HomeScreen({
+  action,
+}: {
+  action?: { label: string; onPress: () => void };
+}) {
   const { user, signOut } = useAuth();
   const houseId = user?.student?.house?.house_id ?? user?.officer_house_id ?? null;
 
@@ -68,9 +72,10 @@ export default function HomeScreen({ onCheckIn }: { onCheckIn?: () => void }) {
           </Text>
         </Card>
       )}
-            {onCheckIn ? (
-        <Pressable style={styles.checkIn} onPress={onCheckIn}>
-          <Text style={styles.checkInText}>Scan to check in</Text>
+
+      {action ? (
+        <Pressable style={styles.checkIn} onPress={action.onPress}>
+          <Text style={styles.checkInText}>{action.label}</Text>
         </Pressable>
       ) : null}
 
@@ -134,7 +139,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     padding: 8,
   },
-    checkIn: {
+  checkIn: {
     backgroundColor: colors.primary,
     borderRadius: 12,
     paddingVertical: 16,

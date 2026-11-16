@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api, setAuthToken, setUnauthorizedHandler } from './api';
+import { api, ApiError, setAuthToken, setUnauthorizedHandler } from './api';
 import { clearToken, getDeviceName, loadToken, saveToken } from './storage';
+import { isMobileRole } from './types';
 import type { TokenResponse, User } from './types';
+
+const MOBILE_ONLY_MESSAGE = 'Only students and house officers can use the mobile app.';
 
 interface AuthState {
   user: User | null;
@@ -47,9 +50,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!saved) return;
         setAuthToken(saved);
         const me = await api<User>('/auth/me');
+        if (!isMobileRole(me.role)) {
+          // A saved token for a role that may not use mobile: forget it.
+          await dropSession();
+          return;
+        }
         if (!cancelled) setUser(me);
-      } catch {
+      } catch (error) {
         setAuthToken(null);
+        // The server refused this token outright (the role is not allowed on mobile).
+        if (error instanceof ApiError && error.status === 403) {
+          await clearToken().catch(() => undefined);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -58,13 +70,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [dropSession]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const result = await api<TokenResponse>('/auth/token', {
       method: 'POST',
       body: { email: email.trim(), password, device_name: await getDeviceName() },
     });
+    // The server already refuses these roles; this covers an out-of-date server.
+    if (!isMobileRole(result.user.role)) {
+      setAuthToken(result.token);
+      await api('/auth/token', { method: 'DELETE' }).catch(() => undefined);
+      setAuthToken(null);
+      throw new Error(MOBILE_ONLY_MESSAGE);
+    }
     await saveToken(result.token);
     setAuthToken(result.token);
     setUser(result.user);

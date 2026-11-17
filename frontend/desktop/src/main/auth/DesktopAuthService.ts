@@ -7,6 +7,7 @@ import type { ApiClient } from "../api/ApiClient";
 import type {
   DesktopAuthStatus,
   DesktopLoginResult,
+  DesktopPermission,
   DesktopUser,
 } from "../../shared/api";
 import type { EncryptedTokenStore } from "./EncryptedTokenStore";
@@ -14,11 +15,36 @@ import type { EncryptedTokenStore } from "./EncryptedTokenStore";
 interface LoginResponse {
   token: string;
   user: DesktopUser;
+  permissions: DesktopPermission[];
 }
 
 interface CurrentUserResponse {
-  data: DesktopUser;
+  data: DesktopUser & { permissions: DesktopPermission[] };
 }
+
+const DESKTOP_PERMISSIONS: readonly DesktopPermission[] = [
+  "students.view",
+  "students.create",
+  "students.update",
+  "students.delete",
+  "houses.view",
+  "houses.create",
+  "houses.update",
+  "houses.delete",
+  "assignments.view",
+  "assignments.create",
+  "users.view",
+  "events.view",
+  "events.manage",
+  "attendance.view",
+  "attendance.manage",
+  "points.view",
+  "points.manage",
+  "reports.view",
+  "announcements.view",
+  "announcements.manage",
+  "audit_logs.view",
+];
 
 export class DesktopAuthService {
   private token: string | null = null;
@@ -26,11 +52,17 @@ export class DesktopAuthService {
   constructor(
     private readonly api: ApiClient,
     private readonly tokenStore: EncryptedTokenStore,
-  ) {}
+    private readonly onSessionExpired: () => void = () => {},
+  ) {
+    this.api.setAuthenticationHandlers(
+      () => this.token,
+      (token) => this.handleUnauthorized(token),
+    );
+  }
 
   async login(email: string, password: string): Promise<DesktopLoginResult> {
     try {
-      const response = await this.api.post<unknown>(
+      const response = await this.api.postPublic<unknown>(
         "/desktop/auth/login",
         { email, password },
       );
@@ -71,6 +103,7 @@ export class DesktopAuthService {
       return {
         status: "authenticated",
         user: loginResponse.user,
+        permissions: loginResponse.permissions,
         persistence,
         ...(message ? { message } : {}),
       };
@@ -111,7 +144,8 @@ export class DesktopAuthService {
         token,
       );
       const user = parseCurrentUser(response);
-      if (!user) {
+      const permissions = parsePermissions(response);
+      if (!user || !permissions) {
         return {
           status: "unavailable",
           message: "The authentication service returned an invalid response.",
@@ -124,6 +158,7 @@ export class DesktopAuthService {
       return {
         status: "authenticated",
         user,
+        permissions,
         persistence: encryptionAvailable ? "secure" : "memory-only",
         ...(!encryptionAvailable
           ? {
@@ -161,11 +196,13 @@ export class DesktopAuthService {
 
   async logout(): Promise<{ status: "unauthenticated"; message?: string }> {
     let token = this.token;
-    let tokenReadFailed =
-      !token && !(await this.tokenStore.isEncryptionAvailable());
+    let tokenReadFailed = false;
     if (!token) {
       try {
         token = await this.tokenStore.load();
+        if (!token && !(await this.tokenStore.isEncryptionAvailable())) {
+          tokenReadFailed = true;
+        }
       } catch {
         tokenReadFailed = true;
       }
@@ -209,6 +246,23 @@ export class DesktopAuthService {
   private async clearLocalToken(): Promise<void> {
     this.token = null;
     await this.tokenStore.clear();
+  }
+
+  private async handleUnauthorized(token: string): Promise<void> {
+    if (this.token !== token) {
+      return;
+    }
+
+    this.token = null;
+    try {
+      await this.tokenStore.clear();
+    } catch {
+      throw new Error(
+        "The API session expired, but secure session data could not be removed.",
+      );
+    }
+
+    this.onSessionExpired();
   }
 
   private async revokeToken(token: string): Promise<void> {
@@ -305,12 +359,43 @@ function parseLoginResponse(
     "user" in value.data
   ) {
     const user = parseDesktopUser(value.data.user);
-    if (user) {
-      return { token: value.data.token, user };
+    const permissions = parsePermissions(value);
+    if (user && permissions) {
+      return { token: value.data.token, user, permissions };
     }
   }
 
   return null;
+}
+
+function parsePermissions(value: unknown): DesktopPermission[] | null {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value) ||
+    typeof value.data !== "object" ||
+    value.data === null ||
+    !("permissions" in value.data)
+  ) {
+    return null;
+  }
+
+  return parsePermissionList(value.data.permissions);
+}
+
+function parsePermissionList(value: unknown): DesktopPermission[] | null {
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (permission): permission is DesktopPermission =>
+        typeof permission === "string" &&
+        DESKTOP_PERMISSIONS.includes(permission as DesktopPermission),
+    )
+  ) {
+    return null;
+  }
+
+  return [...new Set(value)];
 }
 
 function parseCurrentUser(

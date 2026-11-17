@@ -18,6 +18,13 @@ export default function App() {
   >({ status: "loading" });
 
   useEffect(() => {
+    const unsubscribeAuthExpired = window.desktop.onAuthExpired(() => {
+      setAuthStatus({
+        status: "unauthenticated",
+        message: "Your administrator session has expired. Please sign in again.",
+      });
+    });
+
     void window.desktop.getVersion().then(setVersion).catch((error: unknown) => {
       console.error("Could not read the desktop application version:", error);
       setVersion("Unavailable");
@@ -38,6 +45,8 @@ export default function App() {
         message: "The administrator session could not be restored.",
       });
     });
+
+    return unsubscribeAuthExpired;
   }, []);
 
   async function handleLogin(
@@ -75,6 +84,7 @@ export default function App() {
       ) : authStatus.status === "authenticated" ? (
         <WelcomePage
           user={authStatus.user}
+          permissions={authStatus.permissions}
           apiStatus={apiStatus}
           sessionMessage={authStatus.message}
           onLogout={() => void handleLogout()}

@@ -34,10 +34,25 @@ export class ApiResponseError extends Error {
 }
 
 export class ApiClient {
+  private getAuthToken: (() => string | null) | undefined;
+  private onUnauthorized: ((token: string) => Promise<void>) | undefined;
+
   constructor(private readonly config: ApiConfig) {}
+
+  setAuthenticationHandlers(
+    getAuthToken: () => string | null,
+    onUnauthorized: (token: string) => Promise<void>,
+  ): void {
+    this.getAuthToken = getAuthToken;
+    this.onUnauthorized = onUnauthorized;
+  }
 
   get<T>(path: string): Promise<T> {
     return this.request<T>("GET", path);
+  }
+
+  getPublic<T>(path: string): Promise<T> {
+    return this.request<T>("GET", path, undefined, undefined, false);
   }
 
   getAuthenticated<T>(path: string, token: string): Promise<T> {
@@ -46,6 +61,10 @@ export class ApiClient {
 
   post<T>(path: string, data?: unknown): Promise<T> {
     return this.request<T>("POST", path, data);
+  }
+
+  postPublic<T>(path: string, data?: unknown): Promise<T> {
+    return this.request<T>("POST", path, data, undefined, false);
   }
 
   postAuthenticated<T>(
@@ -73,6 +92,7 @@ export class ApiClient {
     path: string,
     data?: unknown,
     token?: string,
+    useCurrentAuth = true,
   ): Promise<T> {
     const url = this.resolvePath(path);
     let body: string | undefined;
@@ -85,9 +105,11 @@ export class ApiClient {
       }
     }
 
+    const requestToken =
+      token ?? (useCurrentAuth ? this.getAuthToken?.() : null) ?? undefined;
     const headers = new Headers({ Accept: "application/json" });
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
+    if (requestToken) {
+      headers.set("Authorization", `Bearer ${requestToken}`);
     }
     if (body !== undefined) {
       headers.set("Content-Type", "application/json");
@@ -157,6 +179,10 @@ export class ApiClient {
           }
         }
         errors = validationErrors;
+      }
+
+      if (response.status === 401 && requestToken && this.onUnauthorized) {
+        await this.onUnauthorized(requestToken);
       }
 
       throw new ApiHttpError(

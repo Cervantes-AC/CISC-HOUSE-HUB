@@ -1,8 +1,16 @@
 import { HouseMark } from "../components/HouseMark";
-import type { ApiConnectionStatus, DesktopUser } from "../../../shared/api";
+import {
+  getVisibleAdminNavigation,
+} from "../components/adminNavigation";
+import type {
+  ApiConnectionStatus,
+  DesktopPermission,
+  DesktopUser,
+} from "../../../shared/api";
 
 interface WelcomePageProps {
   user: DesktopUser;
+  permissions: DesktopPermission[];
   apiStatus: ApiConnectionStatus;
   sessionMessage?: string;
   onLogout: () => void;
@@ -10,10 +18,12 @@ interface WelcomePageProps {
 
 export function WelcomePage({
   user,
+  permissions,
   apiStatus,
   sessionMessage,
   onLogout,
 }: WelcomePageProps) {
+  const navigationItems = getVisibleAdminNavigation(permissions);
 
   return (
     <section className="welcome-card" aria-labelledby="welcome-title">
@@ -28,6 +38,16 @@ export function WelcomePage({
       <p className="welcome-note">
         Your secure administrator session is active.
       </p>
+      <nav className="admin-navigation" aria-label="Administrator sections">
+        <p className="admin-navigation-title">Authorized sections</p>
+        <ul>
+          {navigationItems.map((item) => (
+            <li key={item.id} data-section={item.id}>
+              {item.label}
+            </li>
+          ))}
+        </ul>
+      </nav>
       {sessionMessage && (
         <p className="session-notice" role="status">
           {sessionMessage}

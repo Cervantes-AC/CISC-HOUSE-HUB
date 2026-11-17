@@ -40,20 +40,46 @@ Route::prefix('desktop/auth')->group(function () {
     });
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('users', [UserController::class, 'index']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('users', [UserController::class, 'index'])
+        ->middleware('desktop.permission:users.view');
 
-    // Module 1: students (reads policy-scoped, writes admin-only, soft delete).
-    Route::resource('students', StudentController::class)
-        ->only(['index', 'show', 'store', 'update', 'destroy']);
+    Route::get('students', [StudentController::class, 'index'])
+        ->name('students.index')
+        ->middleware('desktop.permission:students.view');
+    Route::post('students', [StudentController::class, 'store'])
+        ->name('students.store')
+        ->middleware('desktop.permission:students.create');
+    Route::get('students/{student}', [StudentController::class, 'show'])
+        ->name('students.show')
+        ->middleware('desktop.permission:students.view');
+    Route::match(['PUT', 'PATCH'], 'students/{student}', [StudentController::class, 'update'])
+        ->name('students.update')
+        ->middleware('desktop.permission:students.update');
+    Route::delete('students/{student}', [StudentController::class, 'destroy'])
+        ->name('students.destroy')
+        ->middleware('desktop.permission:students.delete');
 
-    // Module 2: houses (roster readable by all, writes admin-only).
-    Route::resource('houses', HouseController::class)
-        ->only(['index', 'show', 'store', 'update', 'destroy']);
+    Route::get('houses', [HouseController::class, 'index'])
+        ->name('houses.index')
+        ->middleware('desktop.permission:houses.view');
+    Route::post('houses', [HouseController::class, 'store'])
+        ->name('houses.store')
+        ->middleware('desktop.permission:houses.create');
+    Route::get('houses/{house}', [HouseController::class, 'show'])
+        ->name('houses.show')
+        ->middleware('desktop.permission:houses.view');
+    Route::match(['PUT', 'PATCH'], 'houses/{house}', [HouseController::class, 'update'])
+        ->name('houses.update')
+        ->middleware('desktop.permission:houses.update');
+    Route::delete('houses/{house}', [HouseController::class, 'destroy'])
+        ->name('houses.destroy')
+        ->middleware('desktop.permission:houses.delete');
 
-    // Module 4: assignments/transfers are created via a transactional service;
-    // history is read but never edited or deleted.
-    Route::post('house-assignments', [HouseAssignmentController::class, 'store']);
-    Route::get('house-assignments/{houseAssignment}', [HouseAssignmentController::class, 'show']);
-    Route::get('students/{student}/house-assignments', [HouseAssignmentController::class, 'index']);
+    Route::post('house-assignments', [HouseAssignmentController::class, 'store'])
+        ->middleware('desktop.permission:assignments.create');
+    Route::get('house-assignments/{houseAssignment}', [HouseAssignmentController::class, 'show'])
+        ->middleware('desktop.permission:assignments.view');
+    Route::get('students/{student}/house-assignments', [HouseAssignmentController::class, 'index'])
+        ->middleware('desktop.permission:assignments.view');
 });

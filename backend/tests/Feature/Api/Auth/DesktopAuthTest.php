@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\Auth;
 
+use App\Enums\DesktopPermission;
 use App\Enums\UserRole;
 use App\Models\House;
 use App\Models\User;
@@ -28,18 +29,26 @@ class DesktopAuthTest extends TestCase
                 'data' => [
                     'token',
                     'user' => ['id', 'full_name', 'email', 'role', 'is_active'],
+                    'permissions',
                 ],
             ])
             ->assertJsonPath('data.user.id', $admin->id)
             ->assertJsonPath('data.user.role', 'admin')
-            ->assertJsonPath('data.user.is_active', true);
+            ->assertJsonPath('data.user.is_active', true)
+            ->assertJsonPath(
+                'data.permissions',
+                DesktopPermission::forRole(UserRole::Admin),
+            );
 
         $this->assertArrayNotHasKey('password_hash', $response->json('data.user'));
         $token = PersonalAccessToken::query()
             ->where('tokenable_id', $admin->id)
             ->where('name', 'desktop-admin')
             ->firstOrFail();
-        $this->assertSame(['desktop-admin'], $token->abilities);
+        $this->assertSame(
+            ['desktop-admin', ...DesktopPermission::forRole(UserRole::Admin)],
+            $token->abilities,
+        );
         $this->assertNotNull($token->expires_at);
     }
 
@@ -74,6 +83,20 @@ class DesktopAuthTest extends TestCase
         ])->assertUnauthorized();
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_only_active_admins_receive_desktop_permissions(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $inactiveAdmin = User::factory()->admin()->inactive()->create();
+        $student = User::factory()->create();
+
+        $this->assertSame(
+            DesktopPermission::forRole(UserRole::Admin),
+            $admin->desktopPermissions(),
+        );
+        $this->assertSame([], $inactiveAdmin->desktopPermissions());
+        $this->assertSame([], $student->desktopPermissions());
     }
 
     public function test_non_admin_roles_are_rejected(): void
@@ -125,6 +148,14 @@ class DesktopAuthTest extends TestCase
         $this->withToken($studentToken)
             ->getJson('/api/v1/desktop/auth/me')
             ->assertForbidden();
+
+        $revocableToken = $student->createToken('desktop-admin', ['desktop-admin']);
+        $this->withToken($revocableToken->plainTextToken)
+            ->getJson('/api/v1/desktop/auth/me')
+            ->assertForbidden();
+        $this->withToken($revocableToken->plainTextToken)
+            ->postJson('/api/v1/desktop/auth/logout')
+            ->assertNoContent();
     }
 
     public function test_admin_can_restore_current_user_and_logout_only_current_token(): void
@@ -138,7 +169,17 @@ class DesktopAuthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $admin->id)
             ->assertJsonPath('data.role', 'admin')
+            ->assertJsonPath(
+                'data.permissions',
+                DesktopPermission::forRole(UserRole::Admin),
+            )
             ->assertJsonMissingPath('data.password_hash');
+
+        $current->accessToken->refresh();
+        $this->assertSame(
+            ['desktop-admin', ...DesktopPermission::forRole(UserRole::Admin)],
+            $current->accessToken->abilities,
+        );
 
         $this->withToken($current->plainTextToken)
             ->postJson('/api/v1/desktop/auth/logout')
@@ -197,5 +238,47 @@ class DesktopAuthTest extends TestCase
             'email' => $admin->email,
             'password' => 'incorrect-password',
         ])->assertTooManyRequests();
+    }
+
+    public function test_desktop_student_routes_require_authentication_and_permission(): void
+    {
+        $this->getJson('/api/v1/students')->assertUnauthorized();
+
+        $admin = User::factory()->admin()->create();
+        $readOnlyToken = $admin->createToken(
+            'desktop-admin',
+            ['desktop-admin', DesktopPermission::StudentsView->value],
+        );
+
+        $this->withToken($readOnlyToken->plainTextToken)
+            ->getJson('/api/v1/students')
+            ->assertOk();
+
+        $this->withToken($readOnlyToken->plainTextToken)
+            ->postJson('/api/v1/students', [])
+            ->assertForbidden();
+    }
+
+    public function test_existing_session_authentication_keeps_policy_behavior(): void
+    {
+        $student = User::factory()->create();
+        $this->withHeaders(['Referer' => 'http://localhost/'])
+            ->actingAs($student)
+            ->getJson('/api/v1/houses')
+            ->assertOk();
+    }
+
+    public function test_non_desktop_tokens_keep_existing_policy_access_but_not_admin_writes(): void
+    {
+        $faculty = User::factory()->faculty()->create();
+        $token = $faculty->createToken('mobile-client', ['*']);
+
+        $this->withToken($token->plainTextToken)
+            ->getJson('/api/v1/houses')
+            ->assertOk();
+
+        $this->withToken($token->plainTextToken)
+            ->postJson('/api/v1/houses', [])
+            ->assertForbidden();
     }
 }

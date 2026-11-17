@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DesktopPermission;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -73,5 +74,17 @@ class User extends Authenticatable
     public function isFaculty(): bool
     {
         return $this->role === UserRole::Faculty;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function desktopPermissions(): array
+    {
+        if (! $this->is_active) {
+            return [];
+        }
+
+        return DesktopPermission::forRole($this->role);
     }
 }

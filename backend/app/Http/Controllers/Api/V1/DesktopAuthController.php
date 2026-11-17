@@ -41,19 +41,14 @@ class DesktopAuthController extends Controller
 
         $token = $user->createToken(
             self::TOKEN_NAME,
-            [self::TOKEN_ABILITY],
+            [self::TOKEN_ABILITY, ...$user->desktopPermissions()],
             now()->addDays(30),
         );
 
         return ApiResponse::ok([
             'token' => $token->plainTextToken,
-            'user' => [
-                'id' => $user->id,
-                'full_name' => $user->full_name,
-                'email' => $user->email,
-                'role' => $user->role->value,
-                'is_active' => $user->is_active,
-            ],
+            'user' => $this->userPayload($user),
+            'permissions' => $user->desktopPermissions(),
         ]);
     }
 
@@ -64,12 +59,19 @@ class DesktopAuthController extends Controller
             return ApiResponse::forbidden('Administrator access is required.');
         }
 
+        $token = $user->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            $token->forceFill([
+                'abilities' => [
+                    self::TOKEN_ABILITY,
+                    ...$user->desktopPermissions(),
+                ],
+            ])->save();
+        }
+
         return ApiResponse::ok([
-            'id' => $user->id,
-            'full_name' => $user->full_name,
-            'email' => $user->email,
-            'role' => $user->role->value,
-            'is_active' => $user->is_active,
+            ...$this->userPayload($user),
+            'permissions' => $user->desktopPermissions(),
         ]);
     }
 
@@ -83,5 +85,19 @@ class DesktopAuthController extends Controller
         $token->delete();
 
         return ApiResponse::noContent();
+    }
+
+    /**
+     * @return array{id: int, full_name: string, email: string, role: string, is_active: bool}
+     */
+    private function userPayload(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'full_name' => $user->full_name,
+            'email' => $user->email,
+            'role' => $user->role->value,
+            'is_active' => $user->is_active,
+        ];
     }
 }

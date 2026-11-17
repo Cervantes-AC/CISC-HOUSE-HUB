@@ -24,13 +24,7 @@ Object.defineProperty(global, "navigator", {
   value: dom.window.navigator,
 });
 
-const {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} = require("@testing-library/react");
+const { cleanup, fireEvent, render, screen } = require("@testing-library/react");
 const {
   ApiClient,
   ApiHttpError,
@@ -49,6 +43,29 @@ const user = {
   role: "admin",
   is_active: true,
 };
+const permissions = [
+  "students.view",
+  "students.create",
+  "students.update",
+  "students.delete",
+  "houses.view",
+  "houses.create",
+  "houses.update",
+  "houses.delete",
+  "assignments.view",
+  "assignments.create",
+  "users.view",
+  "events.view",
+  "events.manage",
+  "attendance.view",
+  "attendance.manage",
+  "points.view",
+  "points.manage",
+  "reports.view",
+  "announcements.view",
+  "announcements.manage",
+  "audit_logs.view",
+];
 
 class TestSafeStorage {
   constructor(available = true) {
@@ -125,15 +142,26 @@ function makeApi({ loginResponse, currentUserResponse, failures = {} } = {}) {
   const calls = [];
   return {
     calls,
+    setAuthenticationHandlers(getToken, onUnauthorized) {
+      this.getToken = getToken;
+      this.onUnauthorized = onUnauthorized;
+    },
+    async postPublic(url, body) {
+      return this.post(url, body);
+    },
     async post(url, body) {
       calls.push({ method: "POST", url, body });
       if (failures[url]) throw failures[url];
-      return loginResponse ?? { data: { token, user } };
+      return loginResponse ?? {
+        data: { token, user, permissions },
+      };
     },
     async getAuthenticated(url, bearerToken) {
       calls.push({ method: "GET", url, bearerToken });
       if (failures[url]) throw failures[url];
-      return currentUserResponse ?? { data: user };
+      return currentUserResponse ?? {
+        data: { ...user, permissions },
+      };
     },
     async postAuthenticated(url, bearerToken) {
       calls.push({ method: "POST_AUTH", url, bearerToken });
@@ -190,6 +218,7 @@ test("login and session restoration never return the token to the renderer", asy
           token: unexpectedRendererToken,
           password_hash: "hidden",
         },
+        permissions,
       },
     },
     currentUserResponse: {
@@ -197,6 +226,7 @@ test("login and session restoration never return the token to the renderer", asy
         ...user,
         token: unexpectedRendererToken,
         password_hash: "hidden",
+        permissions,
       },
     },
   });
@@ -207,6 +237,7 @@ test("login and session restoration never return the token to the renderer", asy
   assert.deepEqual(login, {
     status: "authenticated",
     user,
+    permissions,
     persistence: "secure",
   });
   assert.equal(JSON.stringify(login).includes(token), false);
@@ -218,6 +249,7 @@ test("login and session restoration never return the token to the renderer", asy
   assert.deepEqual(restored, {
     status: "authenticated",
     user,
+    permissions,
     persistence: "secure",
   });
   assert.equal(api.calls.at(-1).bearerToken, token);
@@ -235,13 +267,26 @@ test("API client attaches bearer authorization only to authenticated calls", asy
     baseUrl: `http://127.0.0.1:${port}/api/v1`,
     timeoutMs: 2000,
   });
+  let token = null;
+  client.setAuthenticationHandlers(() => token, async () => {
+    token = null;
+  });
 
   try {
     assert.deepEqual(await client.get("/health"), { authorization: null });
+    token = null;
+    assert.deepEqual(await client.getPublic("/health"), { authorization: null });
+    token = "current-session-token";
+    assert.deepEqual(await client.get("/health"), {
+      authorization: "Bearer current-session-token",
+    });
     assert.deepEqual(await client.getAuthenticated("/desktop/auth/me", token), {
-      authorization: `Bearer ${token}`,
+      authorization: "Bearer current-session-token",
     });
     assert.deepEqual(await client.post("/desktop/auth/login", {}), {
+      authorization: "Bearer current-session-token",
+    });
+    assert.deepEqual(await client.postPublic("/desktop/auth/login", {}), {
       authorization: null,
     });
   } finally {
@@ -318,6 +363,52 @@ test("restoring a revoked token clears local authentication state", async () => 
   assert.equal(status.status, "unauthenticated");
   assert.match(status.message, /expired/);
   assert.equal(store.token, null);
+});
+
+test("401 from an authenticated API request clears active and stored auth", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "house-hub-unauthorized-"));
+  const store = new EncryptedTokenStore(
+    path.join(directory, "desktop-auth-token"),
+    new TestSafeStorage(),
+  );
+  const server = createServer((request, response) => {
+    response.setHeader("content-type", "application/json");
+    if (request.url === "/api/v1/desktop/auth/login") {
+      response.end(JSON.stringify({
+        data: { token, user, permissions },
+      }));
+      return;
+    }
+
+    response.writeHead(401);
+    response.end(JSON.stringify({ message: "Unauthenticated." }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const api = new ApiClient({
+    baseUrl: `http://127.0.0.1:${port}/api/v1`,
+    timeoutMs: 2000,
+  });
+  let expiredSignals = 0;
+  const auth = new DesktopAuthService(api, store, () => {
+    expiredSignals += 1;
+  });
+  try {
+    const login = await auth.login(user.email, "secret-password");
+    assert.equal(login.status, "authenticated");
+    await assert.rejects(api.get("/students"), (error) => error.status === 401);
+    assert.equal(await store.load(), null);
+    assert.equal(expiredSignals, 1);
+    assert.equal(
+      await auth.getCurrentUser().then((status) => status.status),
+      "unauthenticated",
+    );
+  } finally {
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("restoring a token after admin access is revoked revokes and clears it", async () => {
@@ -421,6 +512,7 @@ test("authenticated welcome screen exposes logout without a token", async (t) =>
   render(
     require("react").createElement(WelcomePage, {
       user,
+      permissions,
       apiStatus: { status: "connected", checkedAt: new Date().toISOString() },
       onLogout: () => {
         logoutCalled = true;
@@ -434,6 +526,27 @@ test("authenticated welcome screen exposes logout without a token", async (t) =>
   assert.equal(document.body.textContent.includes(token), false);
 });
 
+test("authenticated navigation renders only sections present in server permissions", async (t) => {
+  const { WelcomePage } = require("../src/renderer/src/pages/WelcomePage.tsx");
+  render(
+    require("react").createElement(WelcomePage, {
+      user,
+      permissions: ["students.view", "reports.view"],
+      apiStatus: { status: "connected", checkedAt: new Date().toISOString() },
+      onLogout: () => {},
+    }),
+  );
+  t.after(() => cleanup());
+
+  const navigation = screen.getByRole("navigation", {
+    name: "Administrator sections",
+  });
+  assert.deepEqual(
+    [...navigation.querySelectorAll("li")].map((item) => item.textContent),
+    ["Students", "Reports"],
+  );
+});
+
 test("preload exposes only fixed auth operations and no token-bearing method", () => {
   const preload = readFileSync(
     path.join(__dirname, "../src/preload/index.ts"),
@@ -442,6 +555,7 @@ test("preload exposes only fixed auth operations and no token-bearing method", (
   assert.match(preload, /login:/);
   assert.match(preload, /getAuthStatus:/);
   assert.match(preload, /logout:/);
+  assert.match(preload, /onAuthExpired:/);
   assert.doesNotMatch(preload, /token/i);
   assert.doesNotMatch(preload, /fetch|XMLHttpRequest|net\.request/);
 });

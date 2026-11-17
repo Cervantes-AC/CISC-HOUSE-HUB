@@ -11,10 +11,34 @@ export interface DesktopUser {
   is_active: true;
 }
 
+export type DesktopPermission =
+  | "students.view"
+  | "students.create"
+  | "students.update"
+  | "students.delete"
+  | "houses.view"
+  | "houses.create"
+  | "houses.update"
+  | "houses.delete"
+  | "assignments.view"
+  | "assignments.create"
+  | "users.view"
+  | "events.view"
+  | "events.manage"
+  | "attendance.view"
+  | "attendance.manage"
+  | "points.view"
+  | "points.manage"
+  | "reports.view"
+  | "announcements.view"
+  | "announcements.manage"
+  | "audit_logs.view";
+
 export type DesktopAuthStatus =
   | {
       status: "authenticated";
       user: DesktopUser;
+      permissions: DesktopPermission[];
       persistence: "secure" | "memory-only";
       message?: string;
     }

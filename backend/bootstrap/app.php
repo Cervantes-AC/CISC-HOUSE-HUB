@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureDesktopPermission;
 use App\Http\Middleware\EnsureDesktopToken;
 use App\Support\ApiResponse;
 use Illuminate\Foundation\Application;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->alias([
             'desktop.token' => EnsureDesktopToken::class,
+            'desktop.permission' => EnsureDesktopPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

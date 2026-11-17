@@ -39,6 +39,20 @@ Only active administrator accounts can obtain or restore desktop access. Tokens
 are limited to the `desktop-admin` ability and expire after 30 days. The browser
 SPA's session/cookie login remains separate.
 
+The backend's existing authorization system is role- and policy-based; this
+repository has no separate Permission model or permission tables. Desktop
+capabilities are defined once in the backend `DesktopPermission` enum and are
+derived from the existing admin role. The authenticated user response carries
+that permission list; the renderer filters its authorized-section list from
+the server result. Each existing student, house, assignment, and user API route
+checks the matching Sanctum ability for desktop tokens, in addition to the
+controller's existing Laravel policy/FormRequest authorization.
+
+Routes for events, attendance, points, reports, announcements, and audit-log
+APIs are not currently defined in the backend. The permission names are ready
+for those future routes, which must attach the matching desktop permission
+middleware when those endpoints are added.
+
 Electron's main process encrypts the token with `safeStorage` and stores only
 encrypted bytes in `app.getPath("userData")`. If OS-backed encryption is
 unavailable, login works for the current process only and the token is not

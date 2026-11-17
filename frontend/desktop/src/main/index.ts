@@ -73,6 +73,9 @@ function getDesktopAuthService(): DesktopAuthService {
       join(app.getPath("userData"), "desktop-auth-token"),
       safeStorage,
     ),
+    () => {
+      mainWindow?.webContents.send("auth:expired");
+    },
   );
   return desktopAuthService;
 }
@@ -166,7 +169,7 @@ ipcMain.handle(
 
     const checkedAt = new Date().toISOString();
     try {
-      const response = await getApiClient().get<HealthResponse>("/health");
+      const response = await getApiClient().getPublic<HealthResponse>("/health");
       if (!isHealthResponse(response)) {
         throw new ApiResponseError(
           "The API returned an invalid health-check response.",

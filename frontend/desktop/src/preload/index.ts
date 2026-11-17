@@ -17,5 +17,10 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("auth:status") as Promise<DesktopAuthStatus>,
     logout: () =>
       ipcRenderer.invoke("auth:logout") as Promise<DesktopAuthStatus>,
+    onAuthExpired: (callback: () => void) => {
+      const handler = () => callback();
+      ipcRenderer.on("auth:expired", handler);
+      return () => ipcRenderer.removeListener("auth:expired", handler);
+    },
   }),
 );

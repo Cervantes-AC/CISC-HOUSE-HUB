@@ -12,6 +12,7 @@ declare global {
       login: (email: string, password: string) => Promise<DesktopLoginResult>;
       getAuthStatus: () => Promise<DesktopAuthStatus>;
       logout: () => Promise<DesktopAuthStatus>;
+      onAuthExpired: (callback: () => void) => () => void;
     };
   }
 }

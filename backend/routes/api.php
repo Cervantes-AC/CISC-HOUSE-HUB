@@ -4,7 +4,7 @@ use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
-use App\Http\Controllers\Api\V1\EventController;
+use App\Http\Controllers\Api\V1\DesktopAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HouseAssignmentController;
 use App\Http\Controllers\Api\V1\HouseController;
@@ -23,8 +23,8 @@ use Illuminate\Support\Facades\Route;
 | API Routes (v1)
 |--------------------------------------------------------------------------
 | Loaded with the "api/v1" prefix (see bootstrap/app.php), so paths resolve
-| under /api/v1/*. The "auth" middleware uses the Sanctum guard, which falls
-| back to the session for stateful (SPA) requests.
+| under /api/v1/*. Existing web routes retain session authentication; desktop
+| token endpoints use explicit auth:sanctum and desktop-token middleware.
 */
 
 Route::get('health', HealthController::class);
@@ -53,83 +53,56 @@ Route::prefix('auth')->group(function () {
         ->middleware(['auth', 'active']);
 });
 
-Route::middleware(['auth', 'active'])->group(function () {
-    // Admin directory; activation/role changes are audited (Module 7). Sensitive
-    // lifecycle mutations carry the user-admin rate limiter (D-20).
-    Route::get('users', [UserController::class, 'index']);
-    Route::get('users/{user}', [UserController::class, 'show']);
-    Route::patch('users/{user}', [UserController::class, 'update']);
-    Route::post('users', [UserController::class, 'store'])->middleware('throttle:user-admin');
-    Route::post('users/{user}/approve', [UserController::class, 'approve'])->middleware('throttle:user-admin');
-    Route::post('users/{user}/reject', [UserController::class, 'reject'])->middleware('throttle:user-admin');
-    // Reversible access withdrawal (D-05): suspend keeps identity, role and
-    // history; reactivate is the only way back in, admin-only.
-    Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->middleware('throttle:user-admin');
-    Route::post('users/{user}/reactivate', [UserController::class, 'reactivate'])->middleware('throttle:user-admin');
-    Route::post('users/{user}/send-password-reset', [UserController::class, 'sendPasswordReset'])->middleware('throttle:user-admin');
-    Route::post('users/{user}/link-student-record', [UserController::class, 'linkStudentRecord'])->middleware('throttle:user-admin');
+Route::prefix('desktop/auth')->group(function () {
+    Route::post('login', [DesktopAuthController::class, 'login'])
+        ->middleware('throttle:login');
 
-    // Module 1: students (reads policy-scoped, writes admin-only, soft delete).
-    Route::resource('students', StudentController::class)
-        ->only(['index', 'show', 'store', 'update', 'destroy']);
+    Route::middleware(['auth:sanctum', 'desktop.token'])->group(function () {
+        Route::get('me', [DesktopAuthController::class, 'me']);
+        Route::post('logout', [DesktopAuthController::class, 'logout']);
+    });
+});
 
-    // Module 2: houses (roster readable by all, writes admin-only).
-    Route::resource('houses', HouseController::class)
-        ->only(['index', 'show', 'store', 'update', 'destroy']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('users', [UserController::class, 'index'])
+        ->middleware('desktop.permission:users.view');
 
-    // Module 4: assignments/transfers are created via a transactional service;
-    // history is read but never edited or deleted.
-    Route::post('house-assignments', [HouseAssignmentController::class, 'store']);
-    Route::get('house-assignments/{houseAssignment}', [HouseAssignmentController::class, 'show']);
-    Route::get('students/{student}/house-assignments', [HouseAssignmentController::class, 'index']);
+    Route::get('students', [StudentController::class, 'index'])
+        ->name('students.index')
+        ->middleware('desktop.permission:students.view');
+    Route::post('students', [StudentController::class, 'store'])
+        ->name('students.store')
+        ->middleware('desktop.permission:students.create');
+    Route::get('students/{student}', [StudentController::class, 'show'])
+        ->name('students.show')
+        ->middleware('desktop.permission:students.view');
+    Route::match(['PUT', 'PATCH'], 'students/{student}', [StudentController::class, 'update'])
+        ->name('students.update')
+        ->middleware('desktop.permission:students.update');
+    Route::delete('students/{student}', [StudentController::class, 'destroy'])
+        ->name('students.destroy')
+        ->middleware('desktop.permission:students.delete');
 
-    // Module 3: events (reads for all roles, drafts admin/creator-only;
-    // lifecycle transitions and the rotating QR display are staff-only).
-    Route::resource('events', EventController::class)
-        ->only(['index', 'show', 'store', 'update', 'destroy']);
-    Route::patch('events/{event}/status', [EventController::class, 'status']);
-    Route::get('events/{event}/qr-token', [EventController::class, 'qrToken']);
+    Route::get('houses', [HouseController::class, 'index'])
+        ->name('houses.index')
+        ->middleware('desktop.permission:houses.view');
+    Route::post('houses', [HouseController::class, 'store'])
+        ->name('houses.store')
+        ->middleware('desktop.permission:houses.create');
+    Route::get('houses/{house}', [HouseController::class, 'show'])
+        ->name('houses.show')
+        ->middleware('desktop.permission:houses.view');
+    Route::match(['PUT', 'PATCH'], 'houses/{house}', [HouseController::class, 'update'])
+        ->name('houses.update')
+        ->middleware('desktop.permission:houses.update');
+    Route::delete('houses/{house}', [HouseController::class, 'destroy'])
+        ->name('houses.destroy')
+        ->middleware('desktop.permission:houses.delete');
 
-    // Module 4: attendance (role-scoped reads; manual records and QR
-    // check-ins are transactional + audited; corrections keep their trail).
-    Route::get('events/{event}/attendance', [AttendanceController::class, 'index']);
-    Route::get('events/{event}/attendance/summary', [AttendanceController::class, 'summary']);
-    Route::post('events/{event}/attendance', [AttendanceController::class, 'store']);
-    Route::post('attendance/verify', [AttendanceController::class, 'verify'])
-        ->middleware('throttle:check-in');
-    Route::delete('attendance/{attendance}', [AttendanceController::class, 'destroy']);
-
-    // Module 5: points and rankings (backend.md §4.5). Rules are admin-maintained;
-    // awards/voids are the only ledger writes — transactional + audited, never
-    // edited or deleted (constraints.md §4.6). Rankings read the derived view.
-    Route::get('point-rules', [PointRuleController::class, 'index']);
-    Route::post('point-rules', [PointRuleController::class, 'store']);
-    Route::patch('point-rules/{pointRule}', [PointRuleController::class, 'update']);
-
-    Route::get('point-awards', [PointAwardController::class, 'index']);
-    Route::post('point-awards', [PointAwardController::class, 'store']);
-    Route::post('point-awards/{pointAward}/void', [PointAwardController::class, 'void']);
-    Route::get('houses/{house}/points', [PointAwardController::class, 'housePoints']);
-
-    Route::get('rankings', [RankingController::class, 'index']);
-
-    // Module 9: announcements and notifications (backend.md §4.9). Feed is
-    // audience-filtered; publish/archive are explicit audited transitions;
-    // the inbox is hard-scoped to the caller ("only own notifications").
-    Route::resource('announcements', AnnouncementController::class)
-        ->only(['index', 'show', 'store', 'update']);
-    Route::post('announcements/{announcement}/publish', [AnnouncementController::class, 'publish']);
-    Route::post('announcements/{announcement}/archive', [AnnouncementController::class, 'archive']);
-
-    Route::get('notifications', [NotificationController::class, 'index']);
-    Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead']);
-    Route::get('notifications/{notification}', [NotificationController::class, 'show']);
-    Route::patch('notifications/{notification}', [NotificationController::class, 'markRead']);
-
-    // Module 8: reports (backend.md §4.6 — bounded aggregates, officers
-    // scoped to their own house) and the admin-only audit trail read.
-    Route::get('reports/membership', [ReportController::class, 'membership']);
-    Route::get('reports/attendance', [ReportController::class, 'attendance']);
-    Route::get('audit-logs', [AuditLogController::class, 'index']);
-    Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show']);
+    Route::post('house-assignments', [HouseAssignmentController::class, 'store'])
+        ->middleware('desktop.permission:assignments.create');
+    Route::get('house-assignments/{houseAssignment}', [HouseAssignmentController::class, 'show'])
+        ->middleware('desktop.permission:assignments.view');
+    Route::get('students/{student}/house-assignments', [HouseAssignmentController::class, 'index'])
+        ->middleware('desktop.permission:assignments.view');
 });

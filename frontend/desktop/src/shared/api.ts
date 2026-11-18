@@ -1,0 +1,54 @@
+export type ApiConnectionStatus =
+  | { status: "checking" }
+  | { status: "connected"; checkedAt: string }
+  | { status: "disconnected"; checkedAt: string; message: string };
+
+export interface DesktopUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: "admin";
+  is_active: true;
+}
+
+export type DesktopPermission =
+  | "students.view"
+  | "students.create"
+  | "students.update"
+  | "students.delete"
+  | "houses.view"
+  | "houses.create"
+  | "houses.update"
+  | "houses.delete"
+  | "assignments.view"
+  | "assignments.create"
+  | "users.view"
+  | "events.view"
+  | "events.manage"
+  | "attendance.view"
+  | "attendance.manage"
+  | "points.view"
+  | "points.manage"
+  | "reports.view"
+  | "announcements.view"
+  | "announcements.manage"
+  | "audit_logs.view";
+
+export type DesktopAuthStatus =
+  | {
+      status: "authenticated";
+      user: DesktopUser;
+      permissions: DesktopPermission[];
+      persistence: "secure" | "memory-only";
+      message?: string;
+    }
+  | { status: "unauthenticated"; message?: string }
+  | { status: "unavailable"; message: string };
+
+export type DesktopLoginResult =
+  | Extract<DesktopAuthStatus, { status: "authenticated" }>
+  | {
+      status: "error";
+      message: string;
+      errors?: Partial<Record<"email" | "password", string>>;
+    };

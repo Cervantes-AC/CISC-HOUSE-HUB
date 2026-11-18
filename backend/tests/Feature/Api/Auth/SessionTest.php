@@ -25,6 +25,17 @@ class SessionTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
+    public function test_unauthenticated_requests_without_an_accept_header_get_json(): void
+    {
+        // Regression: a plain GET (no Accept: application/json) used to be
+        // redirected to the undefined web `login` route, which the SPA saw as
+        // a 500 HTML response instead of a 401.
+        $this->get('/api/v1/auth/me')
+            ->assertUnauthorized()
+            ->assertHeader('content-type', 'application/json')
+            ->assertJsonStructure(['message']);
+    }
+
     public function test_logout_returns_no_content_for_authenticated_user(): void
     {
         Sanctum::actingAs(User::factory()->create());

@@ -10,6 +10,8 @@ export default mergeConfig(
       environment: "jsdom",
       globals: true,
       setupFiles: "./src/test/setup.ts",
+      // Exclude Playwright E2E specs (run separately via `npm run test:e2e`).
+      exclude: ["e2e/**", "node_modules/**"],
     },
   }),
 );

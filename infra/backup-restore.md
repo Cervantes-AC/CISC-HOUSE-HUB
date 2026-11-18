@@ -1,0 +1,87 @@
+# Backup, Restore & Migration Rollback
+
+Phase 8 deliverable (`security-checklist.md` §9, `backend.md` §11/§14).
+
+## 1. Database backup
+
+The application database (`cisc_house_hub`) and its test counterpart are
+managed by PostgreSQL 17.
+
+### Manual snapshot (local dev)
+
+```bash
+pg_dump -U cisc_app -d cisc_house_hub -F c -f backup_$(date +%Y%m%d_%H%M).dump
+```
+
+`-F c` produces a custom-format archive restorable with `pg_restore` and
+selective enough to restore a single table if needed.
+
+### Docker Compose environment
+
+```bash
+docker compose exec db pg_dump -U cisc_app -d cisc_house_hub -F c > backup.dump
+```
+
+### Scheduled backup (production)
+
+Use `pg_dump` via cron or a managed database provider. Store dumps
+**off-host** (institutional NAS or object storage) with at least 7 daily
+and 4 monthly retention (confirm with adviser).
+
+## 2. Restore procedure
+
+```bash
+# Drop and recreate the database (destructive — confirm twice).
+psql -U postgres -c "DROP DATABASE IF EXISTS cisc_house_hub;"
+psql -U postgres -c "CREATE DATABASE cisc_house_hub OWNER cisc_app;"
+
+# Restore the custom-format dump.
+pg_restore -U cisc_app -d cisc_house_hub --no-owner backup_YYYYMMDD_HHMM.dump
+```
+
+For the Docker Compose setup:
+
+```bash
+docker compose exec -T db psql -U postgres -c "DROP DATABASE IF EXISTS cisc_house_hub;"
+docker compose exec -T db psql -U postgres -c "CREATE DATABASE cisc_house_hub OWNER cisc_app;"
+docker compose exec -T db pg_restore -U cisc_app -d cisc_house_hub --no-owner < backup.dump
+```
+
+**Verify restore:** `php artisan migrate --force` should report
+`Nothing to migrate` (schema matches), and
+`php artisan test` should pass against the restored data.
+
+## 3. Migration rollback
+
+Laravel migrations are reversible by design.
+
+| Scope | Command |
+|-------|---------|
+| Last batch | `php artisan migrate:rollback` |
+| N batches | `php artisan migrate:rollback --step=N` |
+| Everything (DESTRUCTIVE) | `php artisan migrate:fresh` |
+| Specific migration | `php artisan migrate:refresh --path=database/migrations/2026_10_01_000000_create_houses_table.php` |
+
+The `audit_logs` append-only trigger and `house_rankings` view are recreated
+by their respective migration files, so `migrate:fresh` restores them.
+
+**Production rule:** never run `migrate:fresh` — use forward-only migrations
+with `--force`. Rollbacks in production are only for the most recent batch;
+older migrations that have live data require a targeted data migration to
+undo.
+
+## 4. What to back up beyond the database
+
+- `backend/.env` (or the orchestrator secret store) — never committed.
+- `storage/` (uploaded files, if any; currently unused but reserved).
+- The `api.json` Scramble export is regenerable (`php artisan scramble:export`)
+  and does not need separate backup.
+
+## 5. DR rehearsal checklist
+
+- [ ] Restore from the latest dump into a scratch database.
+- [ ] `php artisan migrate --force` reports no pending migrations.
+- [ ] `php artisan test` (full suite) passes against the restored data.
+- [ ] Confirm `audit_logs` trigger is active (UPDATE/DELETE raise).
+- [ ] Confirm `house_rankings` view returns current standings.
+- [ ] Document restore elapsed time.

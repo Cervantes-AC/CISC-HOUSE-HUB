@@ -35,7 +35,7 @@ backend/            Laravel 12 application (PHP 8.2, PostgreSQL)
   app/Http/Resources/            Response shaping (API Resources)
   app/Models/                    Eloquent models
   app/Policies/                  Resource-level authorization
-  app/Services/                  Business rules (HouseAssignmentService, AuditLogger)
+  app/Services/                  Business rules (HouseAssignmentService, AttendanceService, QrTokenService, PointService, NotificationService, AnnouncementService, ReportService, AuditLogger)
   database/migrations            Full approved schema (raw SQL, native PG features)
   routes/api.php                 All v1 routes
   tests/Feature/Api/             HTTP/authorization tests
@@ -48,7 +48,14 @@ frontend/web/        React 19 + Vite 6 + TypeScript SPA
   src/routes/         React Router configuration
   src/test/           Vitest setup and component tests
 docs/                Planning documents and these engineering docs
-infra/               (Phase 8) Docker Compose + Nginx
+infra/               Docker Compose + Nginx + backup procedure (Phase 8)
+  docker-compose.yml   Services: db (PG 17), app (PHP-FPM), web (Nginx)
+  nginx/               Reverse proxy + SPA + security headers
+  postgres/            Init SQL (test DB, UTC pinning)
+  backup-restore.md    Documented dump/restore/rollback procedure
+backend/
+  Dockerfile           Multi-stage (composer → php:8.2-fpm-alpine)
+  docker/php.ini       OPcache, upload limits, display_errors=Off
 ```
 
 Note: `frontend/desktop` and `frontend/mobile` are reserved for the
@@ -69,21 +76,50 @@ Phase 2 implements authentication and the admin user directory through these
 layers (`AuthController` + `LoginRequest` + `UserPolicy`). Phase 3 implements
 students, houses and the assignment/transfer workflow through the same layers
 (`StudentController`/`HouseController`/`HouseAssignmentController` + their Form
-Requests + `StudentPolicy`/`HousePolicy`/`HouseAssignmentPolicy`, with the transactional transfer/audit in `HouseAssignmentService` + `AuditLogger`).
-Events, attendance, points and reports arrive through Phases 4–7 using the same
-layering.
+Requests + `StudentPolicy`/`HousePolicy`/`HouseAssignmentPolicy`, with the transactional transfer/audit in `HouseAssignmentService` + `AuditLogger`). Phase 4 implements
+events and attendance through the same layers (`EventController`/
+`AttendanceController` + Form Requests + `EventPolicy`/`AttendancePolicy`),
+with the rotating-token math in `QrTokenService` and the transactional
+manual/QR check-in + attempt tracing + audit in `AttendanceService`. Phase 5
+implements points and rankings through the same layers (`PointRuleController`/
+`PointAwardController`/`RankingController` + Form Requests +
+`PointRulePolicy`/`PointAwardPolicy`), with the append-only ledger writes
+(award / void with complete reversal data) and their audit entries committed
+atomically in `PointService`; standings are read straight from the derived
+`house_rankings` view, never stored ad hoc (AC-5). Phase 6 implements
+announcements and notifications through the same layers
+(`AnnouncementController`/`NotificationController` + Form Requests +
+`AnnouncementPolicy`/`NotificationPolicy`), with the draft → publish →
+archive lifecycle, its audit entries and the in-app notification fan-out
+committed in one transaction in `AnnouncementService` +
+`NotificationService`; the same service also delivers reminders from the
+hourly `notifications:event-reminders` scheduler command, and event
+scheduling/point awards fan out from their own transactions. Phase 7
+implements the read-only reports and audit-log endpoints through the same
+layers (`ReportController`/`AuditLogController` + `MembershipReportRequest`/
+`AttendanceReportRequest` + `AuditLogPolicy` and the `viewReports` Gate),
+with the bounded aggregations derived at query time in `ReportService` —
+no new write path, so reports always mirror the audited source tables
+rather than a cached rollup.
 
 ## 4. Frontend architecture
 
-- **Server state** is owned by TanStack Query (`src/features/**` hooks). No
-  data is duplicated into client-only stores.
-- **Routing** uses React Router with a shared `AppLayout`. Role-aware/protected
-  routes are added in later phases as UX guards only.
-- **API access** goes through `src/lib/api.ts`, which sends
-  `credentials: "include"` (Sanctum SPA cookies) and throws a typed `ApiError`
-  carrying the HTTP status and field-level validation messages. It will be
-  replaced by a generated `openapi-fetch` typed client once the Scramble
-  document covers the real endpoints.
+- **Auth:** `AuthProvider` context (`src/features/auth/`) checks session on
+  mount via `GET /v1/auth/me` and exposes `login`/`logout`. Sanctum CSRF is
+  fetched lazily before the first stateful request (401/419 retry handled).
+  `ProtectedRoute` guards routes: redirects unauthenticated users to `/login`
+  and optionally restricts by role (UX only — Laravel is the security boundary).
+- **API client:** `openapi-fetch` typed from the Scramble `api.json`
+  (`src/api/client.ts` + generated `schema.d.ts`); regenerate with
+  `npm run generate:api` after backend changes.
+- **Server state** is owned by TanStack Query (`src/features/**` hooks and
+  in-page `useQuery`). No data is duplicated into client-only stores.
+- **Routing** uses React Router v7 with a shared `AppLayout` (role-aware
+  sidebar, mobile-first). Feature routes added per module.
+- **Shared state components:** `DataState` renders loading, error, empty,
+  and success uniformly — every list/detail page uses it.
+- **Charts:** Recharts (bar chart) on the dashboard for house rankings;
+  selected over Chart.js for its React-native API.
 - **State coverage:** every integrated screen must render loading, empty,
   success, validation-error, and failure states (see `web.md`).
 - **Layout** is mobile-first and must remain usable from 360 px to desktop.
@@ -91,9 +127,30 @@ layering.
 ## 5. Time handling
 
 Timestamps are stored as `timestamptz` in **UTC** (Laravel `APP_TIMEZONE=UTC`).
-The client formats them for humans in **Asia/Manila** using `Intl` with an
-explicit `timeZone`. The `/api/v1/health` payload returns an ISO-8601 instant
-plus the display timezone so this convention is verifiable end to end.
+Because a locally hosted PostgreSQL session otherwise inherits the server
+timezone (Asia/Manila) while Laravel writes offset-less timestamps, every
+pgsql connection pins its session to UTC (`SET TIME ZONE 'UTC'`,
+`AppServiceProvider`) — otherwise `timestamptz` values land 8 hours off and
+window comparisons (check-in times) break.
+
+The pin is registered on **two** events, and the second one is not redundant:
+`ConnectionEstablished` alone silently fails to run. `DatabaseManager`
+dispatches it once, at the moment the PDO handle is created, and with
+`SESSION_DRIVER`/`CACHE_STORE` set to `database` the store opens that
+connection during an earlier bootstrapper — before `AppServiceProvider::boot()`
+has had a chance to subscribe. The event then fires into an empty listener list,
+the session stays on the server timezone, and **every** write on that
+connection is 8 hours off. `StatementPrepared` is dispatched from
+`Connection::run()` immediately before each statement, so it also covers a
+connection that was already alive; the handler pins at most once per connection
+object, which keeps the cost per connection rather than per query. Do not
+simplify this back to a single `ConnectionEstablished` listener — that is the
+shape that shipped broken. Verifiable with `SELECT now()`, which must report
+`+00` from any Laravel-driven path.
+
+The client formats stored instants for humans in **Asia/Manila** using `Intl`
+with an explicit `timeZone`. The `/api/v1/health` payload returns an ISO-8601
+instant plus the display timezone so this convention is verifiable end to end.
 
 ## 6. Roles
 
@@ -130,7 +187,13 @@ list in `constraints.md` §4):
   flow for desktop/mobile (to be confirmed).
 - **Audit:** critical writes funnel through one `App\Services\AuditLogger` into
   the append-only `audit_logs` table, inside the same transaction as the change
-  (from Phase 3: assignments/transfers, student and house mutations).
+  (from Phase 3: assignments/transfers, student and house mutations; from
+  Phase 4: event create/update/status/delete, manual attendance,
+  QR check-ins and corrections; from Phase 5: point rule create/update,
+  point awards and voids; from Phase 6: announcement
+  create/update/publish/archive). Phase 7 adds no new audited write — it
+  exposes the read side of this trail through the admin-only
+  `GET /audit-logs` endpoints.
 - **Docs:** Scramble generates the OpenAPI 3 document at `/docs/api` and
   `/docs/api.json`.
 - **Config:** all environment-specific values and secrets come from `.env`
@@ -143,12 +206,16 @@ list in `constraints.md` §4):
 - **Charts:** exactly one library (Recharts **or** Chart.js) — not yet picked;
   open **[TO CONFIRM]** item tracked in `constraints.md` §9.
 
-## 9. Known deviation: local development environment
+## 9. Local development environment status
 
 `constraints.md` §2/§6 mandate **Docker Compose for local development**
-(environment parity). Docker is not installed on the current development
-machine, so Phase 1 was brought up natively (XAMPP PHP + local PostgreSQL 17
-service). This is documented as a deviation, not a decision to drop Docker:
-Docker Compose lands in Phase 8 per `deployment.md`, and all configuration is
-env-var driven so the switch introduces no code changes. **[TO CONFIRM] with
-the adviser whether Docker must be introduced earlier.**
+(environment parity). Phase 8 authors the Compose stack
+(`infra/docker-compose.yml`, `backend/Dockerfile`, Nginx and PostgreSQL
+configs) so `docker compose up` is the ready command once Docker is
+installed on the development machine. Current native setup (XAMPP PHP
+8.2 + local PostgreSQL 17) remains the primary development path because
+Docker Desktop is not yet available on this machine — a **documented
+deviation**, not a decision to drop Docker. All configuration is
+env-var driven, so switching to Compose introduces no code changes.
+**[TO CONFIRM] with the adviser whether Docker must be introduced before
+UAT/testing week.**

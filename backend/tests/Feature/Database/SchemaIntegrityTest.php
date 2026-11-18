@@ -280,6 +280,45 @@ class SchemaIntegrityTest extends TestCase
         );
     }
 
+    public function test_account_status_and_is_active_must_agree(): void
+    {
+        // audit §8.3 Stage 1: `is_active` (the login gate) and `account_status`
+        // can never diverge. A row claiming to be able to log in while not
+        // "active" (or vice-versa) is rejected at the database level.
+        $this->assertViolation(
+            fn () => DB::table('users')->insert([
+                'email' => 'inconsistent@example.com',
+                'password_hash' => 'x',
+                'full_name' => 'Bad Pair',
+                'role' => 'student',
+                'is_active' => true,
+                'account_status' => 'pending',
+            ]),
+            'users_account_status_is_active_consistent'
+        );
+
+        // A valid combination succeeds.
+        DB::table('users')->insert([
+            'email' => 'consistent@example.com',
+            'password_hash' => 'x',
+            'full_name' => 'Good Pair',
+            'role' => 'student',
+            'is_active' => false,
+            'account_status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('users', ['email' => 'consistent@example.com', 'account_status' => 'pending']);
+    }
+
+    public function test_model_keeps_is_active_and_account_status_in_sync(): void
+    {
+        $user = User::factory()->create(['role' => 'student', 'is_active' => false]);
+        $this->assertSame('pending', $user->account_status->value);
+
+        $user->is_active = true;
+        $user->save();
+        $this->assertSame('active', $user->fresh()->account_status->value);
+    }
+
     public function test_house_rankings_view_ignores_voided_awards(): void
     {
         $house = House::factory()->create(['name' => 'Rankers', 'color_hex' => '#123456']);

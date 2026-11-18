@@ -97,6 +97,45 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Optional path to a CA bundle (e.g. the Supabase root certificate)
+            // to upgrade sslmode=require into full server-certificate verification.
+            'sslrootcert' => env('DB_SSLROOTCERT'),
+        ],
+
+        /*
+        |--------------------------------------------------------------------------
+        | Hosted PostgreSQL (Supabase)
+        |--------------------------------------------------------------------------
+        |
+        | A mirror of the pgsql connection that targets a hosted database through
+        | its own SUPABASE_DB_* variables. It exists so schema commands can be run
+        | against the hosted database explicitly, without repointing the live
+        | application connection first:
+        |
+        |   php artisan migrate --database=supabase
+        |   php artisan db:seed  --database=supabase
+        |
+        | Host and username are intentionally required (no localhost fallback) so a
+        | misconfigured deploy can never silently write to the local database.
+        | The session pooler routes by tenant, so DB_USERNAME must be the
+        | project-qualified form `postgres.<project-ref>`.
+        |
+        */
+
+        'supabase' => [
+            'driver' => 'pgsql',
+            'url' => env('SUPABASE_DB_URL'),
+            'host' => env('SUPABASE_DB_HOST', ''),
+            'port' => env('SUPABASE_DB_PORT', '5432'),
+            'database' => env('SUPABASE_DB_DATABASE', 'postgres'),
+            'username' => env('SUPABASE_DB_USERNAME', ''),
+            'password' => env('SUPABASE_DB_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('SUPABASE_DB_SSLMODE', 'require'),
+            'sslrootcert' => env('SUPABASE_DB_SSLROOTCERT'),
         ],
 
         'sqlsrv' => [

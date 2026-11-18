@@ -33,8 +33,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const body = (await response.json().catch(() => null)) as
-    | (ApiErrorBody & Record<string, unknown>)
-    | null;
+    (ApiErrorBody & Record<string, unknown>) | null;
 
   if (!response.ok) {
     throw new ApiError(

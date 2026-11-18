@@ -10,10 +10,10 @@
 
 | **Mark** | **File** | **Represents** | **Usage level** |
 |----------|----------|----------------|-----------------|
-| CISC House Hub logo | `assets/images/cisc logo.png` | The **system/product** as a whole (CISC = Computer Intelligence Student Circle green/yellow tech mark) | System brand |
-| Java house crest | `assets/images/java logo.jpg` | **House Java** only — purple shield, crowned coffee cup, "HOUSE of JAVA" banner | House brand |
-| Python house crest | `assets/images/python logo.jpg` | **House Python** only — bronze/black shield with golden serpent, "HOUSE OF PYTHON" banner | House brand |
-| Perl house crest | `assets/images/perl logo.jpg` | **House Perl** only — maroon circular seal, shield with camel, "House of Perl" banner | House brand |
+| CISC House Hub logo | `assets/images/cisc_logo.svg` | The **system/product** as a whole (CISC = Computer Intelligence Student Circle green/yellow tech mark) | System brand |
+| Java house crest | `assets/images/house_of_java.svg` | **House Java** only — purple shield, crowned coffee cup, "HOUSE of JAVA" banner | House brand |
+| Python house crest | `assets/images/house_of_python.svg` | **House Python** only — bronze/black shield with golden serpent, "HOUSE OF PYTHON" banner | House brand |
+| Perl house crest | `assets/images/house_of_perl.svg` | **House Perl** only — maroon circular seal, shield with camel, "House of Perl" banner | House brand |
 
 # 2. The CISC Logo — System Branding
 
@@ -84,12 +84,12 @@ Rules:
 
 | **Need** | **Standard** |
 |----------|--------------|
-| Web UI images | Supply the JPG as-is for now; **preferred**: export transparent-background PNG/WebP versions of each mark during Phase 2 repo setup **[TO PRODUCE]** — the JPGs carry off-white backgrounds that clash on colored surfaces. |
-| Favicon / app icon | CISC logo centered on a light (#FFFFFF or #F7F8F5) rounded square tile; export 16, 32, 180 (apple-touch), 512 px. |
-| Desktop installer / window icon | Same tile treatment, 256 px minimum. |
+| Web UI images | **SVG is the supplied format and the one to use** — vector, transparent background, no off-white plate, safe on any surface. Raster exports (PNG/WebP at 2×) only where a target cannot render SVG **[TO PRODUCE]**. |
+| Favicon / app icon | The web app links the SVG directly (`<link rel="icon" type="image/svg+xml">`). Raster tile exports of the CISC logo on a light (#FFFFFF or #F7F8F5) rounded square — 16, 32, 180 (apple-touch), 512 px — remain **[TO PRODUCE]** for store/installer targets. |
+| Desktop installer / window icon | Same tile treatment, 256 px minimum (ICO/PNG from the SVG source). |
 | Mobile app icon | CISC tile, full-bleed safe-zone version **[TO PRODUCE]**. |
-| Naming in code | Copy into client asset folders at build time or reference the shared path; names: `cisc-logo.*`, `house-java.*`, `house-python.*`, `house-perl.*` (lowercase, hyphenated). |
-| Central tokens | Web frontend exposes one branding module (e.g., `src/lib/branding.ts` + Tailwind theme tokens `--house-java`, `--house-python`, `--house-perl`, `--cisc-green`, `--cisc-yellow`); components import from it — no inline hex values (`coding-standards.md` §4.2 rule 10). |
+| Naming in code | Copy into client asset folders at build time or reference the shared path; names: `cisc-logo.svg`, `house-java.svg`, `house-python.svg`, `house-perl.svg` (lowercase, hyphenated). The web client keeps its build-time copies in `frontend/web/public/branding/` and imports every path from `src/lib/branding.ts`. |
+| Central tokens | Web frontend exposes one branding module (`src/lib/branding.ts`) plus theme tokens in `src/index.css`: `--cisc-green`, `--cisc-yellow`, `--house-java`, `--house-python`, `--house-perl` (and `--house-*-accent` for secondary house golds); components import from them — no inline hex values (`coding-standards.md` §4.2 rule 10). |
 
 # 7. Accessibility
 
@@ -107,5 +107,5 @@ Rules:
 | Cross-assign crests/colors between houses | Misinformation in rankings and events |
 | Stretch, rotate, add shadows/gradients, or crop crests | Distorts official marks |
 | Place the CISC logo and a house crest as co-equal side-by-side brands | Hierarchy: system > house |
-| Duplicate logo files per client repo folder | Single source of truth in `assets/images/` |
+| Duplicate logo files beyond the single build-time copy (`frontend/web/public/branding/`) | Single source of truth in `assets/images/` |
 | Hardcode house hex values in components | Breaks the central token system (§6) |

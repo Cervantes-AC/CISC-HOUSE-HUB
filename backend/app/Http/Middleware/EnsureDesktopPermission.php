@@ -21,7 +21,12 @@ class EnsureDesktopPermission
 
         // Existing web/mobile requests keep their established policy behavior.
         // Only the dedicated desktop token receives desktop capability checks.
-        if (! $token instanceof PersonalAccessToken || ! $token->can('desktop-admin')) {
+        // Sanctum's can() treats the wildcard ability as granting every
+        // ability. A general-purpose token with ['*'] is not a desktop token.
+        if (
+            ! $token instanceof PersonalAccessToken
+            || ! in_array('desktop-admin', $token->abilities ?? [], true)
+        ) {
             return $next($request);
         }
 

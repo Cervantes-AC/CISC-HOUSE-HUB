@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureDesktopPermission;
 use App\Http\Middleware\EnsureDesktopToken;
 use App\Support\ApiResponse;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,22 +20,43 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Module 9: event reminders run hourly (deployments add the standard
+    // `schedule:run` cron entry; nothing is queued off this app).
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->command('notifications:event-reminders')->hourly()->withoutOverlapping();
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         // Sanctum SPA cookie authentication: makes first-party frontend
         // requests stateful (session + CSRF) while keeping token auth for
         // desktop/mobile clients. Stateful domains come from config/sanctum.
         $middleware->statefulApi();
+
+        // D-06: revoke an established session the moment its account is
+        // deactivated/suspended. Applied to the authenticated API group in
+        // routes/api.php via the `active` alias.
         $middleware->alias([
+            'active' => \App\Http\Middleware\EnsureAccountIsActive::class,
+            // Mobile: students and officers only, and read-only; see RestrictMobileAccess.
+            'mobile.access' => \App\Http\Middleware\RestrictMobileAccess::class,
+            // Desktop app (from the desktop branch).
             'desktop.token' => EnsureDesktopToken::class,
             'desktop.permission' => EnsureDesktopPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Every /api/* request answers in JSON. Without this, an unauthenticated
+        // request without an Accept header is redirected to the web `login`
+        // route — which this API-only app does not define — and surfaces as a
+        // 500 HTML page the SPA cannot parse.
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+
         // Render a consistent JSON envelope for API requests, and never leak
         // internal exception details (class name, message, trace) in
         // production — the generic 500 message is returned instead.
         $exceptions->render(function (Throwable $e, Request $request) {
-            if (! $request->expectsJson() || ! $request->is('api/*')) {
+            if (! $request->is('api/*')) {
                 return null; // let Laravel's default handling apply elsewhere
             }
 

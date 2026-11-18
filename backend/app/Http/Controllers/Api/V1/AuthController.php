@@ -173,7 +173,9 @@ class AuthController extends Controller
         // One token per device: signing in again replaces the old one.
         $user->tokens()->where('name', $device)->delete();
 
-        $token = $user->createToken($device, ['*'], now()->addDays(14));
+       // Explicit 'mobile' ability, never '*': a wildcard token would also pass the
+        // desktop app's ability check ('desktop-admin') because '*' matches everything.
+        $token = $user->createToken($device, ['mobile'], now()->addDays(14));
 
         $user->forceFill([
             'last_login_at' => now(),

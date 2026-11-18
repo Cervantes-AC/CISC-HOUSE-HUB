@@ -10,9 +10,10 @@ use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Keeps the mobile app to what it is for. Bearer tokens are only issued to the
- * mobile app, so a request that authenticates with one is a mobile request.
- * Cookie-session (web SPA) requests carry no bearer token and are unaffected.
+ * Keeps the mobile app to what it is for. A request that authenticates with a
+ * Bearer token is a mobile request, unless the token is a desktop token (it
+ * carries the explicit 'desktop-admin' ability). Cookie-session (web SPA)
+ * requests carry no bearer token and are unaffected.
  *
  *  1. Only students and house officers may use mobile. A token belonging to any
  *     other role (issued before this rule, or the role changed since) is deleted.
@@ -31,9 +32,15 @@ class RestrictMobileAccess
             return $next($request);
         }
 
-        if (! $user->role->allowsMobile()) {
-            $token = $user->currentAccessToken();
+        // Desktop app tokens carry the explicit 'desktop-admin' ability and are
+        // governed by the desktop middleware (desktop.token / desktop.permission),
+        // not by these mobile rules.
+        $token = $user->currentAccessToken();
+        if ($token instanceof PersonalAccessToken && in_array('desktop-admin', $token->abilities ?? [], true)) {
+            return $next($request);
+        }
 
+        if (! $user->role->allowsMobile()) {
             if ($token instanceof PersonalAccessToken) {
                 $token->delete();
             }

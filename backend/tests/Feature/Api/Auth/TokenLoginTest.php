@@ -298,5 +298,33 @@ class TokenLoginTest extends TestCase
         // Check-in gets through the gate (it then fails validation, not authorization).
         $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertUnprocessable();
     }
+        public function test_a_mobile_token_has_only_the_mobile_ability_so_it_cannot_pass_the_desktop_check(): void
+    {
+        $student = $this->makeUser();
+        $this->signIn($student);
+
+        $abilities = $student->tokens()->first()->abilities;
+
+        $this->assertSame(['mobile'], $abilities);
+        $this->assertFalse($student->tokens()->first()->can('desktop-admin'));
+    }
+
+    public function test_a_desktop_token_is_not_subject_to_the_mobile_rules(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $token = $admin->createToken('desktop', ['desktop-admin'])->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+        // Reaches validation instead of being refused as "read-only".
+        $this->withToken($token)->postJson('/api/v1/events', [])->assertUnprocessable();
+    }
+        public function test_a_mobile_token_can_read_everything_the_app_screens_need(): void
+    {
+        $token = $this->signIn($this->makeUser());
+
+        foreach (['auth/me', 'houses', 'rankings', 'events', 'notifications', 'announcements'] as $path) {
+            $this->withToken($token)->getJson("/api/v1/{$path}")->assertOk();
+        }
+    }
     
 }

@@ -30,7 +30,11 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
       return (
-        <div className="flex min-h-screen items-center justify-center bg-background p-6" role="alert" aria-live="assertive">
+        <div
+          className="flex min-h-screen items-center justify-center bg-background p-6"
+          role="alert"
+          aria-live="assertive"
+        >
           <div className="max-w-md space-y-4 text-center">
             <h1 className="text-xl font-semibold text-foreground">Something went wrong</h1>
             <p className="text-sm text-muted-foreground">

@@ -16,6 +16,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use App\Http\Resources\StudentResource;
+use App\Models\Student;
+use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
 /**
@@ -35,12 +38,12 @@ class AuthController extends Controller
         // Uniform 401 for unknown account / wrong password / deactivated,
         // so the response never reveals whether an email is registered.
         if (! $user
-            || ! Auth::validate(['email' => $user->email, 'password' => $request->password()])
+            || ! Auth::guard('web')->validate(['email' => $user->email, 'password' => $request->password()])
             || ! $user->is_active) {
             return ApiResponse::unauthorized('The provided credentials are incorrect.');
         }
 
-        Auth::login($user);
+        Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
         $user->forceFill([
@@ -144,6 +147,74 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        return ApiResponse::ok(new UserResource($request->user()));
+        return ApiResponse::ok($this->profile($request->user()));
+    }
+        /**
+     * POST /api/v1/auth/token — Bearer-token sign-in for native clients.
+     * Same credential rules as login(), but no session is started.
+     */
+    public function issueToken(LoginRequest $request): JsonResponse
+    {
+        $user = User::whereRaw('lower(email) = ?', [$request->email()])->first();
+
+        if (! $user
+            || ! Auth::guard('web')->validate(['email' => $user->email, 'password' => $request->password()])
+            || ! $user->is_active) {
+            return ApiResponse::unauthorized('The provided credentials are incorrect.');
+        }
+        
+        if (! $user->role->allowsMobile()) {
+            return ApiResponse::forbidden(
+                'Administrator and faculty accounts cannot use the mobile app. Please use the web app.',
+            );
+        }
+        $device = $request->deviceName();
+
+        // One token per device: signing in again replaces the old one.
+        $user->tokens()->where('name', $device)->delete();
+
+       // Explicit 'mobile' ability, never '*': a wildcard token would also pass the
+        // desktop app's ability check ('desktop-admin') because '*' matches everything.
+        $token = $user->createToken($device, ['mobile'], now()->addDays(14));
+
+        $user->forceFill([
+            'last_login_at' => now(),
+            'failed_logins' => 0,
+        ])->save();
+
+        return ApiResponse::created([
+            'token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
+            'user' => $this->profile($user),
+        ]);
+    }
+
+    /**
+     * DELETE /api/v1/auth/token — sign out this device only.
+     */
+    public function revokeToken(Request $request): JsonResponse
+    {
+        $token = $request->user()->currentAccessToken();
+
+        // A cookie (SPA) request carries a TransientToken, which has nothing to delete.
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        return ApiResponse::noContent();
+    }
+
+    /** The user plus their student profile (and current house) for the app's home screen. */
+    private function profile(User $user): array
+    {
+        $student = Student::query()
+            ->with('currentHouseAssignment.house')
+            ->where('user_id', $user->id)
+            ->first();
+
+        return (new UserResource($user))->resolve() + [
+            'student' => $student ? (new StudentResource($student))->resolve() : null,
+        ];
     }
 }

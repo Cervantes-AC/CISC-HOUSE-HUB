@@ -15,7 +15,7 @@ class EnsureDesktopToken
         $token = $request->user()?->currentAccessToken();
         if (
             ! $token instanceof PersonalAccessToken
-            || ! $token->can('desktop-admin')
+            || ! in_array('desktop-admin', $token->abilities ?? [], true)
         ) {
             return ApiResponse::forbidden('A desktop access token is required.');
         }

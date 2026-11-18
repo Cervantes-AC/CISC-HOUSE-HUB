@@ -31,6 +31,9 @@ const EventsPage = lazy(() =>
 const AttendancePage = lazy(() =>
   import("@/pages/AttendancePage").then((module) => ({ default: module.AttendancePage })),
 );
+const CheckInPage = lazy(() =>
+  import("@/pages/CheckInPage").then((module) => ({ default: module.CheckInPage })),
+);
 const RankingsPage = lazy(() =>
   import("@/pages/RankingsPage").then((module) => ({ default: module.RankingsPage })),
 );
@@ -94,13 +97,20 @@ export function AppRoutes() {
             <Route path="houses" element={<HousesPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="attendance" element={<AttendancePage />} />
+            {/* QR self check-in — students only, mirroring AttendancePolicy::checkIn.
+                Hiding it here is UX; Laravel still rejects non-student POSTs. */}
+            <Route element={<ProtectedRoute allowedRoles={["student"]} />}>
+              <Route path="check-in" element={<CheckInPage />} />
+            </Route>
             <Route path="rankings" element={<RankingsPage />} />
             <Route path="points" element={<PointsPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
 
             {/* Officer+ roles for reports */}
-            <Route element={<ProtectedRoute allowedRoles={["admin", "house_officer", "faculty"]} />}>
+            <Route
+              element={<ProtectedRoute allowedRoles={["admin", "house_officer", "faculty"]} />}
+            >
               <Route path="reports" element={<ReportsPage />} />
             </Route>
 

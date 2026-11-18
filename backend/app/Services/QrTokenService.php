@@ -15,11 +15,19 @@ use Carbon\CarbonImmutable;
  * Acceptance window: the current window plus one rotation of skew (clock
  * drift / scan latency). Older matches within a five-window look-back are
  * reported as expired; anything else is invalid.
+ *
+ * Each window also has a short numeric code (derived the same way, with its
+ * own HMAC input) that a student can type when their camera is unusable. It
+ * follows the exact same window, skew and expiry rules as the QR token.
  */
 class QrTokenService
 {
     /** Hex characters taken from the HMAC — 64 bits, plenty for a window token. */
     private const TOKEN_LENGTH = 16;
+
+    /** Digits in the typeable short code. Six digits: guessing is made impractical by the
+     *  check-in rate limit (10/min), the geofence, and the audit trail of every attempt. */
+    private const SHORT_CODE_DIGITS = 6;
 
     /** Rotations accepted beyond the current one (grace for scan latency). */
     private const ACCEPT_SKEW = 1;
@@ -43,11 +51,30 @@ class QrTokenService
         );
     }
 
+    /** Deterministic six-digit code for one event window (typed instead of scanning). */
+    public function shortCodeFor(Event $event, int $window): string
+    {
+        $digest = hash_hmac('sha256', "{$event->id}|{$window}|short", (string) $event->qr_secret);
+
+        return str_pad(
+            (string) (hexdec(substr($digest, 0, 8)) % (10 ** self::SHORT_CODE_DIGITS)),
+            self::SHORT_CODE_DIGITS,
+            '0',
+            STR_PAD_LEFT,
+        );
+    }
+
+    /** A submitted value is a short code when it is exactly six digits. Real tokens are 16 hex characters. */
+    private function isShortCode(string $value): bool
+    {
+        return strlen($value) === self::SHORT_CODE_DIGITS && ctype_digit($value);
+    }
+
     /**
      * The currently-displayable token plus its expiry, for the organizer QR
      * screen. Never includes the secret.
      *
-     * @return array{token: string, window: int, expires_at: string, rotation_secs: int}
+     * @return array{token: string, short_code: string, window: int, expires_at: string, rotation_secs: int}
      */
     public function current(Event $event): array
     {
@@ -56,6 +83,7 @@ class QrTokenService
 
         return [
             'token' => $this->tokenFor($event, $window),
+            'short_code' => $this->shortCodeFor($event, $window),
             'window' => $window,
             'expires_at' => $now
                 ->addSeconds($event->qr_rotation_secs - ($now->getTimestamp() % $event->qr_rotation_secs))
@@ -65,7 +93,7 @@ class QrTokenService
     }
 
     /**
-     * Match a submitted token against recent windows.
+     * Match a submitted token (or six-digit short code) against recent windows.
      *
      * @return array{state: 'valid'|'expired'|'invalid', ref: ?string}
      *                                                                 ref identifies the redeemed window ("w{index}") so single-use
@@ -74,11 +102,13 @@ class QrTokenService
     public function match(Event $event, string $token): array
     {
         $current = $this->windowFor(CarbonImmutable::now()->getTimestamp(), $event->qr_rotation_secs);
+        $short = $this->isShortCode($token);
 
         for ($offset = 0; $offset <= self::EXPIRED_LOOKBACK; $offset++) {
             $window = $current - $offset;
+            $expected = $short ? $this->shortCodeFor($event, $window) : $this->tokenFor($event, $window);
 
-            if (! hash_equals($this->tokenFor($event, $window), $token)) {
+            if (! hash_equals($expected, $token)) {
                 continue;
             }
 

@@ -36,10 +36,13 @@ interface ListResult {
 
 export interface UserListFilters {
   page?: number;
+  perPage?: number;
   search?: string;
   role?: UserRole | "";
   account_status?: AccountStatus | "";
   officer_house_id?: number | "";
+  /** `true` narrows to sign-in-capable accounts; omitted means "both". */
+  is_active?: boolean;
 }
 
 const EMPTY_LIST: ListResult = {
@@ -59,11 +62,16 @@ export function useUsers(filters: UserListFilters) {
   return useQuery({
     queryKey: ["users", filters],
     queryFn: async (): Promise<ListResult> => {
-      const query: Record<string, string> = { page: String(filters.page ?? 1), per_page: "25" };
+      const query: Record<string, string> = {
+        page: String(filters.page ?? 1),
+        per_page: String(filters.perPage ?? 25),
+      };
       if (filters.search) query.search = filters.search;
       if (filters.role) query.role = filters.role;
       if (filters.account_status) query.account_status = filters.account_status;
       if (filters.officer_house_id) query.officer_house_id = String(filters.officer_house_id);
+      // The controller branches on has('is_active'), so only send it when set.
+      if (filters.is_active) query.is_active = "true";
 
       const { data, error } = await client.GET("/v1/users", {
         params: { query: query as never },
@@ -243,7 +251,8 @@ export function useLinkStudentRecord() {
         // default server-side to the account's own name (D-17).
         body: body as never,
       });
-      if (error) throw new Error(describeUserError(error, "The student record could not be linked."));
+      if (error)
+        throw new Error(describeUserError(error, "The student record could not be linked."));
       return null;
     },
     onSuccess: () => {
@@ -252,4 +261,3 @@ export function useLinkStudentRecord() {
     },
   });
 }
-

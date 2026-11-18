@@ -47,6 +47,14 @@ interface HouseBrand {
   /** Raw token, for gradients and box shadows applied via inline style. */
   colorVar: string;
   accentVar: string;
+  /**
+   * The house colour at paper strength: a tinted panel, its hairline, and the
+   * ink that stays legible on it. These are what let a card state "this
+   * belongs to Java" without painting the primary hue edge to edge.
+   */
+  washClass: string;
+  lineClass: string;
+  inkClass: string;
 }
 
 export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
@@ -59,6 +67,9 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
     colorClass: "bg-house-java",
     colorVar: "var(--house-java)",
     accentVar: "var(--house-java-accent)",
+    washClass: "bg-house-java-wash",
+    lineClass: "border-house-java-line",
+    inkClass: "text-house-java",
   },
   python: {
     slug: "python",
@@ -69,6 +80,9 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
     colorClass: "bg-house-python",
     colorVar: "var(--house-python)",
     accentVar: "var(--house-python-accent)",
+    washClass: "bg-house-python-wash",
+    lineClass: "border-house-python-line",
+    inkClass: "text-house-python",
   },
   perl: {
     slug: "perl",
@@ -79,12 +93,18 @@ export const HOUSE_BRANDING: Record<HouseSlug, HouseBrand> = {
     colorClass: "bg-house-perl",
     colorVar: "var(--house-perl)",
     accentVar: "var(--house-perl-accent)",
+    washClass: "bg-house-perl-wash",
+    lineClass: "border-house-perl-line",
+    inkClass: "text-house-perl",
   },
 };
 
 /** Match an API house name ("Java", "Java House", …) to its brand metadata. */
 export function houseBrand(name: string): HouseBrand | null {
-  const normalized = name.trim().toLowerCase().replace(/\s+house$/, "");
+  const normalized = name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+house$/, "");
 
   return (HOUSE_BRANDING as Record<string, HouseBrand>)[normalized] ?? null;
 }

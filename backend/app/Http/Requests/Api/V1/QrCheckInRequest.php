@@ -26,7 +26,7 @@ class QrCheckInRequest extends FormRequest
     {
         return [
             'event_id' => ['required', 'integer', 'exists:events,id'],
-            'token' => ['required', 'string', 'min:8', 'max:64', 'regex:/^[0-9a-fA-F]+$/'],
+            'token' => ['required', 'string', 'min:6', 'max:64', 'regex:/^[0-9a-fA-F]+$/'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'gps_accuracy' => ['nullable', 'numeric', 'between:0,1000'],

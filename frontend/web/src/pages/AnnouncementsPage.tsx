@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Megaphone, Pencil, Pin, Send } from "lucide-react";
+import { Archive, Megaphone, Pencil, Pin, RefreshCw, Send } from "lucide-react";
 import { client } from "@/api/client";
 import { Button } from "@/components/ui/Button";
+import { Banner } from "@/components/ui/Banner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataState } from "@/components/ui/DataState";
 import { Dialog } from "@/components/ui/Dialog";
+import { ExportButton } from "@/components/ui/ExportButton";
 import { Field } from "@/components/ui/Field";
+import { FilterBar } from "@/components/ui/FilterBar";
 import { HouseBadge } from "@/components/ui/HouseBadge";
+import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Pagination } from "@/components/ui/Pagination";
+import { Segmented } from "@/components/ui/Segmented";
+import { Switch } from "@/components/ui/Switch";
 import { useAuth } from "@/features/auth/AuthContext";
 import { formatDate, formatLongDate, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -37,6 +45,15 @@ interface HouseOption {
 
 const EXCERPT_LENGTH = 240;
 
+/** Admin-only status filter; mirrors the API's `status` match arms. */
+const STATUS_OPTIONS = [
+  { value: "", label: "Relevant" },
+  { value: "draft", label: "Drafts" },
+  { value: "active", label: "Active" },
+  { value: "archived", label: "Archived" },
+  { value: "all", label: "All" },
+];
+
 function errMessage(error: unknown, fallback: string): string {
   const payload = error as { message?: string; errors?: Record<string, string[]> } | undefined;
   const first = payload?.errors ? Object.values(payload.errors).flat()[0] : undefined;
@@ -63,7 +80,7 @@ function BodyArea({
         value={value}
         rows={rows}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring"
+        className="control min-h-28 py-2.5 leading-relaxed"
       />
     </div>
   );
@@ -77,17 +94,56 @@ export function AnnouncementsPage() {
 
   const queryClient = useQueryClient();
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
+  const [houseFilter, setHouseFilter] = useState("");
+  const [pinnedOnly, setPinnedOnly] = useState(false);
   const [editing, setEditing] = useState<Announcement | null>(null);
   const [creating, setCreating] = useState(false);
+  // Archive is one-way in this screen (no un-archive action exists), so it gets
+  // a confirmation instead of firing from the row.
+  const [archiveTarget, setArchiveTarget] = useState<Announcement | null>(null);
   const [banner, setBanner] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
 
-  const query = useQuery({
-    queryKey: ["announcements", isAdmin ? status : "feed"],
+  // Only admins can widen the audience filter; an officer's feed is already
+  // scoped to their house server-side, so the select would be a no-op for them.
+  const housesQuery = useQuery({
+    queryKey: ["houses", "options"],
     queryFn: async () => {
-      const query_: Record<string, string> = {};
-      if (isAdmin && status) query_.status = status;
-      const { data } = await client.GET("/v1/announcements", { params: { query: query_ as never } });
-      return (data as unknown as ListResult) ?? { data: [], meta: { current_page: 1, last_page: 1, total: 0 } };
+      const { data } = await client.GET("/v1/houses", {
+        params: { query: { per_page: 100 } as never },
+      });
+      return (data as unknown as { data?: HouseOption[] })?.data ?? [];
+    },
+    enabled: isAdmin,
+  });
+
+  const hasFilters = (isAdmin && Boolean(status)) || Boolean(houseFilter) || pinnedOnly;
+
+  function clearFilters() {
+    setStatus("");
+    setHouseFilter("");
+    setPinnedOnly(false);
+    setPage(1);
+  }
+
+  const query = useQuery({
+    queryKey: ["announcements", isAdmin ? status : "feed", page, perPage, houseFilter, pinnedOnly],
+    queryFn: async () => {
+      const params: Record<string, string> = { page: String(page), per_page: String(perPage) };
+      if (isAdmin && status) params.status = status;
+      if (houseFilter) params.house_id = houseFilter;
+      if (pinnedOnly) params.pinned = "true";
+      const { data, error } = await client.GET("/v1/announcements", {
+        params: { query: params as never },
+      });
+      if (error) throw new Error(errMessage(error, "Announcements could not be loaded."));
+      return (
+        (data as unknown as ListResult) ?? {
+          data: [],
+          meta: { current_page: 1, last_page: 1, total: 0 },
+        }
+      );
     },
   });
 
@@ -105,7 +161,11 @@ export function AnnouncementsPage() {
     },
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: ["announcements"] });
-      setBanner({ tone: "ok", text: vars.action === "publish" ? "Announcement published." : "Announcement archived." });
+      setBanner({
+        tone: "ok",
+        text: vars.action === "publish" ? "Announcement published." : "Announcement archived.",
+      });
+      setArchiveTarget(null);
     },
     onError: (err: Error) => setBanner({ tone: "err", text: err.message }),
   });
@@ -121,65 +181,103 @@ export function AnnouncementsPage() {
         title="Announcements"
         description="Notices published to the whole college or to a single house. Pinned notices stay at the top of the list."
         actions={
-          canCreate && (
-            <Button onClick={() => setCreating(true)}>
-              <Megaphone className="h-4 w-4" aria-hidden="true" />
-              New announcement
-            </Button>
-          )
+          <>
+            <IconButton
+              label="Refresh announcements"
+              icon={RefreshCw}
+              busy={query.isFetching}
+              onClick={() => query.refetch()}
+            />
+            {canCreate && (
+              <Button onClick={() => setCreating(true)}>
+                <Megaphone className="h-4 w-4" aria-hidden="true" />
+                New announcement
+              </Button>
+            )}
+          </>
         }
       />
 
       {banner && (
-        <p
-          role="status"
-          className={cn(
-            "rounded-lg border px-3 py-2 text-sm",
-            banner.tone === "ok"
-              ? "border-emerald-600/30 bg-emerald-600/5 text-emerald-800"
-              : "border-destructive/30 bg-destructive/5 text-destructive",
-          )}
-        >
+        <Banner tone={banner.tone} onDismiss={() => setBanner(null)}>
           {banner.text}
-        </p>
+        </Banner>
       )}
 
-      {isAdmin && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter announcements">
-          {[
-            { v: "", label: "Relevant" },
-            { v: "draft", label: "Drafts" },
-            { v: "active", label: "Active" },
-            { v: "archived", label: "Archived" },
-            { v: "all", label: "All" },
-          ].map((opt) => (
-            <button
-              key={opt.v || "default"}
-              type="button"
-              onClick={() => setStatus(opt.v)}
-              aria-pressed={status === opt.v}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                status === opt.v
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:bg-accent",
-              )}
+      <div className="space-y-3">
+        <FilterBar label="Filter announcements" onClear={clearFilters} clearDisabled={!hasFilters}>
+          {isAdmin && (
+            <select
+              aria-label="Filter by house audience"
+              value={houseFilter}
+              onChange={(e) => {
+                setHouseFilter(e.target.value);
+                setPage(1);
+              }}
+              className="control h-9 w-auto pr-8"
             >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      )}
+              <option value="">All audiences</option>
+              {(housesQuery.data ?? []).map((house) => (
+                <option key={house.id} value={house.id}>
+                  {house.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <Switch
+            checked={pinnedOnly}
+            onChange={(checked) => {
+              setPinnedOnly(checked);
+              setPage(1);
+            }}
+            label="Pinned only"
+          />
+        </FilterBar>
+
+        {isAdmin && (
+          <Segmented
+            label="Filter announcements by status"
+            options={STATUS_OPTIONS}
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+        )}
+      </div>
 
       <DataState
         query={query}
         empty={(d) => d.data.length === 0}
-        emptyHint="New announcements will appear here as soon as they are published."
+        emptyHint={
+          hasFilters
+            ? "No announcements match these filters. Clear one to widen the search."
+            : "New announcements will appear here as soon as they are published."
+        }
         render={(result) => (
           <div className="space-y-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
-              {result.meta.total} {result.meta.total === 1 ? "announcement" : "announcements"}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                {result.meta.total} {result.meta.total === 1 ? "announcement" : "announcements"}
+                {hasFilters && " matching"}
+              </p>
+              <ExportButton
+                filename="announcements-page.csv"
+                label="Export"
+                rows={result.data}
+                columns={[
+                  { header: "Title", value: (a) => a.title },
+                  { header: "Body", value: (a) => a.body },
+                  { header: "Audience", value: (a) => a.house?.name ?? "All houses" },
+                  { header: "Author", value: (a) => a.author?.full_name ?? "" },
+                  { header: "Published", value: (a) => a.published_at ?? "Draft" },
+                  { header: "Expires", value: (a) => a.expires_at ?? "" },
+                  { header: "Pinned", value: (a) => (a.is_pinned ? "Yes" : "No") },
+                ]}
+              />
+            </div>
             <ul className="space-y-3">
               {result.data.map((announcement) => (
                 <li key={announcement.id}>
@@ -189,11 +287,24 @@ export function AnnouncementsPage() {
                     busy={transition.isPending}
                     onEdit={() => setEditing(announcement)}
                     onPublish={() => transition.mutate({ id: announcement.id, action: "publish" })}
-                    onArchive={() => transition.mutate({ id: announcement.id, action: "archive" })}
+                    onArchive={() => setArchiveTarget(announcement)}
                   />
                 </li>
               ))}
             </ul>
+
+            <Pagination
+              page={page}
+              lastPage={result.meta.last_page}
+              total={result.meta.total}
+              itemLabel="announcements"
+              onPageChange={setPage}
+              perPage={perPage}
+              onPerPageChange={(size) => {
+                setPerPage(size);
+                setPage(1);
+              }}
+            />
           </div>
         )}
       />
@@ -202,7 +313,7 @@ export function AnnouncementsPage() {
         <AnnouncementFormDialog
           announcement={editing}
           isAdmin={isAdmin}
-          officerHouseId={isOfficer ? user?.officer_house_id ?? null : null}
+          officerHouseId={isOfficer ? (user?.officer_house_id ?? null) : null}
           onClose={() => {
             setCreating(false);
             setEditing(null);
@@ -214,6 +325,19 @@ export function AnnouncementsPage() {
             queryClient.invalidateQueries({ queryKey: ["announcements"] });
           }}
           onError={(text) => setBanner({ tone: "err", text })}
+        />
+      )}
+
+      {archiveTarget && (
+        <ConfirmDialog
+          title="Archive this announcement?"
+          description={archiveTarget.title}
+          body="Archiving removes it from the feed of everyone it was addressed to. The record and its history are kept, but this screen offers no un-archive action."
+          confirmLabel="Archive announcement"
+          tone="danger"
+          pending={transition.isPending}
+          onConfirm={() => transition.mutate({ id: archiveTarget.id, action: "archive" })}
+          onClose={() => setArchiveTarget(null)}
         />
       )}
     </div>
@@ -238,14 +362,16 @@ function AnnouncementCard({
   const [expanded, setExpanded] = useState(false);
   const isLong = announcement.body.length > EXCERPT_LENGTH;
   const visibleBody =
-    expanded || !isLong ? announcement.body : `${announcement.body.slice(0, EXCERPT_LENGTH).trimEnd()}…`;
+    expanded || !isLong
+      ? announcement.body
+      : `${announcement.body.slice(0, EXCERPT_LENGTH).trimEnd()}…`;
   const isDraft = announcement.published_at === null;
 
   return (
     <article
       className={cn(
         "relative isolate overflow-hidden rounded-panel border bg-card p-5 shadow-elev-1 transition-shadow duration-300 ease-quint hover:shadow-elev-2",
-        announcement.is_pinned ? "border-cisc-yellow/50" : "border-border/70",
+        announcement.is_pinned ? "border-warning-line" : "border-border",
       )}
     >
       {announcement.is_pinned && (
@@ -253,18 +379,22 @@ function AnnouncementCard({
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="flex items-start gap-2 text-base font-semibold tracking-tight">
-          {announcement.is_pinned && <Pin className="mt-0.5 h-4 w-4 shrink-0 text-cisc-yellow" aria-hidden="true" />}
+        <h2 className="flex items-start gap-2 text-[1.05rem] font-medium tracking-[-0.01em]">
+          {announcement.is_pinned && (
+            <Pin className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          )}
           {announcement.title}
           {isDraft && (
-            <span className="rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
               Draft
             </span>
           )}
         </h2>
       </div>
 
-      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{visibleBody}</p>
+      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+        {visibleBody}
+      </p>
       {isLong && (
         <button
           type="button"
@@ -280,12 +410,17 @@ function AnnouncementCard({
         {announcement.house?.name ? (
           <HouseBadge name={announcement.house.name} colorHex={announcement.house.color_hex} />
         ) : (
-          <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5">All houses</span>
+          <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5">
+            All houses
+          </span>
         )}
         {announcement.author?.full_name && <span>by {announcement.author.full_name}</span>}
         {announcement.expires_at && <span>Expires {formatDate(announcement.expires_at)}</span>}
         {announcement.published_at && (
-          <time dateTime={announcement.published_at} title={formatLongDate(announcement.published_at)}>
+          <time
+            dateTime={announcement.published_at}
+            title={formatLongDate(announcement.published_at)}
+          >
             {formatRelative(announcement.published_at)}
           </time>
         )}
@@ -346,8 +481,10 @@ function AnnouncementFormDialog({
     queryKey: ["houses", "options"],
     enabled: isAdmin,
     queryFn: async () => {
-      const { data } = await client.GET("/v1/houses", { params: { query: { per_page: 100 } as never } });
-      return ((data as unknown as { data?: HouseOption[] })?.data) ?? [];
+      const { data } = await client.GET("/v1/houses", {
+        params: { query: { per_page: 100 } as never },
+      });
+      return (data as unknown as { data?: HouseOption[] })?.data ?? [];
     },
   });
 
@@ -368,10 +505,12 @@ function AnnouncementFormDialog({
           params: { path: { announcement: announcement.id } },
           body: payload,
         });
-        if (apiError) throw new Error(errMessage(apiError, "The announcement could not be updated."));
+        if (apiError)
+          throw new Error(errMessage(apiError, "The announcement could not be updated."));
       } else {
         const { data, error: apiError } = await client.POST("/v1/announcements", { body: payload });
-        if (apiError) throw new Error(errMessage(apiError, "The announcement could not be created."));
+        if (apiError)
+          throw new Error(errMessage(apiError, "The announcement could not be created."));
         createdId = (data as unknown as { data?: Announcement })?.data?.id;
       }
 
@@ -381,13 +520,18 @@ function AnnouncementFormDialog({
         const { error: pubError } = await client.POST("/v1/announcements/{announcement}/publish", {
           params: { path: { announcement: createdId } },
         });
-        if (pubError) throw new Error(errMessage(pubError, "It was saved as a draft but could not be published."));
+        if (pubError)
+          throw new Error(
+            errMessage(pubError, "It was saved as a draft but could not be published."),
+          );
       }
 
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
     onSuccess: () =>
-      onDone(isEdit ? "Announcement updated." : publishNow ? "Announcement published." : "Draft saved."),
+      onDone(
+        isEdit ? "Announcement updated." : publishNow ? "Announcement published." : "Draft saved.",
+      ),
     onError: (err: Error) => {
       setError(err.message);
       onError(err.message);
@@ -416,7 +560,13 @@ function AnnouncementFormDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={save.isPending}>
-            {save.isPending ? "Saving…" : isEdit ? "Save changes" : publishNow ? "Create & publish" : "Save draft"}
+            {save.isPending
+              ? "Saving…"
+              : isEdit
+                ? "Save changes"
+                : publishNow
+                  ? "Create & publish"
+                  : "Save draft"}
           </Button>
         </>
       }
@@ -455,19 +605,30 @@ function AnnouncementFormDialog({
         />
 
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={isPinned}
+            onChange={(e) => setIsPinned(e.target.checked)}
+          />
           Pin to the top
         </label>
 
         {!isEdit && isAdmin && (
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={publishNow}
+              onChange={(e) => setPublishNow(e.target.checked)}
+            />
             Publish immediately
           </label>
         )}
 
         {error && (
-          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          >
             {error}
           </p>
         )}

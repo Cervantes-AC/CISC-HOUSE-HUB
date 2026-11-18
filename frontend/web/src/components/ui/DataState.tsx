@@ -59,7 +59,7 @@ export function DataState<T>({ query, render, empty, emptyHint, onRetry, skeleto
       <div
         role="alert"
         aria-live="assertive"
-        className="flex flex-col gap-3 rounded-panel border border-destructive/25 bg-destructive/5 p-5 text-sm sm:flex-row sm:items-start sm:justify-between"
+        className="flex flex-col gap-3 rounded-panel border border-destructive/30 bg-destructive/[0.06] p-5 text-sm sm:flex-row sm:items-start sm:justify-between"
       >
         <div className="flex gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
@@ -86,11 +86,15 @@ export function DataState<T>({ query, render, empty, emptyHint, onRetry, skeleto
       <div
         role="status"
         aria-live="polite"
-        className="flex flex-col items-center gap-2 rounded-panel border border-dashed border-border bg-surface-2/50 px-6 py-14 text-center"
+        className="flex flex-col items-center gap-2.5 rounded-panel border border-dashed border-border bg-surface-2 px-6 py-14 text-center"
       >
-        <Inbox className="h-6 w-6 text-ink-subtle" aria-hidden="true" />
-        <p className="text-sm font-medium">No records found.</p>
-        {emptyHint && <p className="max-w-sm text-xs text-muted-foreground">{emptyHint}</p>}
+        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-card ring-1 ring-border">
+          <Inbox className="h-5 w-5 text-ink-subtle" aria-hidden="true" />
+        </span>
+        <p className="mt-1 text-sm font-medium">No records found.</p>
+        {emptyHint && (
+          <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">{emptyHint}</p>
+        )}
       </div>
     );
   }

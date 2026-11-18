@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,6 +6,8 @@ import {
   CalendarDays,
   ClipboardList,
   Megaphone,
+  QrCode,
+  RefreshCw,
   Trophy,
   Users,
 } from "lucide-react";
@@ -22,6 +24,8 @@ import {
 import { client } from "@/api/client";
 import { DataState } from "@/components/ui/DataState";
 import { HouseMark } from "@/components/ui/HouseMark";
+import { HouseRibbon } from "@/components/ui/HouseRibbon";
+import { IconButton } from "@/components/ui/IconButton";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatValue } from "@/components/ui/StatValue";
@@ -68,9 +72,27 @@ const QUICK_ACTIONS = [
   { to: "/announcements", label: "Announcements", icon: Megaphone },
 ];
 
+/** QR self check-in is student-only, mirroring AttendancePolicy::checkIn. */
+const STUDENT_ACTION = { to: "/check-in", label: "Check in", icon: QrCode };
+
+const STUDENTS_ACTION = { to: "/students", label: "Students", icon: Users };
+
+function QuickAction({ action }: { action: { to: string; label: string; icon: typeof Users } }) {
+  return (
+    <Link
+      to={action.to}
+      className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-elev-1 transition-colors duration-200 ease-quint hover:border-primary/40 hover:bg-accent"
+    >
+      <action.icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      {action.label}
+    </Link>
+  );
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const role = user?.role ?? "";
+  const queryClient = useQueryClient();
 
   const rankingsQuery = useQuery({
     queryKey: ["rankings"],
@@ -114,7 +136,9 @@ export function DashboardPage() {
     queryKey: ["students", "count"],
     enabled: canViewStudents(role),
     queryFn: async (): Promise<number> => {
-      const { data } = await client.GET("/v1/students", { params: { query: { per_page: 1 } as never } });
+      const { data } = await client.GET("/v1/students", {
+        params: { query: { per_page: 1 } as never },
+      });
       return (data as { meta?: { total?: number } } | undefined)?.meta?.total ?? 0;
     },
   });
@@ -127,9 +151,11 @@ export function DashboardPage() {
       const { data } = await client.GET("/v1/reports/membership", {
         params: { query: { per_page: 1 } as never },
       });
-      const meta = (data as unknown as {
-        meta?: { total?: number; houses?: { house_id: number; name: string; members: number }[] };
-      })?.meta;
+      const meta = (
+        data as unknown as {
+          meta?: { total?: number; houses?: { house_id: number; name: string; members: number }[] };
+        }
+      )?.meta;
       return { total: meta?.total ?? 0, houses: meta?.houses ?? [] };
     },
   });
@@ -142,12 +168,19 @@ export function DashboardPage() {
         params: { query: {} as never },
       });
       // ApiResponse::ok wraps the report body in `data`.
-      const body = (data as unknown as {
-        data?: {
-          summary?: { events: number; records: number };
-          events?: { event_id: number; title: string; records: number; distinct_students: number }[];
-        };
-      })?.data;
+      const body = (
+        data as unknown as {
+          data?: {
+            summary?: { events: number; records: number };
+            events?: {
+              event_id: number;
+              title: string;
+              records: number;
+              distinct_students: number;
+            }[];
+          };
+        }
+      )?.data;
       return {
         summary: body?.summary ?? { events: 0, records: 0 },
         events: (body?.events ?? []).slice(0, 4),
@@ -173,72 +206,99 @@ export function DashboardPage() {
   const totalPoints = rankings.reduce((sum, row) => sum + row.total_points, 0);
   const notifications = notificationsQuery.data;
 
+  // The tiles read from six endpoints; a manual refresh must cover all of them,
+  // otherwise a stale figure sits beside a fresh one.
+  const dashboardQueries = [
+    rankingsQuery,
+    eventsQuery,
+    announcementsQuery,
+    studentsQuery,
+    membershipQuery,
+    attendanceReportQuery,
+    pendingQuery,
+    notificationsQuery,
+  ];
+  const isRefreshing = dashboardQueries.some((query) => query.isFetching);
+
   return (
     <div className="space-y-6">
       {/* ── Page heading ──────────────────────────────────────────────── */}
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <SectionLabel>{formatLongDate(new Date().toISOString())}</SectionLabel>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
+          <h1 className="mt-3 text-[2rem] font-medium leading-[1.06] tracking-[-0.03em] sm:text-[2.55rem]">
+            Dashboard
+          </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             Welcome, {user?.full_name ?? "there"}
             {user ? ` · ${roleLabel(user.role)}` : null}
           </p>
         </div>
 
-        <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
-          {QUICK_ACTIONS.map((action) => (
-            <Link
-              key={action.to}
-              to={action.to}
-              className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors duration-200 ease-quint hover:border-primary/40 hover:bg-accent"
-            >
-              <action.icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              {action.label}
-            </Link>
-          ))}
-          {canViewStudents(role) && (
-            <Link
-              to="/students"
-              className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors duration-200 ease-quint hover:border-primary/40 hover:bg-accent"
-            >
-              <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              Students
-            </Link>
-          )}
-        </nav>
+        <div className="flex flex-wrap items-center gap-2">
+          <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
+            {role === "student" && <QuickAction action={STUDENT_ACTION} />}
+            {QUICK_ACTIONS.map((action) => (
+              <QuickAction key={action.to} action={action} />
+            ))}
+            {canViewStudents(role) && <QuickAction action={STUDENTS_ACTION} />}
+          </nav>
+          <IconButton
+            label="Refresh dashboard"
+            icon={RefreshCw}
+            busy={isRefreshing}
+            onClick={() => queryClient.invalidateQueries()}
+          />
+        </div>
       </header>
 
       {/* ── Leader + headline numbers ─────────────────────────────────── */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.95fr)]">
-        <section className="relative isolate flex flex-col justify-between overflow-hidden rounded-hero bg-ink-deep p-6 text-white sm:p-7">
-          <div aria-hidden="true" className="tex-aurora pointer-events-none absolute inset-0" />
-          <div aria-hidden="true" className="tex-grain pointer-events-none absolute inset-0" />
+        {/* The banner belongs to whoever is leading: it is painted in that
+            house's paper tint and carries that house's rule down its edge, so
+            the card answers "which house?" before the name is read. With no
+            standings yet it falls back to a neutral card. */}
+        <section
+          className={cn(
+            "relative isolate flex flex-col justify-between overflow-hidden rounded-hero border p-6 shadow-elev-2 sm:p-7",
+            leaderBrand
+              ? `${leaderBrand.lineClass} ${leaderBrand.washClass}`
+              : "border-border bg-card",
+          )}
+        >
+          {leaderBrand && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-6 left-0 w-1 rounded-r-full"
+              style={{ backgroundColor: leaderBrand.colorVar }}
+            />
+          )}
+          <HouseRibbon className="absolute inset-x-0 top-0" />
 
           <div className="relative">
-            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-white/60">
-              <Trophy className="h-3.5 w-3.5 text-cisc-yellow" aria-hidden="true" />
+            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-subtle">
+              <Trophy className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
               Current leader
             </p>
 
             {rankingsQuery.isPending && (
               <div className="mt-6 flex items-center gap-4">
-                <Skeleton className="h-16 w-16 rounded-xl bg-white/10" />
+                <Skeleton className="h-16 w-16 rounded-xl" />
                 <div className="space-y-2">
-                  <Skeleton className="h-5 w-28 bg-white/10" />
-                  <Skeleton className="h-4 w-20 bg-white/10" />
+                  <Skeleton className="h-5 w-28" />
+                  <Skeleton className="h-4 w-20" />
                 </div>
               </div>
             )}
 
             {rankingsQuery.isError && (
-              <p className="mt-6 text-sm text-white/70">
+              <p className="mt-6 text-sm text-muted-foreground">
                 Standings are unavailable right now. Try again from the rankings page.
               </p>
             )}
 
             {rankingsQuery.isSuccess && !leader && (
-              <p className="mt-6 text-sm text-white/70">No points have been awarded yet.</p>
+              <p className="mt-6 text-sm text-muted-foreground">No points have been awarded yet.</p>
             )}
 
             {leader && (
@@ -248,14 +308,14 @@ export function DashboardPage() {
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="h-16 w-16 shrink-0 rounded-xl bg-white/15 ring-1 ring-white/25"
+                    className="h-16 w-16 shrink-0 rounded-xl bg-surface-3 ring-1 ring-border"
                   />
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-xl font-semibold tracking-tight">
+                  <p className="truncate text-[1.6rem] font-medium leading-tight tracking-[-0.02em]">
                     {leader.name} House
                   </p>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">
+                  <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
                     Rank {leader.rank} of {rankings.length}
                   </p>
                 </div>
@@ -266,14 +326,14 @@ export function DashboardPage() {
           {leader && (
             <div className="relative mt-8 flex items-end justify-between gap-4">
               <div>
-                <p className="text-4xl font-semibold tracking-tight">
+                <p className="text-[2.75rem] font-medium leading-none tracking-[-0.03em]">
                   <StatValue value={leader.total_points} />
                 </p>
-                <p className="mt-1 text-xs text-white/65">points from approved awards</p>
+                <p className="mt-2 text-xs text-muted-foreground">points from approved awards</p>
               </div>
               <Link
                 to="/rankings"
-                className="group inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ease-quint hover:border-white/50 hover:bg-white/10"
+                className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium shadow-elev-1 transition-colors duration-200 ease-quint hover:border-primary/40 hover:bg-accent"
               >
                 Rankings
                 <ArrowRight
@@ -295,18 +355,21 @@ export function DashboardPage() {
             label="Points awarded"
             hint="Sum of every house total"
             pending={rankingsQuery.isPending}
+            error={rankingsQuery.isError}
             value={totalPoints}
           />
           <StatTile
             label="Houses competing"
-            hint="Standings rows returned"
+            hint="Ranked on the point ledger"
             pending={rankingsQuery.isPending}
+            error={rankingsQuery.isError}
             value={rankings.length}
           />
           <StatTile
             label="Unread notifications"
             hint="Your inbox"
             pending={notificationsQuery.isPending}
+            error={notificationsQuery.isError}
             value={notifications?.unread ?? 0}
           />
           {canViewStudents(role) && (
@@ -314,6 +377,7 @@ export function DashboardPage() {
               label="Students on record"
               hint="Active and inactive"
               pending={studentsQuery.isPending}
+              error={studentsQuery.isError}
               value={studentsQuery.data ?? 0}
             />
           )}
@@ -325,7 +389,7 @@ export function DashboardPage() {
         <Surface className="lg:col-span-2" padding="md">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold tracking-tight">House standings</h2>
+              <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">House standings</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Totals come from the point ledger, not from hand-edited numbers.
               </p>
@@ -347,7 +411,7 @@ export function DashboardPage() {
 
         <Surface padding="md">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold tracking-tight">What&apos;s next</h2>
+            <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">What&apos;s next</h2>
             <Link
               to="/events"
               className="text-xs font-medium text-primary underline-offset-4 hover:underline"
@@ -359,6 +423,7 @@ export function DashboardPage() {
           <DataState
             query={eventsQuery}
             empty={(rows) => rows.length === 0}
+            emptyHint="Nothing scheduled yet. New events appear here once they are published."
             render={(rows) => (
               <ul className="mt-4 divide-y divide-border">
                 {rows.map((event) => (
@@ -367,7 +432,7 @@ export function DashboardPage() {
                       <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-subtle">
                         {formatMonth(event.starts_at)}
                       </span>
-                      <span className="text-base font-semibold leading-tight">
+                      <span className="text-base font-medium leading-tight">
                         {formatDay(event.starts_at)}
                       </span>
                     </div>
@@ -412,7 +477,9 @@ export function DashboardPage() {
           <Surface padding="md" className="lg:col-span-2">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold tracking-tight">Active members by house</h2>
+                <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">
+                  Active members by house
+                </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Students with an open assignment, from the membership report.
                 </p>
@@ -420,11 +487,15 @@ export function DashboardPage() {
               {role === "admin" && (
                 <Link
                   to="/users"
-                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-accent"
+                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium shadow-elev-1 hover:border-primary/40 hover:bg-accent"
                 >
                   Pending approvals:{" "}
-                  <span className="tabular font-semibold">
-                    {pendingQuery.isPending ? "…" : pendingQuery.data ?? 0}
+                  <span className="tabular font-medium">
+                    {pendingQuery.isPending
+                      ? "…"
+                      : pendingQuery.isError
+                        ? "—"
+                        : (pendingQuery.data ?? 0)}
                   </span>
                 </Link>
               )}
@@ -467,7 +538,7 @@ export function DashboardPage() {
                                 }}
                               />
                             </span>
-                            <span className="w-10 shrink-0 text-right text-sm font-semibold tabular">
+                            <span className="w-10 shrink-0 text-right text-sm font-medium tabular">
                               {house.members}
                             </span>
                           </li>
@@ -482,7 +553,7 @@ export function DashboardPage() {
 
           <Surface padding="md">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold tracking-tight">Recent attendance</h2>
+              <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">Recent attendance</h2>
               <Link
                 to="/reports"
                 className="text-xs font-medium text-primary underline-offset-4 hover:underline"
@@ -499,17 +570,23 @@ export function DashboardPage() {
               render={(d) => (
                 <div className="mt-4 space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    <span className="tabular font-semibold text-foreground">{d.summary.records}</span>{" "}
+                    <span className="tabular font-medium text-foreground">{d.summary.records}</span>{" "}
                     check-ins across{" "}
-                    <span className="tabular font-semibold text-foreground">{d.summary.events}</span>{" "}
+                    <span className="tabular font-medium text-foreground">{d.summary.events}</span>{" "}
                     {d.summary.events === 1 ? "event" : "events"} in the last 30 days.
                   </p>
                   <ul className="space-y-2">
                     {d.events.map((event) => (
-                      <li key={event.event_id} className="flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-sm first:border-t-0 first:pt-0">
+                      <li
+                        key={event.event_id}
+                        className="flex items-center justify-between gap-2 border-t border-border pt-2 text-sm first:border-t-0 first:pt-0"
+                      >
                         <span className="truncate">{event.title}</span>
                         <span className="shrink-0 text-right text-xs text-muted-foreground">
-                          <span className="tabular font-medium text-foreground">{event.records}</span> check-ins
+                          <span className="tabular font-medium text-foreground">
+                            {event.records}
+                          </span>{" "}
+                          check-ins
                         </span>
                       </li>
                     ))}
@@ -527,7 +604,9 @@ export function DashboardPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold tracking-tight">Recent announcements</h2>
+              <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">
+                Recent announcements
+              </h2>
             </div>
             <Link
               to="/announcements"
@@ -547,7 +626,7 @@ export function DashboardPage() {
                 {rows.map((announcement) => (
                   <li
                     key={announcement.id}
-                    className="border-b border-border/70 pb-3 last:border-b-0 last:pb-0"
+                    className="border-b border-border pb-3 last:border-b-0 last:pb-0"
                   >
                     <p className="text-sm font-medium">{announcement.title}</p>
                     {announcement.body && (
@@ -558,7 +637,9 @@ export function DashboardPage() {
                     <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
                       {announcement.house ? `${announcement.house.name} House` : "All houses"}
                       {announcement.is_pinned ? " · Pinned" : null}
-                      {announcement.published_at ? ` · ${formatRelative(announcement.published_at)}` : null}
+                      {announcement.published_at
+                        ? ` · ${formatRelative(announcement.published_at)}`
+                        : null}
                     </p>
                   </li>
                 ))}
@@ -572,7 +653,9 @@ export function DashboardPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold tracking-tight">Recent notifications</h2>
+              <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">
+                Recent notifications
+              </h2>
             </div>
             <Link
               to="/notifications"
@@ -588,7 +671,10 @@ export function DashboardPage() {
             render={(data) => (
               <ul className="mt-4 divide-y divide-border">
                 {data.rows.map((notification) => (
-                  <li key={notification.id} className="flex items-start gap-2.5 py-3 first:pt-0 last:pb-0">
+                  <li
+                    key={notification.id}
+                    className="flex items-start gap-2.5 py-3 first:pt-0 last:pb-0"
+                  >
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -631,23 +717,32 @@ function StatTile({
   hint,
   value,
   pending,
+  error,
 }: {
   label: string;
   hint: string;
   value: number;
   pending: boolean;
+  error?: boolean;
 }) {
   return (
     <div className="bg-card p-5">
       <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">{label}</p>
       {pending ? (
         <Skeleton className="mt-3 h-8 w-16" />
+      ) : error ? (
+        // A failed request must not print "0" — that is a number the user would
+        // read as fact. The dash says "we don't know" instead.
+        <p className="mt-2.5 text-[2rem] font-medium leading-none tracking-[-0.03em] text-ink-subtle">
+          <span className="sr-only">Unavailable</span>
+          <span aria-hidden="true">—</span>
+        </p>
       ) : (
-        <p className="mt-2 text-3xl font-semibold tracking-tight">
+        <p className="mt-2.5 text-[2rem] font-medium leading-none tracking-[-0.03em]">
           <StatValue value={value} />
         </p>
       )}
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{error ? "Unavailable right now" : hint}</p>
     </div>
   );
 }
@@ -674,7 +769,12 @@ function StandingsChart({ rows }: { rows: RankingRow[] }) {
               data={chartData}
               margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
             >
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 4" />
+              <CartesianGrid
+                vertical={false}
+                stroke="var(--line-strong)"
+                strokeOpacity={0.35}
+                strokeDasharray="3 5"
+              />
               <XAxis
                 dataKey="name"
                 tickLine={false}
@@ -691,15 +791,16 @@ function StandingsChart({ rows }: { rows: RankingRow[] }) {
               <Tooltip
                 cursor={{ fill: "var(--surface-2)" }}
                 contentStyle={{
-                  borderRadius: 12,
+                  borderRadius: 14,
                   border: "1px solid var(--border)",
                   background: "var(--card)",
+                  boxShadow: "var(--elev-3)",
                   fontSize: 12,
                   color: "var(--foreground)",
                 }}
                 formatter={(value) => [`${Number(value ?? 0)} points`, "Total"]}
               />
-              <Bar dataKey="points" radius={[6, 6, 0, 0]} maxBarSize={72}>
+              <Bar dataKey="points" radius={[5, 5, 0, 0]} maxBarSize={64}>
                 {chartData.map((entry) => (
                   <Cell key={entry.name} fill={entry.color} />
                 ))}
@@ -739,7 +840,7 @@ function StandingsChart({ rows }: { rows: RankingRow[] }) {
                   }}
                 />
               </span>
-              <span className="w-12 shrink-0 text-right text-sm font-semibold tabular">
+              <span className="w-12 shrink-0 text-right text-sm font-medium tabular">
                 {row.total_points}
               </span>
             </li>

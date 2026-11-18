@@ -27,19 +27,13 @@ export type LoginValues = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
-    full_name: z
-      .string()
-      .trim()
-      .min(2, "Enter your full name.")
-      .max(150, "Name is too long."),
+    full_name: z.string().trim().min(2, "Enter your full name.").max(150, "Name is too long."),
     email,
     password,
     password_confirmation: z.string().min(1, "Confirm your password."),
-    accept_terms: z
-      .boolean()
-      .refine((value) => value === true, {
-        message: "Accept the privacy notice and terms to continue.",
-      }),
+    accept_terms: z.boolean().refine((value) => value === true, {
+      message: "Accept the privacy notice and terms to continue.",
+    }),
   })
   .refine((values) => values.password === values.password_confirmation, {
     path: ["password_confirmation"],

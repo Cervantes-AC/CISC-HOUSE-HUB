@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useAuth } from '../auth';
+import { isOpenNow, loadUpcomingEvents } from '../events';
+import { formatTimeRange } from '../format';
+import { parseShortCode } from '../qr';
+import type { CheckinCode } from '../qr';
+import { colors } from '../theme';
+import { useLoad } from '../useLoad';
+
+/**
+ * Check in without the camera: pick the event (automatic when only one is open),
+ * then type the six-digit code shown under the QR at the venue.
+ */
+export default function ManualEntry({
+  onSubmit,
+  onDark,
+}: {
+  onSubmit: (code: CheckinCode) => void;
+  onDark: boolean;
+}) {
+  const { user } = useAuth();
+  const houseId = user?.student?.house?.house_id ?? null;
+
+  const { data, error, loading, reload } = useLoad(async () =>
+    (await loadUpcomingEvents(houseId)).filter((e) => isOpenNow(e)),
+  );
+  const [picked, setPicked] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const open = data ?? [];
+  const eventId = picked ?? (open.length === 1 ? open[0].id : null);
+  const labelColor = onDark ? '#ffffff' : colors.muted;
+
+  function submit() {
+    const code = parseShortCode(text);
+    if (!code) {
+      setProblem('Enter the 6-digit code shown at the event.');
+      return;
+    }
+    if (eventId === null) {
+      setProblem('Choose the event first.');
+      return;
+    }
+    setProblem(null);
+    onSubmit({ eventId, token: code });
+  }
+
+  return (
+    <View style={styles.box}>
+      <Text style={[styles.label, { color: labelColor }]}>Can&apos;t scan? Enter the 6-digit code</Text>
+
+      {loading ? (
+        <ActivityIndicator color={labelColor} />
+      ) : error && !data ? (
+        <Pressable onPress={reload}>
+          <Text style={[styles.note, { color: labelColor }]}>Could not load events. Tap to retry.</Text>
+        </Pressable>
+      ) : open.length === 0 ? (
+        <Text style={[styles.note, { color: labelColor }]}>
+          No event is open for check-in right now.
+        </Text>
+      ) : open.length === 1 ? (
+        <Text style={[styles.note, { color: labelColor }]}>Event: {open[0].title}</Text>
+      ) : (
+        <View style={styles.list}>
+          {open.map((e) => (
+            <Pressable
+              key={e.id}
+              style={[styles.option, eventId === e.id && styles.optionSelected]}
+              onPress={() => setPicked(e.id)}
+            >
+              <Text style={styles.optionTitle}>{e.title}</Text>
+              <Text style={styles.optionTime}>{formatTimeRange(e.starts_at, e.ends_at)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      <TextInput
+        style={styles.input}
+        placeholder="000 000"
+        placeholderTextColor={colors.muted}
+        keyboardType="number-pad"
+        maxLength={7}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={submit}
+      />
+      {problem ? (
+        <Text style={[styles.problem, { color: onDark ? '#fecaca' : colors.danger }]}>{problem}</Text>
+      ) : null}
+
+      <Pressable
+        style={[styles.button, text.trim() === '' && styles.disabled]}
+        disabled={text.trim() === ''}
+        onPress={submit}
+      >
+        <Text style={styles.buttonText}>Check in</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { alignSelf: 'stretch', gap: 8 },
+  label: { fontSize: 13, textAlign: 'center', fontWeight: '600' },
+  note: { fontSize: 14, textAlign: 'center' },
+  list: { gap: 6 },
+  option: {
+    backgroundColor: colors.card,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  optionSelected: { borderColor: colors.primary },
+  optionTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  optionTime: { fontSize: 12, color: colors.muted },
+  input: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 24,
+    letterSpacing: 4,
+    textAlign: 'center',
+    color: colors.text,
+  },
+  problem: { fontSize: 13, textAlign: 'center' },
+  button: {
+    backgroundColor: colors.primary,
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  buttonText: { color: colors.primaryText, fontSize: 16, fontWeight: '600' },
+  disabled: { opacity: 0.5 },
+});

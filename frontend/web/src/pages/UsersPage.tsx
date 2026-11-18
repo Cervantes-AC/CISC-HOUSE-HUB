@@ -3,17 +3,23 @@ import {
   KeyRound,
   PauseCircle,
   Play,
+  RefreshCw,
   Search,
   ShieldCheck,
   UserPlus,
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Banner } from "@/components/ui/Banner";
 import { DataState } from "@/components/ui/DataState";
 import { Dialog } from "@/components/ui/Dialog";
+import { ExportButton } from "@/components/ui/ExportButton";
 import { Field } from "@/components/ui/Field";
+import { FilterBar } from "@/components/ui/FilterBar";
+import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
+import { Switch } from "@/components/ui/Switch";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
 import { useAuth } from "@/features/auth/AuthContext";
 import { roleLabel } from "@/lib/roles";
@@ -37,7 +43,13 @@ import {
 
 const ROLE_OPTIONS: UserRole[] = ["admin", "house_officer", "faculty", "student"];
 
-const STATUS_OPTIONS: AccountStatus[] = ["pending", "active", "suspended", "deactivated", "invited"];
+const STATUS_OPTIONS: AccountStatus[] = [
+  "pending",
+  "active",
+  "suspended",
+  "deactivated",
+  "invited",
+];
 
 const STATUS_LABELS: Record<AccountStatus, string> = {
   pending: "Pending",
@@ -48,11 +60,11 @@ const STATUS_LABELS: Record<AccountStatus, string> = {
 };
 
 const STATUS_CLASSES: Record<AccountStatus, string> = {
-  pending: "border-amber-500/40 bg-amber-500/10 text-amber-800",
-  active: "border-emerald-600/30 bg-emerald-600/10 text-emerald-800",
-  deactivated: "border-border bg-muted text-muted-foreground",
-  suspended: "border-rose-500/40 bg-rose-500/10 text-rose-800",
-  invited: "border-sky-500/40 bg-sky-500/10 text-sky-800",
+  pending: "border-warning-line bg-warning-wash text-warning",
+  active: "border-primary/30 bg-primary/10 text-primary",
+  deactivated: "border-border bg-surface-2 text-muted-foreground",
+  suspended: "border-destructive/35 bg-destructive/10 text-destructive",
+  invited: "border-border bg-surface-3/50 text-foreground",
 };
 
 function StatusBadge({ status }: { status: AccountStatus | null }) {
@@ -75,19 +87,40 @@ type DialogKind = "create" | "reject" | "suspend" | "link" | null;
 export function UsersPage() {
   const { user: actor } = useAuth();
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<UserRole | "">("");
   const [status, setStatus] = useState<AccountStatus | "">("");
+  const [officerHouse, setOfficerHouse] = useState<number | "">("");
+  const [activeOnly, setActiveOnly] = useState(false);
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [banner, setBanner] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
 
+  // Shares the cache the account dialogs already populate.
+  const houses = useHouseOptions();
+
   const listQuery = useUsers({
     page,
+    perPage,
     search: search || undefined,
     role,
     account_status: status,
+    officer_house_id: officerHouse,
+    is_active: activeOnly ? true : undefined,
   });
+
+  const hasFilters =
+    Boolean(search) || Boolean(role) || Boolean(status) || officerHouse !== "" || activeOnly;
+
+  function clearFilters() {
+    setSearch("");
+    setRole("");
+    setStatus("");
+    setOfficerHouse("");
+    setActiveOnly(false);
+    setPage(1);
+  }
 
   const approve = useApproveUser();
   const reactivate = useReactivateUser();
@@ -112,6 +145,12 @@ export function UsersPage() {
 
   const isBusy = approve.isPending || reactivate.isPending;
 
+  // Rows carry only the officer house id; the options query supplies the name.
+  function houseName(id: number | null): string {
+    if (id === null) return "—";
+    return houses.data?.find((house) => house.id === id)?.name ?? `House #${id}`;
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -119,29 +158,33 @@ export function UsersPage() {
         title="User accounts"
         description="Create and maintain staff, faculty and student accounts. Every action here is enforced again by the server — the UI only offers what your role may perform."
         actions={
-          <Button onClick={() => { setDialog("create"); }}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            Create account
-          </Button>
+          <>
+            <IconButton
+              label="Refresh accounts"
+              icon={RefreshCw}
+              busy={listQuery.isFetching}
+              onClick={() => listQuery.refetch()}
+            />
+            <Button
+              onClick={() => {
+                setDialog("create");
+              }}
+            >
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              Create account
+            </Button>
+          </>
         }
       />
 
       {banner && (
-        <p
-          role="status"
-          className={cn(
-            "rounded-lg border px-3 py-2 text-sm",
-            banner.tone === "ok"
-              ? "border-emerald-600/30 bg-emerald-600/5 text-emerald-800"
-              : "border-destructive/30 bg-destructive/5 text-destructive",
-          )}
-        >
+        <Banner tone={banner.tone} onDismiss={() => setBanner(null)}>
           {banner.text}
-        </p>
+        </Banner>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative w-full max-w-sm">
+      <FilterBar label="Filter accounts" onClear={clearFilters} clearDisabled={!hasFilters}>
+        <div className="relative w-full sm:w-60">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -155,7 +198,7 @@ export function UsersPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-3 text-sm placeholder:text-muted-foreground/70 focus-visible:border-ring"
+            className="control rounded-full pl-9 pr-3"
           />
         </div>
 
@@ -166,7 +209,7 @@ export function UsersPage() {
             setRole(e.target.value as UserRole | "");
             setPage(1);
           }}
-          className="h-10 rounded-lg border border-input bg-card px-3 text-sm"
+          className="control h-9 w-auto pr-8"
         >
           <option value="">All roles</option>
           {ROLE_OPTIONS.map((r) => (
@@ -183,7 +226,7 @@ export function UsersPage() {
             setStatus(e.target.value as AccountStatus | "");
             setPage(1);
           }}
-          className="h-10 rounded-lg border border-input bg-card px-3 text-sm"
+          className="control h-9 w-auto pr-8"
         >
           <option value="">All statuses</option>
           {STATUS_OPTIONS.map((s) => (
@@ -192,7 +235,34 @@ export function UsersPage() {
             </option>
           ))}
         </select>
-      </div>
+
+        {/* Staff scope only — officers carry a single house, other roles never do. */}
+        <select
+          aria-label="Filter by officer house"
+          value={officerHouse}
+          onChange={(e) => {
+            setOfficerHouse(e.target.value === "" ? "" : Number(e.target.value));
+            setPage(1);
+          }}
+          className="control h-9 w-auto pr-8"
+        >
+          <option value="">Any house</option>
+          {(houses.data ?? []).map((house) => (
+            <option key={house.id} value={house.id}>
+              {house.name}
+            </option>
+          ))}
+        </select>
+
+        <Switch
+          checked={activeOnly}
+          onChange={(checked) => {
+            setActiveOnly(checked);
+            setPage(1);
+          }}
+          label="Active only"
+        />
+      </FilterBar>
 
       <DataState
         query={listQuery}
@@ -200,12 +270,35 @@ export function UsersPage() {
         emptyHint="Adjust the filters, or create the first account."
         render={(result) => (
           <div className="space-y-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
-              {result.meta.total} {result.meta.total === 1 ? "account" : "accounts"}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                {result.meta.total} {result.meta.total === 1 ? "account" : "accounts"}
+                {hasFilters && " matching"}
+              </p>
+              <ExportButton
+                filename="user-accounts-page.csv"
+                label="Export"
+                rows={result.data}
+                columns={[
+                  { header: "Name", value: (row) => row.full_name },
+                  { header: "Email", value: (row) => row.email },
+                  { header: "Role", value: (row) => roleLabel(row.role) },
+                  {
+                    header: "Officer house",
+                    value: (row) => houseName(row.officer_house_id),
+                  },
+                  {
+                    header: "Account status",
+                    value: (row) => (row.account_status ? STATUS_LABELS[row.account_status] : ""),
+                  },
+                  { header: "Active", value: (row) => (row.is_active ? "Yes" : "No") },
+                  { header: "Last login", value: (row) => row.last_login_at },
+                ]}
+              />
+            </div>
 
             <TableShell>
-              <Table className="min-w-[820px]">
+              <Table className="min-w-[880px]">
                 <caption className="sr-only">
                   User accounts with name, email, role, house and status.
                 </caption>
@@ -214,6 +307,7 @@ export function UsersPage() {
                     <Th>Name</Th>
                     <Th>Email</Th>
                     <Th>Role</Th>
+                    <Th>House</Th>
                     <Th>Status</Th>
                     <Th>Last login</Th>
                     <Th className="text-right">Actions</Th>
@@ -235,6 +329,9 @@ export function UsersPage() {
                         </Td>
                         <Td className="text-muted-foreground">{row.email}</Td>
                         <Td>{roleLabel(row.role)}</Td>
+                        <Td className="text-muted-foreground">
+                          {row.officer_house_id === null ? "—" : houseName(row.officer_house_id)}
+                        </Td>
                         <Td>
                           <StatusBadge status={row.account_status} />
                         </Td>
@@ -261,23 +358,28 @@ export function UsersPage() {
                                 variant="secondary"
                                 size="sm"
                                 disabled={isBusy}
-                                onClick={() => { setSelected(row); setDialog("suspend"); }}
+                                onClick={() => {
+                                  setSelected(row);
+                                  setDialog("suspend");
+                                }}
                               >
                                 <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
                                 Suspend
                               </Button>
                             )}
-                            {!isSelf && row.account_status !== "active" && row.account_status !== "pending" && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => onReactivate(row)}
-                              >
-                                <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                                Reactivate
-                              </Button>
-                            )}
+                            {!isSelf &&
+                              row.account_status !== "active" &&
+                              row.account_status !== "pending" && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={isBusy}
+                                  onClick={() => onReactivate(row)}
+                                >
+                                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Reactivate
+                                </Button>
+                              )}
                             <Button variant="ghost" size="sm" onClick={() => setSelected(row)}>
                               Manage
                             </Button>
@@ -294,6 +396,11 @@ export function UsersPage() {
               page={page}
               lastPage={result.meta.last_page}
               total={result.meta.total}
+              perPage={perPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setPage(1);
+              }}
               itemLabel="accounts"
               onPageChange={setPage}
             />
@@ -301,7 +408,9 @@ export function UsersPage() {
         )}
       />
 
-      {dialog === "create" && <CreateAccountDialog onClose={() => setDialog(null)} onDone={report} />}
+      {dialog === "create" && (
+        <CreateAccountDialog onClose={() => setDialog(null)} onDone={report} />
+      )}
 
       {selected && (
         <ManageAccountDialog
@@ -365,7 +474,10 @@ function CreateAccountDialog({ onClose, onDone }: { onClose: () => void; onDone:
       },
       {
         onSuccess: (created) => {
-          onDone(true, `Account created for ${created.full_name}. Send a password reset link to activate it.`);
+          onDone(
+            true,
+            `Account created for ${created.full_name}. Send a password reset link to activate it.`,
+          );
           onClose();
         },
         onError: (err) => setError(err.message),
@@ -409,7 +521,7 @@ function CreateAccountDialog({ onClose, onDone }: { onClose: () => void; onDone:
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole)}
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            className="control"
           >
             {ROLE_OPTIONS.map((r) => (
               <option key={r} value={r}>
@@ -425,7 +537,7 @@ function CreateAccountDialog({ onClose, onDone }: { onClose: () => void; onDone:
             <select
               value={houseId}
               onChange={(e) => setHouseId(e.target.value === "" ? "" : Number(e.target.value))}
-              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+              className="control"
             >
               <option value="">Select a house…</option>
               {houses.data?.map((h) => (
@@ -438,7 +550,10 @@ function CreateAccountDialog({ onClose, onDone }: { onClose: () => void; onDone:
         )}
 
         {error && (
-          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          >
             {error}
           </p>
         )}
@@ -540,7 +655,10 @@ function ManageAccountDialog({
                   { id: target.id, is_active: !target.is_active },
                   {
                     onSuccess: () =>
-                      onReport(true, target.is_active ? "Account deactivated." : "Account activated."),
+                      onReport(
+                        true,
+                        target.is_active ? "Account deactivated." : "Account activated.",
+                      ),
                     onError: (err) => onReport(false, err.message),
                   },
                 )
@@ -571,10 +689,16 @@ function ManageAccountDialog({
                 Suspend
               </Button>
             )}
-            <Button variant="secondary" disabled={busy} onClick={() => sendReset.mutate(target.id, {
-              onSuccess: () => onReport(true, "Password reset link sent."),
-              onError: (err) => onReport(false, err.message),
-            })}>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                sendReset.mutate(target.id, {
+                  onSuccess: () => onReport(true, "Password reset link sent."),
+                  onError: (err) => onReport(false, err.message),
+                })
+              }
+            >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               Send password reset
             </Button>
@@ -587,7 +711,8 @@ function ManageAccountDialog({
 
         {isSelf && (
           <p className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-muted-foreground">
-            You cannot change your own role or activation state — this prevents locking yourself out.
+            You cannot change your own role or activation state — this prevents locking yourself
+            out.
           </p>
         )}
 
@@ -601,7 +726,7 @@ function ManageAccountDialog({
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
-                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                className="control"
               >
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>
@@ -616,7 +741,7 @@ function ManageAccountDialog({
                 <select
                   value={houseId}
                   onChange={(e) => setHouseId(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                  className="control"
                 >
                   <option value="">Select a house…</option>
                   {houses.data?.map((h) => (
@@ -657,7 +782,15 @@ function ManageAccountDialog({
   );
 }
 
-function RejectDialog({ target, onClose, onDone }: { target: UserRow; onClose: () => void; onDone: ReportFn }) {
+function RejectDialog({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: UserRow;
+  onClose: () => void;
+  onDone: ReportFn;
+}) {
   const reject = useRejectUser();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -713,7 +846,15 @@ function RejectDialog({ target, onClose, onDone }: { target: UserRow; onClose: (
   );
 }
 
-function SuspendDialog({ target, onClose, onDone }: { target: UserRow; onClose: () => void; onDone: ReportFn }) {
+function SuspendDialog({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: UserRow;
+  onClose: () => void;
+  onDone: ReportFn;
+}) {
   const suspend = useSuspendUser();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -727,7 +868,10 @@ function SuspendDialog({ target, onClose, onDone }: { target: UserRow; onClose: 
       { id: target.id, reason: reason.trim() },
       {
         onSuccess: () => {
-          onDone(true, `${target.full_name} has been suspended; their sessions are ended. Reactivate to restore access.`);
+          onDone(
+            true,
+            `${target.full_name} has been suspended; their sessions are ended. Reactivate to restore access.`,
+          );
           onClose();
         },
         onError: (err) => setError(err.message),
@@ -769,7 +913,15 @@ function SuspendDialog({ target, onClose, onDone }: { target: UserRow; onClose: 
   );
 }
 
-function LinkStudentDialog({ target, onClose, onDone }: { target: UserRow; onClose: () => void; onDone: ReportFn }) {
+function LinkStudentDialog({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: UserRow;
+  onClose: () => void;
+  onDone: ReportFn;
+}) {
   const link = useLinkStudentRecord();
   const [studentNumber, setStudentNumber] = useState("");
   const [course, setCourse] = useState("");

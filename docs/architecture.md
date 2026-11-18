@@ -129,12 +129,28 @@ rather than a cached rollup.
 Timestamps are stored as `timestamptz` in **UTC** (Laravel `APP_TIMEZONE=UTC`).
 Because a locally hosted PostgreSQL session otherwise inherits the server
 timezone (Asia/Manila) while Laravel writes offset-less timestamps, every
-pgsql connection pins its session to UTC (`SET TIME ZONE 'UTC'` on
-`ConnectionEstablished`, `AppServiceProvider`) — otherwise `timestamptz`
-values land 8 hours off and window comparisons (check-in times) break.
-The client formats them for humans in **Asia/Manila** using `Intl` with an
-explicit `timeZone`. The `/api/v1/health` payload returns an ISO-8601 instant
-plus the display timezone so this convention is verifiable end to end.
+pgsql connection pins its session to UTC (`SET TIME ZONE 'UTC'`,
+`AppServiceProvider`) — otherwise `timestamptz` values land 8 hours off and
+window comparisons (check-in times) break.
+
+The pin is registered on **two** events, and the second one is not redundant:
+`ConnectionEstablished` alone silently fails to run. `DatabaseManager`
+dispatches it once, at the moment the PDO handle is created, and with
+`SESSION_DRIVER`/`CACHE_STORE` set to `database` the store opens that
+connection during an earlier bootstrapper — before `AppServiceProvider::boot()`
+has had a chance to subscribe. The event then fires into an empty listener list,
+the session stays on the server timezone, and **every** write on that
+connection is 8 hours off. `StatementPrepared` is dispatched from
+`Connection::run()` immediately before each statement, so it also covers a
+connection that was already alive; the handler pins at most once per connection
+object, which keeps the cost per connection rather than per query. Do not
+simplify this back to a single `ConnectionEstablished` listener — that is the
+shape that shipped broken. Verifiable with `SELECT now()`, which must report
+`+00` from any Laravel-driven path.
+
+The client formats stored instants for humans in **Asia/Manila** using `Intl`
+with an explicit `timeZone`. The `/api/v1/health` payload returns an ISO-8601
+instant plus the display timezone so this convention is verifiable end to end.
 
 ## 6. Roles
 

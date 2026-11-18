@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { client, resetCsrf } from "@/api/client";
+import { SESSION_EXPIRED_EVENT } from "@/lib/session";
 import {
   AuthContext,
   type AuthUser,
@@ -85,6 +86,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.clear();
       resetCsrf();
     }
+  }, [queryClient]);
+
+  // A request that comes back 401 means the session is gone: drop the user and
+  // every cached response, which sends the route guard to /login.
+  useEffect(() => {
+    function onExpired() {
+      setUser(null);
+      queryClient.clear();
+      resetCsrf();
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, [queryClient]);
 
   const register = useCallback(async (input: RegisterInput) => {

@@ -30,7 +30,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // requests stateful (session + CSRF) while keeping token auth for
         // desktop/mobile clients. Stateful domains come from config/sanctum.
         $middleware->statefulApi();
+
+        // D-06: revoke an established session the moment its account is
+        // deactivated/suspended. Applied to the authenticated API group in
+        // routes/api.php via the `active` alias.
         $middleware->alias([
+            'active' => \App\Http\Middleware\EnsureAccountIsActive::class,
+            // Mobile: students and officers only, and read-only; see RestrictMobileAccess.
+            'mobile.access' => \App\Http\Middleware\RestrictMobileAccess::class,
+            // Desktop app (from the desktop branch).
             'desktop.token' => EnsureDesktopToken::class,
             'desktop.permission' => EnsureDesktopPermission::class,
         ]);

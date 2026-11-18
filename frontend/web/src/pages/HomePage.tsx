@@ -15,11 +15,13 @@ export function HomePage() {
   return (
     <div className="space-y-8">
       <section className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Welcome to CISC House Hub</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Centralized management for college houses, students, events, attendance,
-          points, rankings, announcements and reports. The foundation is up and
-          running — module screens arrive in the next phases.
+        <h1 className="text-[2rem] font-medium leading-[1.06] tracking-[-0.03em] sm:text-[2.55rem]">
+          Welcome to CISC House Hub
+        </h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          Centralized management for college houses, students, events, attendance, points, rankings,
+          announcements and reports. The foundation is up and running — module screens arrive in the
+          next phases.
         </p>
       </section>
 
@@ -27,25 +29,28 @@ export function HomePage() {
         {HOUSES.map((house) => (
           <div
             key={house.name}
-            className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+            className="overflow-hidden rounded-panel border border-border bg-card shadow-elev-1"
           >
-            <div className={cn("h-2 w-full", house.accentClass)} />
+            <div className={cn("h-1 w-full", house.accentClass)} />
             <div className="p-4">
-              <h2 className="font-semibold">{house.name} House</h2>
+              <h2 className="text-[1.15rem] font-medium tracking-[-0.02em]">{house.name} House</h2>
               <p className="mt-1 text-sm text-muted-foreground">Official CISC house</p>
             </div>
           </div>
         ))}
       </section>
 
-      <section aria-label="Backend connection" className="rounded-xl border border-border p-4">
+      <section
+        aria-label="Backend connection"
+        className="rounded-panel border border-border bg-surface-2/35 p-4"
+      >
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-sm font-semibold">Laravel API connection</h2>
+          <h2 className="text-[0.95rem] font-medium tracking-[-0.01em]">Laravel API connection</h2>
           <button
             type="button"
             onClick={() => health.refetch()}
             disabled={health.isFetching}
-            className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-3.5 py-1.5 text-sm hover:border-primary/45 hover:bg-accent disabled:opacity-50"
           >
             <RefreshCw className={cn("h-4 w-4", health.isFetching && "animate-spin")} />
             Check again
@@ -61,8 +66,8 @@ export function HomePage() {
                 Backend unreachable ({health.error.message})
               </p>
               <p className="text-muted-foreground">
-                Start the API with <code>php artisan serve</code> in <code>backend/</code> and
-                make sure PostgreSQL <code>cisc_house_hub</code> is running.
+                Start the API with <code>php artisan serve</code> in <code>backend/</code> and make
+                sure PostgreSQL <code>cisc_house_hub</code> is running.
               </p>
             </div>
           )}
@@ -71,7 +76,7 @@ export function HomePage() {
             <ul className="space-y-1">
               <li>
                 Status:{" "}
-                <span className="font-medium text-green-600">
+                <span className="font-medium text-primary">
                   {health.data.data.database === "connected"
                     ? "API + database connected"
                     : "API reachable, database NOT connected"}

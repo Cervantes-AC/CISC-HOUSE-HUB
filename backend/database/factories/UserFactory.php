@@ -34,6 +34,11 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => UserRole::Admin]);
     }
 
+    public function student(): static
+    {
+        return $this->state(fn () => ['role' => UserRole::Student]);
+    }
+
     public function faculty(): static
     {
         return $this->state(fn () => ['role' => UserRole::Faculty]);

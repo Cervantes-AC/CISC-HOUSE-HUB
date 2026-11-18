@@ -150,9 +150,13 @@ class DesktopAuthTest extends TestCase
             ->assertForbidden();
 
         $revocableToken = $student->createToken('desktop-admin', ['desktop-admin']);
+        // Sanctum caches the resolved guard between requests in the test
+        // application; resolve the next bearer token afresh.
+        $this->app['auth']->forgetGuards();
         $this->withToken($revocableToken->plainTextToken)
             ->getJson('/api/v1/desktop/auth/me')
             ->assertForbidden();
+        $this->app['auth']->forgetGuards();
         $this->withToken($revocableToken->plainTextToken)
             ->postJson('/api/v1/desktop/auth/logout')
             ->assertNoContent();
@@ -187,6 +191,8 @@ class DesktopAuthTest extends TestCase
 
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $current->accessToken->id]);
         $this->assertDatabaseHas('personal_access_tokens', ['id' => $other->accessToken->id]);
+
+         $this->app['auth']->forgetGuards();
 
         $this->withToken($current->plainTextToken)
             ->getJson('/api/v1/desktop/auth/me')
@@ -261,7 +267,7 @@ class DesktopAuthTest extends TestCase
 
     public function test_existing_session_authentication_keeps_policy_behavior(): void
     {
-        $student = User::factory()->create();
+        $student = User::factory()->student()->create();
         $this->withHeaders(['Referer' => 'http://localhost/'])
             ->actingAs($student)
             ->getJson('/api/v1/houses')
@@ -270,7 +276,7 @@ class DesktopAuthTest extends TestCase
 
     public function test_non_desktop_tokens_keep_existing_policy_access_but_not_admin_writes(): void
     {
-        $faculty = User::factory()->faculty()->create();
+        $faculty = User::factory()->create();
         $token = $faculty->createToken('mobile-client', ['*']);
 
         $this->withToken($token->plainTextToken)

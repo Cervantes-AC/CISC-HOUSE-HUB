@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -87,7 +88,12 @@ export function StudentsPage() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
   const [search, setSearch] = useState("");
-  const [houseFilter, setHouseFilter] = useState("");
+  // /houses links here with ?house=<id> to open a house's roster.
+  const [searchParams] = useSearchParams();
+  const [houseFilter, setHouseFilter] = useState(() => {
+    const requested = searchParams.get("house") ?? "";
+    return /^\d+$/.test(requested) ? requested : "";
+  });
   const [yearFilter, setYearFilter] = useState("");
   const [activeOnly, setActiveOnly] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);

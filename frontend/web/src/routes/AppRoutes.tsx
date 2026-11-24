@@ -93,7 +93,12 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="students" element={<StudentsPage />} />
+            {/* Mirrors StudentPolicy::viewAny; students never see the roster. */}
+            <Route
+              element={<ProtectedRoute allowedRoles={["admin", "house_officer", "faculty"]} />}
+            >
+              <Route path="students" element={<StudentsPage />} />
+            </Route>
             <Route path="houses" element={<HousesPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="attendance" element={<AttendancePage />} />

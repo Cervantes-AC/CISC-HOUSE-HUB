@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { client, resetCsrf } from "@/api/client";
-import { SESSION_EXPIRED_EVENT } from "@/lib/session";
+import { SESSION_EXPIRED_EVENT, markSessionExpired } from "@/lib/session";
 import {
   AuthContext,
   type AuthUser,
@@ -92,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // every cached response, which sends the route guard to /login.
   useEffect(() => {
     function onExpired() {
+      markSessionExpired();
       setUser(null);
       queryClient.clear();
       resetCsrf();

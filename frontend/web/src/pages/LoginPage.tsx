@@ -3,11 +3,13 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { AuthAlert, AuthCard, AuthHeading, AuthSwitch } from "@/features/auth/AuthPanel";
 import { useAuth } from "@/features/auth/AuthContext";
 import { loginSchema, type LoginValues } from "@/features/auth/schemas";
+import { consumeSessionExpiredNotice } from "@/lib/session";
 
 interface LocationState {
   from?: string;
@@ -19,6 +21,8 @@ export function LoginPage() {
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  // Set when a request came back 401 mid-session (see AuthProvider).
+  const [sessionExpired] = useState(consumeSessionExpiredNotice);
 
   const {
     register,
@@ -57,6 +61,12 @@ export function LoginPage() {
         title="Sign in"
         description="Use an account that has been activated by an administrator."
       />
+
+      {sessionExpired && !formError && (
+        <Banner tone="info" autoHideMs={0}>
+          Your session expired, so you were signed out. Sign in again to pick up where you left off.
+        </Banner>
+      )}
 
       {formError && <AuthAlert>{formError}</AuthAlert>}
 

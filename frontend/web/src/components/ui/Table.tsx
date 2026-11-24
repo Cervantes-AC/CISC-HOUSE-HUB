@@ -19,7 +19,7 @@ export function TableShell({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded-panel border border-border bg-card shadow-elev-2",
+        "relative overflow-x-auto rounded-panel border border-border bg-card shadow-elev-2",
         className,
       )}
       {...props}

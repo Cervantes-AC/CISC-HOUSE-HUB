@@ -223,7 +223,7 @@ function ValueTable({ label, values }: { label: string; values: Record<string, u
 const FILTER_CLASS = "control h-9 w-auto px-2.5";
 
 /** The action list is longer than an entity name, so it gets its own width. */
-const ACTION_FILTER_CLASS = `${FILTER_CLASS} min-w-[15rem]`;
+const ACTION_FILTER_CLASS = `${FILTER_CLASS} min-w-0 flex-1 sm:min-w-[15rem] sm:flex-none`;
 
 /**
  * The preset pills borrow the shared range vocabulary, but `""` is added so the
@@ -348,7 +348,7 @@ export function AuditLogsPage() {
             </select>
           </label>
 
-          <label className="inline-flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          <label className="inline-flex max-w-full items-center gap-2 text-[0.8125rem] text-muted-foreground">
             Action
             <select
               value={action}

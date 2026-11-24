@@ -6,7 +6,72 @@
 **Deployment proposal:** Multi-stage Node build + Nginx static hosting  
 **Scope:** Web frontend only; Laravel backend is documented separately in `backend.md`.
 
-> This document describes a proposed design, not completed implementation. Details requiring stakeholder confirmation are marked **[TO CONFIRM]**.
+> Sections 1–16 below are the original planning text. The web client has since been built; **the section "Implementation status (verified 2026-11-25)" immediately below describes what actually exists** and takes precedence where the two differ. Details requiring stakeholder confirmation are marked **[TO CONFIRM]**.
+
+# Implementation status (verified 2026-11-25)
+
+Source of truth: `frontend/web/`. Everything here was checked against the running app and the backend route list (`php artisan route:list`), not inferred from the plan.
+
+## Stack as built
+
+React 19, Vite, TypeScript, React Router 7, TanStack Query, React Hook Form + Zod, Tailwind CSS 4 with in-repo components (`src/components/ui/`, **not** shadcn/ui), Recharts, `motion`, `qrcode.react`, `openapi-fetch` typed client (`src/api/client.ts`), Vitest + Testing Library, Playwright + axe. Maps (Leaflet) were not built.
+
+## Routes and access
+
+Route guards (`src/routes/AppRoutes.tsx`) only decide what the UI offers. Laravel policies remain the security boundary.
+
+| Route | Roles allowed by the guard |
+| --- | --- |
+| `/dashboard`, `/houses`, `/events`, `/attendance`, `/rankings`, `/points`, `/announcements`, `/notifications` | any signed-in user |
+| `/students` | admin, house_officer, faculty (mirrors `StudentPolicy::viewAny`; students are redirected to `/access-denied`) |
+| `/reports` | admin, house_officer, faculty |
+| `/check-in` | student only (mirrors `AttendancePolicy::checkIn`) |
+| `/users`, `/audit-logs` | admin |
+
+Public: `/` (landing, live public standings), `/login`, `/register`, `/forgot-password`, `/reset-password`, `/privacy`, `/terms`.
+
+## Authentication
+
+Sanctum **SPA cookie** flow: `GET /sanctum/csrf-cookie`, then `X-XSRF-TOKEN` echoed on writes, one automatic retry on 419. The desktop personal-access-token endpoints (`/desktop/auth/*`) and the mobile `/auth/token` flow are not used by the web client. A 401 on any non-auth request dispatches `cisc:session-expired`; the provider clears the user and query cache, the guard redirects to `/login` with the original path preserved, and the login page shows a one-time "session expired" notice. The browser must be opened on `http://localhost:5173` (not `127.0.0.1`): the backend `.env` sets `SESSION_DOMAIN=localhost`, and a `127.0.0.1` origin fails login with 419.
+
+## API integration
+
+Every module calls the shared backend; there are no mocked records and no client-side ranking, points or attendance math. Endpoints used: auth (`login`, `logout`, `me`, `register`, `forgot/reset-password`), `students` (+ `house-assignments`), `houses` (+ `houses/{id}/points`), `house-assignments`, `events` (+ `status`, `qr-token`, `attendance`, `attendance/summary`), `attendance/verify`, `attendance/{id}`, `point-awards` (+ `void`), `point-rules`, `rankings`, `announcements` (+ `publish`, `archive`), `notifications` (+ `mark-all-read`), `reports/membership`, `reports/attendance`, `audit-logs`, `users` (+ `approve`, `reject`, `suspend`, `reactivate`, `link-student-record`, `send-password-reset`), `public/houses`, `public/rankings`, `health`.
+
+Backend routes the web client deliberately does not call: `DELETE /houses/{id}`, `POST/PATCH /houses` (house identity is fixed to Java/Python/Perl), `GET /house-assignments/{id}`, `DELETE /events/{id}` (cancellation goes through `PATCH /events/{id}/status`), and the desktop/mobile auth endpoints.
+
+Cross-client behavior: all clients read the same database through the same API, so a record written by desktop or mobile appears in the web views after the next fetch (TanStack Query uses `staleTime: 60s`, so cached data is refetched on mount/focus only once it is older than a minute; the refresh button on each page forces an immediate refetch). There is no push/websocket channel, so an open web page does not update until it refetches. After web writes, `invalidateAfterWrite` refreshes the module key plus dependent `reports`/`rankings` keys.
+
+## Houses page (changed 2026-11-25)
+
+Each house card now shows live **rank and total points** (from `GET /rankings`) and **active member count** (from `GET /reports/membership`, `meta.houses`), plus a **Members** link to `/students?house=<id>`. Roster counts are fetched only for admin/officer/faculty; for a house officer the API scopes the report to their own house, so other houses show "—" rather than a guessed number. The Students page reads `?house=` to preselect its house filter.
+
+## Design system
+
+Shared primitives live in `src/components/ui/` (Table/TableShell, PageHeader, FilterBar, Segmented, Pagination, DataState with loading/empty/error, Banner, Dialog/ConfirmDialog, Skeleton, Surface, HouseMark/HouseBadge/HouseRibbon, ExportButton, StatValue). House colour comes from the house record / `src/lib/branding.ts`. `TableShell` is `position: relative` so `sr-only` cells cannot escape its horizontal scroll container and widen the page. Times render in Asia/Manila via `src/lib/format.ts`; storage is untouched.
+
+## Tests actually run (2026-11-25)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | pass |
+| `npm run lint` | pass |
+| `npm test` (Vitest) | 11 files, 39 tests pass |
+| `npm run build` | pass |
+| `npx playwright test` against live backend + Vite | 9/9 pass (login, guards, audit/users filters, axe scans, 390px overflow) |
+| 360px sweep, all 13 routes × admin / officer / faculty / student | no horizontal overflow, no console errors, no unexpected 4xx |
+| Session expiry (cookie cleared, in-app navigation) | redirects to `/login` with notice |
+
+The default Playwright test timeout was raised to 90 s (`playwright.config.ts`); `admin.spec.ts` needs ~40 s against the single-threaded `php artisan serve` and failed on the old 30 s default before any code change.
+
+## Known limitations and open items
+
+- Point awards/voids, event publishing, attendance writes and user-management writes were verified by unit/component tests and existing E2E coverage, **not** by new live mutations against the development database (to avoid adding rows to the append-only ledger and audit log).
+- Real-device QR scanning (camera) and geolocation were not exercised; check-in is tested with mocked responses.
+- No realtime updates across clients (see above).
+- Reports expose membership and attendance only; there is no points report endpoint, so rankings/points are read from `/rankings` and `/point-awards`.
+- `GET /houses` does not return member counts; the Houses page joins them from the reports endpoint as described above.
+- This file's sections 1–16 below remain the original plan (including the shadcn/ui and `date-fns` choices that were not adopted).
 
 # 1. Project Overview
 

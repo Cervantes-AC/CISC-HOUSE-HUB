@@ -19,6 +19,9 @@ export default defineConfig({
   // the navigation timeouts. Locally the suite runs serially; CI runs against
   // real Nginx + PHP-FPM and can parallelise.
   workers: process.env.CI ? 4 : 1,
+  // Multi-screen journeys (admin.spec.ts) take ~40s against the single-threaded
+  // dev API; the 30s default fails them on the speed of the stack, not on a bug.
+  timeout: 90_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "html",

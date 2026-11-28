@@ -143,7 +143,7 @@ The desktop permissions currently defined are:
 | Students | `students.view`, `students.create`, `students.update`, `students.delete` |
 | Houses | `houses.view`, `houses.create`, `houses.update`, `houses.delete` |
 | Assignments | `assignments.view`, `assignments.create` |
-| User management | `users.view` |
+| User management | `users.view`, `users.manage` |
 | Events | `events.view`, `events.manage` |
 | Attendance | `attendance.view`, `attendance.manage` |
 | Points | `points.view`, `points.manage` |
@@ -157,11 +157,12 @@ authorized-section list using that response. Renderer visibility is only a UX
 measure; backend middleware and existing policy/FormRequest checks enforce
 access.
 
-Protected API routes use `auth:sanctum`. On the existing student, house,
-assignment, and user routes, desktop PATs are checked for the matching
-permission ability by `EnsureDesktopPermission`, while non-desktop web/mobile
-requests continue into the existing policy behavior. Desktop login/current-user
-routes also require the dedicated desktop token middleware.
+Protected API routes use `auth:sanctum`. Desktop PATs are checked for the
+matching view/manage permission by `EnsureDesktopPermission` on the student,
+house, assignment, user, event, attendance, point, report, announcement, and
+audit-log routes. Non-desktop web/mobile requests continue into existing policy
+behavior. Desktop login/current-user routes also require the dedicated desktop
+token middleware.
 
 ### Backend module API availability
 

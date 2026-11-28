@@ -15,6 +15,7 @@ enum DesktopPermission: string
     case AssignmentsView = 'assignments.view';
     case AssignmentsCreate = 'assignments.create';
     case UsersView = 'users.view';
+    case UsersManage = 'users.manage';
     case EventsView = 'events.view';
     case EventsManage = 'events.manage';
     case AttendanceView = 'attendance.view';

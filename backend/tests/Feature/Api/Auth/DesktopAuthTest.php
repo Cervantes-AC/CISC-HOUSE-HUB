@@ -192,7 +192,7 @@ class DesktopAuthTest extends TestCase
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $current->accessToken->id]);
         $this->assertDatabaseHas('personal_access_tokens', ['id' => $other->accessToken->id]);
 
-         $this->app['auth']->forgetGuards();
+        $this->app['auth']->forgetGuards();
 
         $this->withToken($current->plainTextToken)
             ->getJson('/api/v1/desktop/auth/me')
@@ -263,6 +263,29 @@ class DesktopAuthTest extends TestCase
         $this->withToken($readOnlyToken->plainTextToken)
             ->postJson('/api/v1/students', [])
             ->assertForbidden();
+    }
+
+    public function test_desktop_module_routes_require_the_matching_permission_ability(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $token = $admin->createToken('desktop-admin', ['desktop-admin']);
+        $headers = ['Authorization' => 'Bearer '.$token->plainTextToken];
+
+        foreach ([
+            ['GET', '/api/v1/users'],
+            ['POST', '/api/v1/users'],
+            ['GET', '/api/v1/events'],
+            ['POST', '/api/v1/events'],
+            ['POST', '/api/v1/attendance/verify'],
+            ['GET', '/api/v1/point-rules'],
+            ['POST', '/api/v1/point-rules'],
+            ['GET', '/api/v1/reports/membership'],
+            ['GET', '/api/v1/announcements'],
+            ['POST', '/api/v1/announcements'],
+            ['GET', '/api/v1/audit-logs'],
+        ] as [$method, $uri]) {
+            $this->json($method, $uri, [], $headers)->assertForbidden();
+        }
     }
 
     public function test_existing_session_authentication_keeps_policy_behavior(): void

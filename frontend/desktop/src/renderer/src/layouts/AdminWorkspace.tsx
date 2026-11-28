@@ -3,6 +3,7 @@ import type { DesktopPermission, DesktopUser } from "../../../shared/api";
 import { getVisibleAdminNavigation } from "../components/adminNavigation";
 import { AssignmentsPage } from "../pages/AssignmentsPage";
 import { AnnouncementsPage } from "../pages/AnnouncementsPage";
+import { AuditLogsPage } from "../pages/AuditLogsPage";
 import { AttendancePage } from "../pages/AttendancePage";
 import { EventsPage } from "../pages/EventsPage";
 import { PointsPage } from "../pages/PointsPage";
@@ -93,6 +94,8 @@ export function AdminWorkspace({
           <UsersPage canManage={permissions.includes("users.manage")} currentUserId={user.id} />
         ) : activeItem.id === "announcements" ? (
           <AnnouncementsPage canManage={permissions.includes("announcements.manage")} />
+        ) : activeItem.id === "audit-logs" ? (
+          <AuditLogsPage />
         ) : (
           <section className="module-page" aria-labelledby="module-title">
             <p className="eyebrow">ADMINISTRATION</p>

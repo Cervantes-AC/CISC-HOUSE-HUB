@@ -9,6 +9,9 @@ import type {
   DesktopAnnouncementInput,
   DesktopAnnouncementListResponse,
   DesktopAnnouncementQuery,
+  DesktopAuditLog,
+  DesktopAuditLogListResponse,
+  DesktopAuditLogQuery,
   DesktopAttendanceReport,
   DesktopAttendanceReportQuery,
   DesktopEvent,
@@ -90,6 +93,8 @@ declare global {
       updateAnnouncement: (id: number, input: DesktopAnnouncementInput) => Promise<DesktopAnnouncement>;
       publishAnnouncement: (id: number) => Promise<DesktopAnnouncement>;
       archiveAnnouncement: (id: number) => Promise<DesktopAnnouncement>;
+      listAuditLogs: (query: DesktopAuditLogQuery) => Promise<DesktopAuditLogListResponse>;
+      getAuditLog: (id: number) => Promise<DesktopAuditLog>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

@@ -1464,6 +1464,142 @@ h1 {
   gap: 6px;
 }
 
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.audit-filters label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.audit-filters input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.audit-table code {
+  color: var(--navy);
+  font-size: 10px;
+}
+
+.audit-secondary {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.audit-detail-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(18 27 43 / 45%);
+}
+
+.audit-detail {
+  width: min(900px, 100%);
+  max-height: min(85vh, 900px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 16px 50px rgb(18 27 43 / 20%);
+}
+
+.audit-detail > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.audit-detail h2,
+.audit-values h3 {
+  margin: 0;
+  color: var(--ink);
+}
+
+.audit-detail h2 {
+  font-size: 18px;
+}
+
+.audit-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.audit-detail-meta div {
+  min-width: 0;
+}
+
+.audit-detail-meta dt {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.audit-detail-meta dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.audit-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.audit-values section {
+  min-width: 0;
+}
+
+.audit-values h3 {
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+.audit-values pre {
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: 7px;
+  background: #f5f7fa;
+  color: var(--ink);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .point-description-field {
   grid-column: span 2;
 }
@@ -1682,5 +1818,9 @@ h1 {
 
   .announcement-body-field {
     grid-column: auto;
+  }
+
+  .audit-values {
+    grid-template-columns: 1fr;
   }
 }

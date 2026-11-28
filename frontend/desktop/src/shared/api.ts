@@ -391,6 +391,36 @@ export interface DesktopAnnouncementQuery {
   house_id?: number;
 }
 
+export interface DesktopAuditLog {
+  id: number;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  actor: { full_name: string; email: string } | null;
+  actor_user_id: number | null;
+  old_values: unknown;
+  new_values: unknown;
+  ip_address: string | null;
+  client_platform: string | null;
+  created_at: string | null;
+}
+
+export interface DesktopAuditLogQuery {
+  page: number;
+  per_page: number;
+  action?: string;
+  entity_type?: string;
+  entity_id?: number;
+  actor_user_id?: number;
+  from?: string;
+  to?: string;
+}
+
+export interface DesktopAuditLogListResponse {
+  data: DesktopAuditLog[];
+  meta: { current_page: number; last_page: number; total: number };
+}
+
 export interface DesktopPointAwardInput {
   house_id: number;
   event_id: number | null;

@@ -10,6 +10,9 @@ import type {
   DesktopAnnouncementInput,
   DesktopAnnouncementListResponse,
   DesktopAnnouncementQuery,
+  DesktopAuditLog,
+  DesktopAuditLogListResponse,
+  DesktopAuditLogQuery,
   DesktopAttendanceReport,
   DesktopAttendanceReportQuery,
   DesktopEvent,
@@ -135,6 +138,10 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("announcements:publish", id) as Promise<DesktopAnnouncement>,
     archiveAnnouncement: (id: number) =>
       ipcRenderer.invoke("announcements:archive", id) as Promise<DesktopAnnouncement>,
+    listAuditLogs: (query: DesktopAuditLogQuery) =>
+      ipcRenderer.invoke("audit-logs:list", query) as Promise<DesktopAuditLogListResponse>,
+    getAuditLog: (id: number) =>
+      ipcRenderer.invoke("audit-logs:show", id) as Promise<DesktopAuditLog>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

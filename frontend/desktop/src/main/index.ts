@@ -24,6 +24,9 @@ import type {
   DesktopAnnouncementListResponse,
   DesktopAnnouncementQuery,
   DesktopAnnouncementStatus,
+  DesktopAuditLog,
+  DesktopAuditLogListResponse,
+  DesktopAuditLogQuery,
   DesktopAttendanceReport,
   DesktopAttendanceReportQuery,
   DesktopEvent,
@@ -788,6 +791,41 @@ ipcMain.handle(
   },
 );
 
+ipcMain.handle(
+  "audit-logs:list",
+  (event, ...args: unknown[]): Promise<DesktopAuditLogListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isAuditLogQuery(args[0])) {
+      throw new Error("Invalid audit-log list request.");
+    }
+    const query = new URLSearchParams({
+      page: String(args[0].page),
+      per_page: String(args[0].per_page),
+    });
+    for (const key of ["action", "entity_type", "entity_id", "actor_user_id", "from", "to"] as const) {
+      const value = args[0][key];
+      if (value !== undefined) query.set(key, String(value));
+    }
+    return getApiClient().get<unknown>(`/audit-logs?${query.toString()}`).then((response) => {
+      if (!isAuditLogListResponse(response)) {
+        throw new ApiResponseError("The API returned an invalid audit-log list.");
+      }
+      return response;
+    });
+  },
+);
+
+ipcMain.handle(
+  "audit-logs:show",
+  (event, ...args: unknown[]): Promise<DesktopAuditLog> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid audit-log detail request.");
+    }
+    return getApiClient().get<unknown>(`/audit-logs/${args[0]}`).then(readAuditLog);
+  },
+);
+
 ipcMain.handle("points:rules:list", (event, ...args: unknown[]): Promise<DesktopPointRule[]> => {
   assertTrustedSender(event);
   if (args.length) throw new Error("The point-rule list request does not accept arguments.");
@@ -1130,6 +1168,66 @@ function isAnnouncementListResponse(value: unknown): value is DesktopAnnouncemen
 function readAnnouncement(value: unknown): DesktopAnnouncement {
   if (typeof value !== "object" || value === null || !("data" in value) || !isAnnouncement(value.data)) {
     throw new ApiResponseError("The API returned an invalid announcement.");
+  }
+  return value.data;
+}
+
+function isAuditLogQuery(value: unknown): value is DesktopAuditLogQuery {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) => ["page", "per_page", "action", "entity_type", "entity_id", "actor_user_id", "from", "to"].includes(key)) &&
+    Number.isSafeInteger(query.page) && Number(query.page) >= 1 &&
+    Number.isSafeInteger(query.per_page) && Number(query.per_page) >= 1 && Number(query.per_page) <= 100 &&
+    (query.action === undefined || (typeof query.action === "string" && query.action.length <= 120)) &&
+    (query.entity_type === undefined || (typeof query.entity_type === "string" && query.entity_type.length <= 120)) &&
+    (query.entity_id === undefined || isStudentId(query.entity_id)) &&
+    (query.actor_user_id === undefined || isStudentId(query.actor_user_id)) &&
+    (query.from === undefined || isDateFilter(query.from)) &&
+    (query.to === undefined || isDateFilter(query.to)) &&
+    (query.from === undefined || query.to === undefined || Date.parse(query.from) <= Date.parse(query.to))
+  );
+}
+
+function isDateFilter(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value));
+}
+
+function isAuditLog(value: unknown): value is DesktopAuditLog {
+  return (
+    typeof value === "object" && value !== null &&
+    "id" in value && isStudentId(value.id) &&
+    "action" in value && typeof value.action === "string" &&
+    "entity_type" in value && typeof value.entity_type === "string" &&
+    "entity_id" in value && (isStudentId(value.entity_id) || value.entity_id === null) &&
+    "actor_user_id" in value && (isStudentId(value.actor_user_id) || value.actor_user_id === null) &&
+    "old_values" in value && (value.old_values === null || typeof value.old_values === "object") &&
+    "new_values" in value && (value.new_values === null || typeof value.new_values === "object") &&
+    "ip_address" in value && (typeof value.ip_address === "string" || value.ip_address === null) &&
+    "client_platform" in value && (typeof value.client_platform === "string" || value.client_platform === null) &&
+    "created_at" in value && (typeof value.created_at === "string" || value.created_at === null) &&
+    "actor" in value && (value.actor === null || (
+      typeof value.actor === "object" && value.actor !== null &&
+      "full_name" in value.actor && typeof value.actor.full_name === "string" &&
+      "email" in value.actor && typeof value.actor.email === "string"
+    ))
+  );
+}
+
+function isAuditLogListResponse(value: unknown): value is DesktopAuditLogListResponse {
+  return (
+    typeof value === "object" && value !== null &&
+    "data" in value && Array.isArray(value.data) && value.data.every(isAuditLog) &&
+    "meta" in value && typeof value.meta === "object" && value.meta !== null &&
+    "current_page" in value.meta && Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta && Number.isSafeInteger(value.meta.total)
+  );
+}
+
+function readAuditLog(value: unknown): DesktopAuditLog {
+  if (typeof value !== "object" || value === null || !("data" in value) || !isAuditLog(value.data)) {
+    throw new ApiResponseError("The API returned an invalid audit-log record.");
   }
   return value.data;
 }

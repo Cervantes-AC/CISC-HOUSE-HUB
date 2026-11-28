@@ -19,10 +19,10 @@ Implemented so far:
    records and corrections, point-rule management, append-only award/void
    workflows, house rankings, read-only membership and attendance reports, and
    user account review and lifecycle actions, plus announcement drafting,
-   audience targeting, publishing, and archiving.
+   audience targeting, publishing, archiving, and protected audit-log review.
 
-The remaining module screens are being delivered independently so each feature
-can be tested, documented, and committed without coupling unrelated changes.
+Each module is delivered independently so features can be tested, documented,
+and committed without coupling unrelated changes.
 
 ## Technology and layout
 
@@ -240,7 +240,7 @@ Conventional Commit. Keep the sequence visible in PR descriptions:
    reports (implemented).
 8. `feat(desktop): add user management` — review and account lifecycle (implemented).
 9. `feat(desktop): add announcement management` — draft, publish, and archive (implemented).
-10. `feat(desktop): add audit log viewer` — protected audit history and detail.
+10. `feat(desktop): add audit log viewer` — protected audit history and detail (implemented).
 11. `feat(desktop): complete module navigation and UAT docs` — route all
     authorized sections and publish the final release/UAT checklist.
 
@@ -274,7 +274,9 @@ and never run test migrations against development or production data.
   publishing/archiving are confirmed and do not delete history. QR verification
   remains server-side and is performed by the student app; the desktop can
   display the event's rotating code and manage staff-recorded corrections.
-  Audit-log viewing remains to be delivered using the sequence above.
+  Audit-log review is read-only, supports whitelisted filters and pagination,
+  and displays immutable before/after values in a detail view. Packaging, full
+  final UAT, and remaining release verification are the outstanding steps.
 - Review every backend route's desktop permission middleware as each client
   capability is integrated; backend policies remain authoritative.
 - The Laravel test suite requires working credentials for the dedicated

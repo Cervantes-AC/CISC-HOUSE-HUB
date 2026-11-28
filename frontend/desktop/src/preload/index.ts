@@ -22,6 +22,7 @@ import type {
   DesktopLoginResult,
   DesktopMembershipReport,
   DesktopMembershipReportQuery,
+  DesktopManagedUser,
   DesktopPointAward,
   DesktopPointAwardInput,
   DesktopPointRule,
@@ -30,6 +31,10 @@ import type {
   DesktopStudentInput,
   DesktopStudentListQuery,
   DesktopStudentListResponse,
+  DesktopUserCreateInput,
+  DesktopUserListResponse,
+  DesktopUserQuery,
+  DesktopUserUpdateInput,
 } from "../shared/api";
 
 contextBridge.exposeInMainWorld(
@@ -100,6 +105,22 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("reports:membership", query) as Promise<DesktopMembershipReport>,
     getAttendanceReport: (query: DesktopAttendanceReportQuery) =>
       ipcRenderer.invoke("reports:attendance", query) as Promise<DesktopAttendanceReport>,
+    listUsers: (query: DesktopUserQuery) =>
+      ipcRenderer.invoke("users:list", query) as Promise<DesktopUserListResponse>,
+    createUser: (input: DesktopUserCreateInput) =>
+      ipcRenderer.invoke("users:create", input) as Promise<DesktopManagedUser>,
+    updateUser: (id: number, input: DesktopUserUpdateInput) =>
+      ipcRenderer.invoke("users:update", id, input) as Promise<DesktopManagedUser>,
+    approveUser: (id: number) =>
+      ipcRenderer.invoke("users:approve", id) as Promise<DesktopManagedUser>,
+    rejectUser: (id: number, reason: string) =>
+      ipcRenderer.invoke("users:reject", id, reason) as Promise<DesktopManagedUser>,
+    suspendUser: (id: number, reason: string) =>
+      ipcRenderer.invoke("users:suspend", id, reason) as Promise<DesktopManagedUser>,
+    reactivateUser: (id: number) =>
+      ipcRenderer.invoke("users:reactivate", id) as Promise<DesktopManagedUser>,
+    sendUserPasswordReset: (id: number) =>
+      ipcRenderer.invoke("users:password-reset", id) as Promise<string>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

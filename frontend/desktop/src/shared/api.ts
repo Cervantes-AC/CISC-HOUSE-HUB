@@ -310,6 +310,47 @@ export interface DesktopAttendanceReport {
   }>;
 }
 
+export type DesktopUserRole = "admin" | "house_officer" | "faculty" | "student";
+export type DesktopAccountStatus = "pending" | "active" | "suspended" | "deactivated" | "invited";
+
+export interface DesktopManagedUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: DesktopUserRole;
+  officer_house_id: number | null;
+  is_active: boolean;
+  account_status: DesktopAccountStatus | null;
+  status_reason: string | null;
+  last_login_at: string | null;
+  created_at: string | null;
+}
+
+export interface DesktopUserQuery {
+  page: number;
+  per_page: number;
+  search?: string;
+  role?: DesktopUserRole;
+  account_status?: DesktopAccountStatus;
+}
+
+export interface DesktopUserListResponse {
+  data: DesktopManagedUser[];
+  meta: { current_page: number; last_page: number; total: number };
+}
+
+export interface DesktopUserCreateInput {
+  full_name: string;
+  email: string;
+  role: DesktopUserRole;
+  officer_house_id: number | null;
+}
+
+export interface DesktopUserUpdateInput {
+  role: DesktopUserRole;
+  officer_house_id: number | null;
+}
+
 export interface DesktopPointAwardInput {
   house_id: number;
   event_id: number | null;

@@ -21,6 +21,7 @@ import type {
   DesktopLoginResult,
   DesktopMembershipReport,
   DesktopMembershipReportQuery,
+  DesktopManagedUser,
   DesktopPointAward,
   DesktopPointAwardInput,
   DesktopPointRule,
@@ -29,6 +30,10 @@ import type {
   DesktopStudentInput,
   DesktopStudentListQuery,
   DesktopStudentListResponse,
+  DesktopUserCreateInput,
+  DesktopUserListResponse,
+  DesktopUserQuery,
+  DesktopUserUpdateInput,
 } from "../../shared/api";
 
 declare global {
@@ -68,6 +73,14 @@ declare global {
       voidPointAward: (id: number, reason: string) => Promise<DesktopPointAward>;
       getMembershipReport: (query: DesktopMembershipReportQuery) => Promise<DesktopMembershipReport>;
       getAttendanceReport: (query: DesktopAttendanceReportQuery) => Promise<DesktopAttendanceReport>;
+      listUsers: (query: DesktopUserQuery) => Promise<DesktopUserListResponse>;
+      createUser: (input: DesktopUserCreateInput) => Promise<DesktopManagedUser>;
+      updateUser: (id: number, input: DesktopUserUpdateInput) => Promise<DesktopManagedUser>;
+      approveUser: (id: number) => Promise<DesktopManagedUser>;
+      rejectUser: (id: number, reason: string) => Promise<DesktopManagedUser>;
+      suspendUser: (id: number, reason: string) => Promise<DesktopManagedUser>;
+      reactivateUser: (id: number) => Promise<DesktopManagedUser>;
+      sendUserPasswordReset: (id: number) => Promise<string>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

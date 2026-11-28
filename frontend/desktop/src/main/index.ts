@@ -18,6 +18,7 @@ import type {
   DesktopAttendanceRecord,
   DesktopAttendanceSummary,
   DesktopAuthStatus,
+  DesktopAccountStatus,
   DesktopAttendanceReport,
   DesktopAttendanceReportQuery,
   DesktopEvent,
@@ -33,6 +34,7 @@ import type {
   DesktopHouseListResponse,
   DesktopMembershipReport,
   DesktopMembershipReportQuery,
+  DesktopManagedUser,
   DesktopLoginResult,
   DesktopPointAward,
   DesktopPointAwardInput,
@@ -42,6 +44,11 @@ import type {
   DesktopStudentInput,
   DesktopStudentListQuery,
   DesktopStudentListResponse,
+  DesktopUserCreateInput,
+  DesktopUserListResponse,
+  DesktopUserQuery,
+  DesktopUserRole,
+  DesktopUserUpdateInput,
 } from "../shared/api";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -615,6 +622,105 @@ ipcMain.handle(
   },
 );
 
+ipcMain.handle(
+  "users:list",
+  (event, ...args: unknown[]): Promise<DesktopUserListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isUserQuery(args[0])) {
+      throw new Error("Invalid user-directory request.");
+    }
+    const query = new URLSearchParams({
+      page: String(args[0].page),
+      per_page: String(args[0].per_page),
+    });
+    if (args[0].search !== undefined) query.set("search", args[0].search);
+    if (args[0].role !== undefined) query.set("role", args[0].role);
+    if (args[0].account_status !== undefined) query.set("account_status", args[0].account_status);
+    return getApiClient().get<unknown>(`/users?${query.toString()}`).then((response) => {
+      if (!isUserListResponse(response)) {
+        throw new ApiResponseError("The API returned an invalid user directory.");
+      }
+      return response;
+    });
+  },
+);
+
+ipcMain.handle(
+  "users:create",
+  (event, ...args: unknown[]): Promise<DesktopManagedUser> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isUserCreateInput(args[0])) {
+      throw new Error("Invalid user-creation request.");
+    }
+    return getApiClient().post<unknown>("/users", args[0]).then(readManagedUser);
+  },
+);
+
+ipcMain.handle(
+  "users:update",
+  (event, ...args: unknown[]): Promise<DesktopManagedUser> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isUserUpdateInput(args[1])) {
+      throw new Error("Invalid user-update request.");
+    }
+    return getApiClient().patch<unknown>(`/users/${args[0]}`, args[1]).then(readManagedUser);
+  },
+);
+
+ipcMain.handle(
+  "users:approve",
+  (event, ...args: unknown[]): Promise<DesktopManagedUser> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) throw new Error("Invalid user-approval request.");
+    return getApiClient().post<unknown>(`/users/${args[0]}/approve`).then(readManagedUser);
+  },
+);
+
+ipcMain.handle(
+  "users:reject",
+  (event, ...args: unknown[]): Promise<DesktopManagedUser> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isUserReason(args[1])) {
+      throw new Error("Invalid user-rejection request.");
+    }
+    return getApiClient().post<unknown>(`/users/${args[0]}/reject`, { reason: args[1].trim() }).then(readManagedUser);
+  },
+);
+
+ipcMain.handle(
+  "users:suspend",
+  (event, ...args: unknown[]): Promise<DesktopManagedUser> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isUserReason(args[1])) {
+      throw new Error("Invalid user-suspension request.");
+    }
+    return getApiClient().post<unknown>(`/users/${args[0]}/suspend`, { reason: args[1].trim() }).then(readManagedUser);
+  },
+);
+
+ipcMain.handle(
+  "users:reactivate",
+  (event, ...args: unknown[]): Promise<DesktopManagedUser> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) throw new Error("Invalid user-reactivation request.");
+    return getApiClient().post<unknown>(`/users/${args[0]}/reactivate`).then(readManagedUser);
+  },
+);
+
+ipcMain.handle(
+  "users:password-reset",
+  (event, ...args: unknown[]): Promise<string> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) throw new Error("Invalid password-reset request.");
+    return getApiClient().post<unknown>(`/users/${args[0]}/send-password-reset`).then((response) => {
+      if (typeof response !== "object" || response === null || !("message" in response) || typeof response.message !== "string") {
+        throw new ApiResponseError("The API returned an invalid password-reset response.");
+      }
+      return response.message;
+    });
+  },
+);
+
 ipcMain.handle("points:rules:list", (event, ...args: unknown[]): Promise<DesktopPointRule[]> => {
   assertTrustedSender(event);
   if (args.length) throw new Error("The point-rule list request does not accept arguments.");
@@ -803,6 +909,88 @@ function isAttendanceReportEnvelope(value: unknown): value is { data: DesktopAtt
       )
     )
   );
+}
+
+function isUserQuery(value: unknown): value is DesktopUserQuery {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) => ["page", "per_page", "search", "role", "account_status"].includes(key)) &&
+    Number.isSafeInteger(query.page) && Number(query.page) >= 1 &&
+    Number.isSafeInteger(query.per_page) && Number(query.per_page) >= 1 && Number(query.per_page) <= 100 &&
+    (query.search === undefined || (typeof query.search === "string" && query.search.length <= 150)) &&
+    (query.role === undefined || isUserRole(query.role)) &&
+    (query.account_status === undefined || isAccountStatus(query.account_status))
+  );
+}
+
+function isUserCreateInput(value: unknown): value is DesktopUserCreateInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) => ["full_name", "email", "role", "officer_house_id"].includes(key)) &&
+    typeof input.full_name === "string" && input.full_name.trim().length >= 2 && input.full_name.length <= 150 &&
+    typeof input.email === "string" && input.email.length <= 255 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) &&
+    isUserRole(input.role) &&
+    (input.role === "house_officer" ? isStudentId(input.officer_house_id) : input.officer_house_id === null)
+  );
+}
+
+function isUserUpdateInput(value: unknown): value is DesktopUserUpdateInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) => ["role", "officer_house_id"].includes(key)) &&
+    isUserRole(input.role) &&
+    (input.role === "house_officer" ? isStudentId(input.officer_house_id) : input.officer_house_id === null)
+  );
+}
+
+function isUserReason(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length >= 3 && value.length <= 300;
+}
+
+function isUserRole(value: unknown): value is DesktopUserRole {
+  return value === "admin" || value === "house_officer" || value === "faculty" || value === "student";
+}
+
+function isAccountStatus(value: unknown): value is DesktopAccountStatus {
+  return value === "pending" || value === "active" || value === "suspended" ||
+    value === "deactivated" || value === "invited";
+}
+
+function isManagedUser(value: unknown): value is DesktopManagedUser {
+  return (
+    typeof value === "object" && value !== null &&
+    "id" in value && isStudentId(value.id) &&
+    "full_name" in value && typeof value.full_name === "string" &&
+    "email" in value && typeof value.email === "string" &&
+    "role" in value && isUserRole(value.role) &&
+    "officer_house_id" in value && (isStudentId(value.officer_house_id) || value.officer_house_id === null) &&
+    "is_active" in value && typeof value.is_active === "boolean" &&
+    "account_status" in value && (isAccountStatus(value.account_status) || value.account_status === null) &&
+    "status_reason" in value && (typeof value.status_reason === "string" || value.status_reason === null) &&
+    "last_login_at" in value && (typeof value.last_login_at === "string" || value.last_login_at === null) &&
+    "created_at" in value && (typeof value.created_at === "string" || value.created_at === null)
+  );
+}
+
+function isUserListResponse(value: unknown): value is DesktopUserListResponse {
+  return (
+    typeof value === "object" && value !== null &&
+    "data" in value && Array.isArray(value.data) && value.data.every(isManagedUser) &&
+    "meta" in value && typeof value.meta === "object" && value.meta !== null &&
+    "current_page" in value.meta && Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta && Number.isSafeInteger(value.meta.total)
+  );
+}
+
+function readManagedUser(value: unknown): DesktopManagedUser {
+  if (typeof value !== "object" || value === null || !("data" in value) || !isManagedUser(value.data)) {
+    throw new ApiResponseError("The API returned an invalid user record.");
+  }
+  return value.data;
 }
 
 function isPointRule(value: unknown): value is DesktopPointRule {

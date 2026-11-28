@@ -547,7 +547,7 @@ test("authenticated navigation renders only sections present in server permissio
   );
 });
 
-test("preload exposes only fixed auth operations and no token-bearing method", () => {
+test("preload exposes fixed operations without exposing the administrator auth token", () => {
   const preload = readFileSync(
     path.join(__dirname, "../src/preload/index.ts"),
     "utf8",
@@ -556,6 +556,6 @@ test("preload exposes only fixed auth operations and no token-bearing method", (
   assert.match(preload, /getAuthStatus:/);
   assert.match(preload, /logout:/);
   assert.match(preload, /onAuthExpired:/);
-  assert.doesNotMatch(preload, /token/i);
+  assert.doesNotMatch(preload, /getAuthToken|accessToken|authToken|desktop-auth-token/i);
   assert.doesNotMatch(preload, /fetch|XMLHttpRequest|net\.request/);
 });

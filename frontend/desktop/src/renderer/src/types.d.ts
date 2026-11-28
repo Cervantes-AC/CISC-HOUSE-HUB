@@ -1,6 +1,11 @@
 import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
+  DesktopEvent,
+  DesktopEventInput,
+  DesktopEventListResponse,
+  DesktopEventQrToken,
+  DesktopEventStatus,
   DesktopHouse,
   DesktopHouseAssignment,
   DesktopHouseAssignmentInput,
@@ -32,6 +37,12 @@ declare global {
       deleteHouse: (id: number) => Promise<void>;
       listStudentAssignments: (studentId: number) => Promise<DesktopHouseAssignmentListResponse>;
       assignHouse: (input: DesktopHouseAssignmentInput) => Promise<DesktopHouseAssignment>;
+      listEvents: (query: { page: number; status?: string; search?: string }) => Promise<DesktopEventListResponse>;
+      createEvent: (input: DesktopEventInput) => Promise<DesktopEvent>;
+      updateEvent: (id: number, input: DesktopEventInput) => Promise<DesktopEvent>;
+      changeEventStatus: (id: number, status: DesktopEventStatus) => Promise<DesktopEvent>;
+      deleteEvent: (id: number) => Promise<void>;
+      getEventQrToken: (id: number) => Promise<DesktopEventQrToken>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

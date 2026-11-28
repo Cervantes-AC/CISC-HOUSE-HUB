@@ -1008,6 +1008,51 @@ h1 {
   gap: 16px;
 }
 
+.event-description-field {
+  grid-column: span 2;
+}
+
+.event-description-field textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 9px 10px;
+  border: 1px solid #dfe4ed;
+  border-radius: 7px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.event-house-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.event-house-options legend {
+  padding: 0 5px;
+  color: #53627d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.event-house-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #53627d;
+  font-size: 12px;
+}
+
+.event-qr-panel code {
+  overflow-wrap: anywhere;
+}
+
 .assignment-layout > .student-form {
   margin-bottom: 0;
 }
@@ -1181,6 +1226,10 @@ h1 {
   }
 
   .house-description-field {
+    grid-column: auto;
+  }
+
+  .event-description-field {
     grid-column: auto;
   }
 }

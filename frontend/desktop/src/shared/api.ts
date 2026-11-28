@@ -148,3 +148,47 @@ export interface DesktopHouseAssignmentListResponse {
     total: number;
   };
 }
+
+export type DesktopEventStatus =
+  | "draft"
+  | "scheduled"
+  | "ongoing"
+  | "completed"
+  | "cancelled";
+
+export interface DesktopEvent {
+  id: number;
+  title: string;
+  description: string | null;
+  venue_name: string;
+  starts_at: string;
+  ends_at: string;
+  status: DesktopEventStatus;
+  houses?: DesktopHouse[];
+}
+
+export interface DesktopEventInput {
+  title: string;
+  description: string | null;
+  venue_name: string;
+  starts_at: string;
+  ends_at: string;
+  house_ids: number[];
+}
+
+export interface DesktopEventListResponse {
+  data: DesktopEvent[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+  };
+}
+
+export interface DesktopEventQrToken {
+  event_id: number;
+  token: string;
+  short_code: string;
+  expires_at: string;
+  rotation_secs: number;
+}

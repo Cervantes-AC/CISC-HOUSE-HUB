@@ -14,6 +14,11 @@ import { EncryptedTokenStore } from "./auth/EncryptedTokenStore";
 import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
+  DesktopEvent,
+  DesktopEventInput,
+  DesktopEventListResponse,
+  DesktopEventQrToken,
+  DesktopEventStatus,
   DesktopHouse,
   DesktopHouseAssignment,
   DesktopHouseAssignmentInput,
@@ -379,6 +384,181 @@ ipcMain.handle(
       .then(readHouseAssignmentResponse);
   },
 );
+
+ipcMain.handle(
+  "events:list",
+  (event, ...args: unknown[]): Promise<DesktopEventListResponse> => {
+    assertTrustedSender(event);
+    if (!isEventListQuery(args[0]) || args.length !== 1) {
+      throw new Error("Invalid event-list request.");
+    }
+
+    const query = new URLSearchParams({
+      page: String(args[0].page),
+      per_page: "25",
+    });
+    if (args[0].status) query.set("status", args[0].status);
+    if (args[0].search) query.set("search", args[0].search);
+    return getApiClient()
+      .get<unknown>(`/events?${query.toString()}`)
+      .then((response) => {
+        if (!isEventListResponse(response)) {
+          throw new ApiResponseError("The API returned an invalid event list.");
+        }
+        return response;
+      });
+  },
+);
+
+ipcMain.handle(
+  "events:create",
+  (event, ...args: unknown[]): Promise<DesktopEvent> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isEventInput(args[0])) {
+      throw new Error("Invalid event creation request.");
+    }
+    return getApiClient().post<unknown>("/events", args[0]).then(readEventResponse);
+  },
+);
+
+ipcMain.handle(
+  "events:update",
+  (event, ...args: unknown[]): Promise<DesktopEvent> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isEventInput(args[1])) {
+      throw new Error("Invalid event update request.");
+    }
+    return getApiClient()
+      .put<unknown>(`/events/${args[0]}`, args[1])
+      .then(readEventResponse);
+  },
+);
+
+ipcMain.handle(
+  "events:status",
+  (event, ...args: unknown[]): Promise<DesktopEvent> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isEventStatus(args[1])) {
+      throw new Error("Invalid event status request.");
+    }
+    return getApiClient()
+      .patch<unknown>(`/events/${args[0]}/status`, { status: args[1] })
+      .then(readEventResponse);
+  },
+);
+
+ipcMain.handle(
+  "events:delete",
+  (event, ...args: unknown[]): Promise<void> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid event deletion request.");
+    }
+    return getApiClient().delete<void>(`/events/${args[0]}`);
+  },
+);
+
+ipcMain.handle(
+  "events:qr-token",
+  (event, ...args: unknown[]): Promise<DesktopEventQrToken> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid event QR-token request.");
+    }
+    return getApiClient()
+      .get<unknown>(`/events/${args[0]}/qr-token`)
+      .then((response) => {
+        if (!isEventQrTokenResponse(response)) {
+          throw new ApiResponseError("The API returned an invalid event QR token.");
+        }
+        return response.data;
+      });
+  },
+);
+
+function isEventStatus(value: unknown): value is DesktopEventStatus {
+  return ["draft", "scheduled", "ongoing", "completed", "cancelled"].includes(
+    String(value),
+  );
+}
+
+function isEventListQuery(
+  value: unknown,
+): value is { page: number; status?: string; search?: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) => ["page", "status", "search"].includes(key)) &&
+    Number.isSafeInteger(query.page) &&
+    Number(query.page) > 0 &&
+    (query.status === undefined || isEventStatus(query.status)) &&
+    (query.search === undefined || (typeof query.search === "string" && query.search.length <= 100))
+  );
+}
+
+function isEventInput(value: unknown): value is DesktopEventInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) =>
+      ["title", "description", "venue_name", "starts_at", "ends_at", "house_ids"].includes(key),
+    ) &&
+    typeof input.title === "string" && input.title.trim().length > 0 && input.title.length <= 200 &&
+    (input.description === null || typeof input.description === "string") &&
+    typeof input.venue_name === "string" && input.venue_name.trim().length > 0 && input.venue_name.length <= 200 &&
+    typeof input.starts_at === "string" && Number.isFinite(Date.parse(input.starts_at)) &&
+    typeof input.ends_at === "string" && Number.isFinite(Date.parse(input.ends_at)) &&
+    Array.isArray(input.house_ids) && input.house_ids.length > 0 &&
+    input.house_ids.every(isStudentId) &&
+    new Set(input.house_ids).size === input.house_ids.length
+  );
+}
+
+function isEvent(value: unknown): value is DesktopEvent {
+  return (
+    typeof value === "object" && value !== null &&
+    "id" in value && isStudentId(value.id) &&
+    "title" in value && typeof value.title === "string" &&
+    "description" in value && (typeof value.description === "string" || value.description === null) &&
+    "venue_name" in value && typeof value.venue_name === "string" &&
+    "starts_at" in value && typeof value.starts_at === "string" &&
+    "ends_at" in value && typeof value.ends_at === "string" &&
+    "status" in value && isEventStatus(value.status) &&
+    (!("houses" in value) || (Array.isArray(value.houses) && value.houses.every(isHouse)))
+  );
+}
+
+function readEventResponse(value: unknown): DesktopEvent {
+  if (typeof value !== "object" || value === null || !("data" in value) || !isEvent(value.data)) {
+    throw new ApiResponseError("The API returned an invalid event record.");
+  }
+  return value.data;
+}
+
+function isEventListResponse(value: unknown): value is DesktopEventListResponse {
+  return (
+    typeof value === "object" && value !== null &&
+    "data" in value && Array.isArray(value.data) && value.data.every(isEvent) &&
+    "meta" in value && typeof value.meta === "object" && value.meta !== null &&
+    "current_page" in value.meta && Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta && Number.isSafeInteger(value.meta.total)
+  );
+}
+
+function isEventQrTokenResponse(
+  value: unknown,
+): value is { data: DesktopEventQrToken } {
+  return (
+    typeof value === "object" && value !== null && "data" in value &&
+    typeof value.data === "object" && value.data !== null &&
+    "event_id" in value.data && isStudentId(value.data.event_id) &&
+    "token" in value.data && typeof value.data.token === "string" &&
+    "short_code" in value.data && typeof value.data.short_code === "string" &&
+    "expires_at" in value.data && typeof value.data.expires_at === "string" &&
+    "rotation_secs" in value.data && Number.isSafeInteger(value.data.rotation_secs)
+  );
+}
 
 function isHouseAssignmentInput(value: unknown): value is DesktopHouseAssignmentInput {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

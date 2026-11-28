@@ -2,6 +2,11 @@ import { contextBridge, ipcRenderer } from "electron";
 import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
+  DesktopEvent,
+  DesktopEventInput,
+  DesktopEventListResponse,
+  DesktopEventQrToken,
+  DesktopEventStatus,
   DesktopHouse,
   DesktopHouseAssignment,
   DesktopHouseAssignmentInput,
@@ -47,6 +52,18 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("assignments:list", studentId) as Promise<DesktopHouseAssignmentListResponse>,
     assignHouse: (input: DesktopHouseAssignmentInput) =>
       ipcRenderer.invoke("assignments:create", input) as Promise<DesktopHouseAssignment>,
+    listEvents: (query: { page: number; status?: string; search?: string }) =>
+      ipcRenderer.invoke("events:list", query) as Promise<DesktopEventListResponse>,
+    createEvent: (input: DesktopEventInput) =>
+      ipcRenderer.invoke("events:create", input) as Promise<DesktopEvent>,
+    updateEvent: (id: number, input: DesktopEventInput) =>
+      ipcRenderer.invoke("events:update", id, input) as Promise<DesktopEvent>,
+    changeEventStatus: (id: number, status: DesktopEventStatus) =>
+      ipcRenderer.invoke("events:status", id, status) as Promise<DesktopEvent>,
+    deleteEvent: (id: number) =>
+      ipcRenderer.invoke("events:delete", id) as Promise<void>,
+    getEventQrToken: (id: number) =>
+      ipcRenderer.invoke("events:qr-token", id) as Promise<DesktopEventQrToken>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

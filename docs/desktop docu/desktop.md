@@ -14,7 +14,8 @@ Implemented so far:
 3. Permission-filtered administration navigation, student roster management
    (search, filters, pagination, create, edit/reactivate, audited soft
    deactivation), and house identity management (list, create, update, and
-   guarded deletion), plus house assignment and transfer history.
+   guarded deletion), house assignment/transfer history, and event
+   administration with lifecycle transitions and the rotating check-in code.
 
 The remaining module screens are being delivered independently so each feature
 can be tested, documented, and committed without coupling unrelated changes.
@@ -256,7 +257,7 @@ and never run test migrations against development or production data.
 
 ## Current gaps and validation
 
-- Student, house, and house assignment management are implemented. The
+- Student, house, house assignment, and event management are implemented. The
   remaining module screens and interactions are to be delivered using the
   sequence above.
 - Review every backend route's desktop permission middleware as each client

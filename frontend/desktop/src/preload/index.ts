@@ -3,6 +3,9 @@ import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
   DesktopHouse,
+  DesktopHouseAssignment,
+  DesktopHouseAssignmentInput,
+  DesktopHouseAssignmentListResponse,
   DesktopHouseInput,
   DesktopHouseListResponse,
   DesktopLoginResult,
@@ -40,6 +43,10 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("houses:update", id, input) as Promise<DesktopHouse>,
     deleteHouse: (id: number) =>
       ipcRenderer.invoke("houses:delete", id) as Promise<void>,
+    listStudentAssignments: (studentId: number) =>
+      ipcRenderer.invoke("assignments:list", studentId) as Promise<DesktopHouseAssignmentListResponse>,
+    assignHouse: (input: DesktopHouseAssignmentInput) =>
+      ipcRenderer.invoke("assignments:create", input) as Promise<DesktopHouseAssignment>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

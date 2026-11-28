@@ -15,6 +15,9 @@ import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
   DesktopHouse,
+  DesktopHouseAssignment,
+  DesktopHouseAssignmentInput,
+  DesktopHouseAssignmentListResponse,
   DesktopHouseInput,
   DesktopHouseListResponse,
   DesktopLoginResult,
@@ -343,6 +346,108 @@ ipcMain.handle(
     return getApiClient().delete<void>(`/houses/${args[0]}`);
   },
 );
+
+ipcMain.handle(
+  "assignments:list",
+  (event, ...args: unknown[]): Promise<DesktopHouseAssignmentListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid student assignment-history request.");
+    }
+
+    return getApiClient()
+      .get<unknown>(`/students/${args[0]}/house-assignments?per_page=100`)
+      .then((response) => {
+        if (!isHouseAssignmentListResponse(response)) {
+          throw new ApiResponseError("The API returned invalid assignment history.");
+        }
+        return response;
+      });
+  },
+);
+
+ipcMain.handle(
+  "assignments:create",
+  (event, ...args: unknown[]): Promise<DesktopHouseAssignment> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isHouseAssignmentInput(args[0])) {
+      throw new Error("Invalid house assignment request.");
+    }
+
+    return getApiClient()
+      .post<unknown>("/house-assignments", args[0])
+      .then(readHouseAssignmentResponse);
+  },
+);
+
+function isHouseAssignmentInput(value: unknown): value is DesktopHouseAssignmentInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) => ["student_id", "house_id", "reason"].includes(key)) &&
+    isStudentId(input.student_id) &&
+    isStudentId(input.house_id) &&
+    (input.reason === null || (typeof input.reason === "string" && input.reason.length <= 300))
+  );
+}
+
+function isHouseAssignment(value: unknown): value is DesktopHouseAssignment {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    isStudentId(value.id) &&
+    "student_id" in value &&
+    isStudentId(value.student_id) &&
+    "house_id" in value &&
+    isStudentId(value.house_id) &&
+    "house_name" in value &&
+    (typeof value.house_name === "string" || value.house_name === null) &&
+    "assigned_at" in value &&
+    (typeof value.assigned_at === "string" || value.assigned_at === null) &&
+    "ended_at" in value &&
+    (typeof value.ended_at === "string" || value.ended_at === null) &&
+    "reason" in value &&
+    (typeof value.reason === "string" || value.reason === null) &&
+    "is_current" in value &&
+    typeof value.is_current === "boolean"
+  );
+}
+
+function readHouseAssignmentResponse(value: unknown): DesktopHouseAssignment {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value) ||
+    !isHouseAssignment(value.data)
+  ) {
+    throw new ApiResponseError("The API returned an invalid assignment record.");
+  }
+  return value.data;
+}
+
+function isHouseAssignmentListResponse(
+  value: unknown,
+): value is DesktopHouseAssignmentListResponse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "data" in value &&
+    Array.isArray(value.data) &&
+    value.data.every(isHouseAssignment) &&
+    "meta" in value &&
+    typeof value.meta === "object" &&
+    value.meta !== null &&
+    "current_page" in value.meta &&
+    Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta &&
+    Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta &&
+    Number.isSafeInteger(value.meta.total)
+  );
+}
 
 function isHouseInput(value: unknown): value is DesktopHouseInput {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

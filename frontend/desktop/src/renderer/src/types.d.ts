@@ -2,6 +2,9 @@ import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
   DesktopHouse,
+  DesktopHouseAssignment,
+  DesktopHouseAssignmentInput,
+  DesktopHouseAssignmentListResponse,
   DesktopHouseInput,
   DesktopHouseListResponse,
   DesktopLoginResult,
@@ -27,6 +30,8 @@ declare global {
       createHouse: (input: DesktopHouseInput) => Promise<DesktopHouse>;
       updateHouse: (id: number, input: DesktopHouseInput) => Promise<DesktopHouse>;
       deleteHouse: (id: number) => Promise<void>;
+      listStudentAssignments: (studentId: number) => Promise<DesktopHouseAssignmentListResponse>;
+      assignHouse: (input: DesktopHouseAssignmentInput) => Promise<DesktopHouseAssignment>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

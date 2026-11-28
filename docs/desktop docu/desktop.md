@@ -14,7 +14,7 @@ Implemented so far:
 3. Permission-filtered administration navigation, student roster management
    (search, filters, pagination, create, edit/reactivate, audited soft
    deactivation), and house identity management (list, create, update, and
-   guarded deletion).
+   guarded deletion), plus house assignment and transfer history.
 
 The remaining module screens are being delivered independently so each feature
 can be tested, documented, and committed without coupling unrelated changes.
@@ -256,8 +256,9 @@ and never run test migrations against development or production data.
 
 ## Current gaps and validation
 
-- Student and house management are implemented. The remaining module screens
-  and interactions are to be delivered using the sequence above.
+- Student, house, and house assignment management are implemented. The
+  remaining module screens and interactions are to be delivered using the
+  sequence above.
 - Review every backend route's desktop permission middleware as each client
   capability is integrated; backend policies remain authoritative.
 - The Laravel test suite requires working credentials for the dedicated

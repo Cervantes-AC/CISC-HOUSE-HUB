@@ -122,3 +122,29 @@ export interface DesktopHouseListResponse {
     total: number;
   };
 }
+
+export interface DesktopHouseAssignment {
+  id: number;
+  student_id: number;
+  house_id: number;
+  house_name: string | null;
+  assigned_at: string | null;
+  ended_at: string | null;
+  reason: string | null;
+  is_current: boolean;
+}
+
+export interface DesktopHouseAssignmentInput {
+  student_id: number;
+  house_id: number;
+  reason: string | null;
+}
+
+export interface DesktopHouseAssignmentListResponse {
+  data: DesktopHouseAssignment[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+  };
+}

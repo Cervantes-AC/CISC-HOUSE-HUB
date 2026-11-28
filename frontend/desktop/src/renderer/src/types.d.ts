@@ -1,5 +1,9 @@
 import type {
   ApiConnectionStatus,
+  DesktopAttendanceInput,
+  DesktopAttendanceListResponse,
+  DesktopAttendanceRecord,
+  DesktopAttendanceSummary,
   DesktopAuthStatus,
   DesktopEvent,
   DesktopEventInput,
@@ -43,6 +47,10 @@ declare global {
       changeEventStatus: (id: number, status: DesktopEventStatus) => Promise<DesktopEvent>;
       deleteEvent: (id: number) => Promise<void>;
       getEventQrToken: (id: number) => Promise<DesktopEventQrToken>;
+      listAttendance: (eventId: number) => Promise<DesktopAttendanceListResponse>;
+      getAttendanceSummary: (eventId: number) => Promise<DesktopAttendanceSummary>;
+      recordAttendance: (eventId: number, input: DesktopAttendanceInput) => Promise<DesktopAttendanceRecord>;
+      correctAttendance: (id: number, reason: string) => Promise<void>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

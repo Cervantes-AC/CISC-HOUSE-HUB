@@ -192,3 +192,35 @@ export interface DesktopEventQrToken {
   expires_at: string;
   rotation_secs: number;
 }
+
+export interface DesktopAttendanceRecord {
+  id: number;
+  event_id: number;
+  student_id: number;
+  house_id: number;
+  method: string | null;
+  checked_in_at: string | null;
+  manual_reason: string | null;
+  student?: { student_number: string | null; name: string | null };
+  house?: DesktopHouse;
+}
+
+export interface DesktopAttendanceInput {
+  student_id: number;
+  reason: string;
+}
+
+export interface DesktopAttendanceListResponse {
+  data: DesktopAttendanceRecord[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+  };
+}
+
+export interface DesktopAttendanceSummary {
+  event_id: number;
+  total: number;
+  by_house: Array<{ house_id: number; present: number }>;
+}

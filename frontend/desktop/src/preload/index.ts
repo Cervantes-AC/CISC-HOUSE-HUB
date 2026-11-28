@@ -1,6 +1,10 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type {
   ApiConnectionStatus,
+  DesktopAttendanceInput,
+  DesktopAttendanceListResponse,
+  DesktopAttendanceRecord,
+  DesktopAttendanceSummary,
   DesktopAuthStatus,
   DesktopEvent,
   DesktopEventInput,
@@ -64,6 +68,14 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("events:delete", id) as Promise<void>,
     getEventQrToken: (id: number) =>
       ipcRenderer.invoke("events:qr-token", id) as Promise<DesktopEventQrToken>,
+    listAttendance: (eventId: number) =>
+      ipcRenderer.invoke("attendance:list", eventId) as Promise<DesktopAttendanceListResponse>,
+    getAttendanceSummary: (eventId: number) =>
+      ipcRenderer.invoke("attendance:summary", eventId) as Promise<DesktopAttendanceSummary>,
+    recordAttendance: (eventId: number, input: DesktopAttendanceInput) =>
+      ipcRenderer.invoke("attendance:record", eventId, input) as Promise<DesktopAttendanceRecord>,
+    correctAttendance: (id: number, reason: string) =>
+      ipcRenderer.invoke("attendance:correct", id, reason) as Promise<void>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

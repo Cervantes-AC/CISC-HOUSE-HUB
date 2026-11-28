@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { DesktopPermission, DesktopUser } from "../../../shared/api";
 import { getVisibleAdminNavigation } from "../components/adminNavigation";
 import { AssignmentsPage } from "../pages/AssignmentsPage";
+import { AttendancePage } from "../pages/AttendancePage";
 import { EventsPage } from "../pages/EventsPage";
 import { HousesPage } from "../pages/HousesPage";
 import { StudentsPage } from "../pages/StudentsPage";
@@ -78,6 +79,8 @@ export function AdminWorkspace({
           <AssignmentsPage canCreate={permissions.includes("assignments.create")} />
         ) : activeItem.id === "events" ? (
           <EventsPage canManage={permissions.includes("events.manage")} />
+        ) : activeItem.id === "attendance" ? (
+          <AttendancePage canManage={permissions.includes("attendance.manage")} />
         ) : (
           <section className="module-page" aria-labelledby="module-title">
             <p className="eyebrow">ADMINISTRATION</p>

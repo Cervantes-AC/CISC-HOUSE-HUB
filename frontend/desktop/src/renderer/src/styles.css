@@ -1053,6 +1053,55 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.attendance-toolbar {
+  justify-content: space-between;
+}
+
+.attendance-toolbar > label {
+  min-width: min(100%, 350px);
+}
+
+.attendance-total {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #eef2f8;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.attendance-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.attendance-summary > div {
+  display: flex;
+  min-width: 120px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #53627d;
+  font-size: 12px;
+}
+
+.attendance-summary strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.attendance-form h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+}
+
 .assignment-layout > .student-form {
   margin-bottom: 0;
 }

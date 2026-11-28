@@ -13,6 +13,10 @@ import { DesktopAuthService } from "./auth/DesktopAuthService";
 import { EncryptedTokenStore } from "./auth/EncryptedTokenStore";
 import type {
   ApiConnectionStatus,
+  DesktopAttendanceInput,
+  DesktopAttendanceListResponse,
+  DesktopAttendanceRecord,
+  DesktopAttendanceSummary,
   DesktopAuthStatus,
   DesktopEvent,
   DesktopEventInput,
@@ -475,6 +479,150 @@ ipcMain.handle(
       });
   },
 );
+
+ipcMain.handle(
+  "attendance:list",
+  (event, ...args: unknown[]): Promise<DesktopAttendanceListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid attendance-list request.");
+    }
+    return getApiClient()
+      .get<unknown>(`/events/${args[0]}/attendance?per_page=100`)
+      .then((response) => {
+        if (!isAttendanceListResponse(response)) {
+          throw new ApiResponseError("The API returned an invalid attendance list.");
+        }
+        return response;
+      });
+  },
+);
+
+ipcMain.handle(
+  "attendance:summary",
+  (event, ...args: unknown[]): Promise<DesktopAttendanceSummary> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid attendance-summary request.");
+    }
+    return getApiClient()
+      .get<unknown>(`/events/${args[0]}/attendance/summary`)
+      .then((response) => {
+        if (!isAttendanceSummaryResponse(response)) {
+          throw new ApiResponseError("The API returned an invalid attendance summary.");
+        }
+        return response.data;
+      });
+  },
+);
+
+ipcMain.handle(
+  "attendance:record",
+  (event, ...args: unknown[]): Promise<DesktopAttendanceRecord> => {
+    assertTrustedSender(event);
+    if (
+      args.length !== 2 ||
+      !isStudentId(args[0]) ||
+      !isAttendanceInput(args[1])
+    ) {
+      throw new Error("Invalid manual attendance request.");
+    }
+    return getApiClient()
+      .post<unknown>(`/events/${args[0]}/attendance`, args[1])
+      .then(readAttendanceResponse);
+  },
+);
+
+ipcMain.handle(
+  "attendance:correct",
+  (event, ...args: unknown[]): Promise<void> => {
+    assertTrustedSender(event);
+    if (
+      args.length !== 2 ||
+      !isStudentId(args[0]) ||
+      typeof args[1] !== "string" ||
+      args[1].trim().length === 0 ||
+      args[1].length > 300
+    ) {
+      throw new Error("Invalid attendance correction request.");
+    }
+    return getApiClient().delete<void>(`/attendance/${args[0]}`, {
+      reason: args[1].trim(),
+    });
+  },
+);
+
+function isAttendanceInput(value: unknown): value is DesktopAttendanceInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) => ["student_id", "reason"].includes(key)) &&
+    isStudentId(input.student_id) &&
+    typeof input.reason === "string" &&
+    input.reason.trim().length > 0 &&
+    input.reason.length <= 300
+  );
+}
+
+function isAttendanceRecord(value: unknown): value is DesktopAttendanceRecord {
+  if (
+    typeof value !== "object" || value === null ||
+    !("id" in value) || !isStudentId(value.id) ||
+    !("event_id" in value) || !isStudentId(value.event_id) ||
+    !("student_id" in value) || !isStudentId(value.student_id) ||
+    !("house_id" in value) || !isStudentId(value.house_id) ||
+    !("method" in value) || (typeof value.method !== "string" && value.method !== null) ||
+    !("checked_in_at" in value) || (typeof value.checked_in_at !== "string" && value.checked_in_at !== null) ||
+    !("manual_reason" in value) || (typeof value.manual_reason !== "string" && value.manual_reason !== null)
+  ) return false;
+
+  if ("student" in value && value.student !== null) {
+    if (
+      typeof value.student !== "object" ||
+      !("student_number" in value.student) ||
+      (typeof value.student.student_number !== "string" && value.student.student_number !== null) ||
+      !("name" in value.student) ||
+      (typeof value.student.name !== "string" && value.student.name !== null)
+    ) return false;
+  }
+  return !("house" in value) || value.house === null || isHouse(value.house);
+}
+
+function readAttendanceResponse(value: unknown): DesktopAttendanceRecord {
+  if (
+    typeof value !== "object" || value === null ||
+    !("data" in value) || !isAttendanceRecord(value.data)
+  ) throw new ApiResponseError("The API returned an invalid attendance record.");
+  return value.data;
+}
+
+function isAttendanceListResponse(value: unknown): value is DesktopAttendanceListResponse {
+  return (
+    typeof value === "object" && value !== null &&
+    "data" in value && Array.isArray(value.data) && value.data.every(isAttendanceRecord) &&
+    "meta" in value && typeof value.meta === "object" && value.meta !== null &&
+    "current_page" in value.meta && Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta && Number.isSafeInteger(value.meta.total)
+  );
+}
+
+function isAttendanceSummaryResponse(
+  value: unknown,
+): value is { data: DesktopAttendanceSummary } {
+  return (
+    typeof value === "object" && value !== null && "data" in value &&
+    typeof value.data === "object" && value.data !== null &&
+    "event_id" in value.data && isStudentId(value.data.event_id) &&
+    "total" in value.data && Number.isSafeInteger(value.data.total) &&
+    "by_house" in value.data && Array.isArray(value.data.by_house) &&
+    value.data.by_house.every((row) =>
+      typeof row === "object" && row !== null &&
+      "house_id" in row && isStudentId(row.house_id) &&
+      "present" in row && Number.isSafeInteger(row.present),
+    )
+  );
+}
 
 function isEventStatus(value: unknown): value is DesktopEventStatus {
   return ["draft", "scheduled", "ongoing", "completed", "cancelled"].includes(

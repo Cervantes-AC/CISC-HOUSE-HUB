@@ -14,8 +14,9 @@ Implemented so far:
 3. Permission-filtered administration navigation, student roster management
    (search, filters, pagination, create, edit/reactivate, audited soft
    deactivation), and house identity management (list, create, update, and
-   guarded deletion), house assignment/transfer history, and event
-   administration with lifecycle transitions and the rotating check-in code.
+   guarded deletion), house assignment/transfer history, event lifecycle and
+   rotating check-in code display, and event attendance review with manual
+   audited records and corrections.
 
 The remaining module screens are being delivered independently so each feature
 can be tested, documented, and committed without coupling unrelated changes.
@@ -257,9 +258,11 @@ and never run test migrations against development or production data.
 
 ## Current gaps and validation
 
-- Student, house, house assignment, and event management are implemented. The
-  remaining module screens and interactions are to be delivered using the
-  sequence above.
+- Student, house, assignment, event, and attendance management are implemented.
+  QR verification remains server-side and is performed by the student app; the
+  desktop can display the event's rotating code and manage staff-recorded
+  corrections. Remaining module screens are to be delivered using the sequence
+  above.
 - Review every backend route's desktop permission middleware as each client
   capability is integrated; backend policies remain authoritative.
 - The Laravel test suite requires working credentials for the dedicated

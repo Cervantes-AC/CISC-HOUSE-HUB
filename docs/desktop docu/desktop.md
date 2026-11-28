@@ -6,20 +6,25 @@ The desktop application is the administrator-only Electron client for the
 College House Management System. It uses the existing Laravel REST API and
 database; it does not have a separate database or user store.
 
-Implemented so far:
+Implemented administrator modules:
 
-1. Electron, React, TypeScript, Vite, and electron-builder initialization.
-2. Main-process Laravel API client, health check, and administrator login using
-   Sanctum personal access tokens.
-3. Permission-filtered administration navigation, student roster management
-   (search, filters, pagination, create, edit/reactivate, audited soft
-   deactivation), and house identity management (list, create, update, and
-   guarded deletion), house assignment/transfer history, event lifecycle and
-   rotating check-in code display, event attendance review with manual audited
-   records and corrections, point-rule management, append-only award/void
-   workflows, house rankings, read-only membership and attendance reports, and
-   user account review and lifecycle actions, plus announcement drafting,
-   audience targeting, publishing, archiving, and protected audit-log review.
+- Student roster search, filters, pagination, create/update, reactivation, and
+  audited soft deactivation.
+- House identity management and guarded deletion; student house assignments
+  and transfer history.
+- Event creation/editing and lifecycle transitions; attendance review,
+  audited manual records/corrections, and rotating QR check-in code display.
+- Point rules, append-only awards and reasoned voids, and house rankings.
+- Read-only membership and bounded attendance reports.
+- User account creation, role assignment, approvals, rejection, suspension,
+  reactivation, and broker password-reset requests.
+- Announcement drafting, house audience targeting, publishing, pinning, and
+  archiving.
+- Filterable, paginated, read-only audit history with before/after details.
+
+The renderer exposes only fixed preload operations. API credentials remain in
+the Electron main process, while the Laravel policies and desktop permission
+middleware remain authoritative.
 
 Each module is delivered independently so features can be tested, documented,
 and committed without coupling unrelated changes.
@@ -86,11 +91,11 @@ The BrowserWindow continues to use:
 - `nodeIntegration: false`
 - `sandbox: true`
 
-The preload exposes fixed methods for application version, API health,
-administrator login, authentication status, logout, and session-expiry
-notifications. It does not expose arbitrary HTTP, filesystem, or Node APIs.
-IPC handlers validate the sender/frame and arguments. Only the main process
-handles API credentials and tokens.
+The preload exposes fixed methods for authentication, session-expiry
+notifications, and each integrated administrator module. It does not expose
+arbitrary HTTP, filesystem, or Node APIs. IPC handlers validate the
+sender/frame and arguments. Only the main process handles API credentials and
+tokens.
 
 ### Sanctum desktop authentication
 
@@ -191,26 +196,31 @@ were changed for desktop integration/auth/RBAC work.
 
 ## Tests and verification
 
-Desktop validation last completed successfully before the points module:
+Desktop validation last completed successfully after all module screens:
 
 - `npm run typecheck`
-- `npm test` — 21 tests passed at that checkpoint, including login validation/loading, navigation
-  filtering, secure storage, token non-exposure, session restore/logout,
-  HTTP 401 cleanup, and common API error responses.
+- `npm test` — 46 tests passed, including module workflows, permission-hidden
+  actions, filters, pagination, confirmations, and audited lifecycle behavior.
 - `npm run build`
-- `npm run dev` — Electron started and the renderer returned HTTP 200.
+- `npm run dist` — Windows x64 NSIS installer generated at
+  `frontend/desktop/release/CISC House Hub Admin Setup 0.1.0.exe`.
 
-The points module adds focused coverage for ledger voiding and permission-hidden
-write actions. Re-run the desktop checks after integrating each remaining
-module.
+The generated installer is unsigned and currently uses Electron's default
+application icon. Configure the organization's code-signing certificate and
+branded icon before distributing it to users. The installer has been packaged
+but not installed and UAT-tested on a clean Windows profile.
 
 Laravel route registration, PHP syntax checks, and Pint formatting checks
-completed successfully. `php artisan test` could not execute its assertions:
-the configured `cisc_house_hub_test` PostgreSQL connection rejected the
-`cisc_app` credentials. The backend feature tests are present in
-`backend/tests/Feature/Api/Auth/DesktopAuthTest.php`, including desktop role
-and permission checks and existing session behavior; rerun them when the
-dedicated test database is correctly configured.
+completed successfully. `php artisan test --filter=AnnouncementTest` could
+not initialize the test database because this PHP CLI cannot load the
+`pdo_pgsql` driver. On an earlier temporary driver-enabled attempt, PostgreSQL
+rejected the configured `cisc_app` credentials for `cisc_house_hub_test`.
+Database credentials were not changed. Backend feature coverage includes
+`backend/tests/Feature/Api/Auth/DesktopAuthTest.php` for desktop roles and
+permissions and `backend/tests/Feature/Api/Announcements/AnnouncementTest.php`
+for announcement lifecycle, including the new general-audience house-change
+case. Rerun these and the full suite when the PHP PostgreSQL driver and
+dedicated test database are correctly configured.
 
 Run backend validation from `backend/`:
 
@@ -241,8 +251,8 @@ Conventional Commit. Keep the sequence visible in PR descriptions:
 8. `feat(desktop): add user management` — review and account lifecycle (implemented).
 9. `feat(desktop): add announcement management` — draft, publish, and archive (implemented).
 10. `feat(desktop): add audit log viewer` — protected audit history and detail (implemented).
-11. `feat(desktop): complete module navigation and UAT docs` — route all
-    authorized sections and publish the final release/UAT checklist.
+11. `docs(desktop): finalize admin UAT and packaging guidance` — module status,
+    installer verification, and release checklist (this documentation step).
 
 Commit only after the step's tests and type checking pass. Do not combine a
 failed database setup with application changes; use a dedicated test database
@@ -265,22 +275,24 @@ and never run test migrations against development or production data.
 
 ## Current gaps and validation
 
-- Student, house, assignment, event, attendance, points, rankings, membership,
-  attendance-report, and user-management screens are implemented. User
-  lifecycle actions use the audited backend endpoints; new accounts start
-  pending, and passwords remain on the server's broker reset flow. Reports are
-  read-only and retain the API's 365-day attendance window and server-side
-  house scoping. Announcement drafts and lifecycle transitions are integrated;
-  publishing/archiving are confirmed and do not delete history. QR verification
-  remains server-side and is performed by the student app; the desktop can
-  display the event's rotating code and manage staff-recorded corrections.
-  Audit-log review is read-only, supports whitelisted filters and pagination,
-  and displays immutable before/after values in a detail view. Packaging, full
-  final UAT, and remaining release verification are the outstanding steps.
-- Review every backend route's desktop permission middleware as each client
-  capability is integrated; backend policies remain authoritative.
-- The Laravel test suite requires working credentials for the dedicated
-  PostgreSQL test database. Configure local credentials without committing
-  `.env` files, then run `php artisan test`.
-- Run desktop `npm run typecheck`, `npm test`, `npm run build`, and `npm run
-  dist` after the feature set is complete.
+- All requested administrator module screens and navigation routes are
+  implemented. User lifecycle actions use audited backend endpoints; new
+  accounts start pending, and passwords remain on the server's broker reset
+  flow. Reports are read-only and retain the API's 365-day attendance window
+  and server-side house scoping. Announcement publishing and archiving are
+  confirmed and retain history. Audit-log review is read-only, supports
+  whitelisted filters and pagination, and displays immutable before/after
+  values in a detail view.
+- QR token generation and verification remain server-side; the desktop
+  displays the rotating event code, while the student app performs scan and
+  check-in verification.
+- A Windows x64 NSIS installer builds successfully. Clean-profile install/UAT,
+  application signing, a branded icon, and production API configuration remain
+  release-owner tasks.
+- Desktop module routes are protected by the matching permission middleware
+  and continue through their existing backend policies and validation.
+- Rerun Laravel tests after enabling `pdo_pgsql` for the PHP CLI and configuring
+  valid credentials for the dedicated PostgreSQL test database. Keep local
+  credentials out of version control; do not test against production data.
+- The final desktop `npm run typecheck`, `npm test`, `npm run build`, and
+  `npm run dist` checks passed; rerun them when making further changes.

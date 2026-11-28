@@ -18,6 +18,8 @@ import type {
   DesktopAttendanceRecord,
   DesktopAttendanceSummary,
   DesktopAuthStatus,
+  DesktopAttendanceReport,
+  DesktopAttendanceReportQuery,
   DesktopEvent,
   DesktopEventInput,
   DesktopEventListResponse,
@@ -29,6 +31,8 @@ import type {
   DesktopHouseAssignmentListResponse,
   DesktopHouseInput,
   DesktopHouseListResponse,
+  DesktopMembershipReport,
+  DesktopMembershipReportQuery,
   DesktopLoginResult,
   DesktopPointAward,
   DesktopPointAwardInput,
@@ -568,6 +572,49 @@ ipcMain.handle("points:rankings", (event, ...args: unknown[]): Promise<DesktopRa
   });
 });
 
+ipcMain.handle(
+  "reports:membership",
+  (event, ...args: unknown[]): Promise<DesktopMembershipReport> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isMembershipReportQuery(args[0])) {
+      throw new Error("Invalid membership-report request.");
+    }
+    const query = new URLSearchParams({
+      page: String(args[0].page),
+      per_page: String(args[0].per_page),
+    });
+    if (args[0].house_id !== undefined) query.set("house_id", String(args[0].house_id));
+    if (args[0].course !== undefined) query.set("course", args[0].course);
+    if (args[0].year_level !== undefined) query.set("year_level", String(args[0].year_level));
+    return getApiClient().get<unknown>(`/reports/membership?${query.toString()}`).then((response) => {
+      if (!isMembershipReport(response)) {
+        throw new ApiResponseError("The API returned an invalid membership report.");
+      }
+      return response;
+    });
+  },
+);
+
+ipcMain.handle(
+  "reports:attendance",
+  (event, ...args: unknown[]): Promise<DesktopAttendanceReport> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isAttendanceReportQuery(args[0])) {
+      throw new Error("Invalid attendance-report request.");
+    }
+    const query = new URLSearchParams({ from: args[0].from, to: args[0].to });
+    if (args[0].house_id !== undefined) query.set("house_id", String(args[0].house_id));
+    if (args[0].event_id !== undefined) query.set("event_id", String(args[0].event_id));
+    if (args[0].method !== undefined) query.set("method", args[0].method);
+    return getApiClient().get<unknown>(`/reports/attendance?${query.toString()}`).then((response) => {
+      if (!isAttendanceReportEnvelope(response)) {
+        throw new ApiResponseError("The API returned an invalid attendance report.");
+      }
+      return response.data;
+    });
+  },
+);
+
 ipcMain.handle("points:rules:list", (event, ...args: unknown[]): Promise<DesktopPointRule[]> => {
   assertTrustedSender(event);
   if (args.length) throw new Error("The point-rule list request does not accept arguments.");
@@ -648,6 +695,113 @@ function isRanking(value: unknown): value is DesktopRanking {
     "house_id" in value && isStudentId(value.house_id) &&
     "name" in value && typeof value.name === "string" &&
     "total_points" in value && Number.isSafeInteger(value.total_points)
+  );
+}
+
+function isMembershipReportQuery(value: unknown): value is DesktopMembershipReportQuery {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) => ["page", "per_page", "house_id", "course", "year_level"].includes(key)) &&
+    Number.isSafeInteger(query.page) && Number(query.page) >= 1 &&
+    Number.isSafeInteger(query.per_page) && Number(query.per_page) >= 1 && Number(query.per_page) <= 100 &&
+    (query.house_id === undefined || isStudentId(query.house_id)) &&
+    (query.course === undefined || (typeof query.course === "string" && query.course.trim().length <= 100)) &&
+    (query.year_level === undefined || (Number.isSafeInteger(query.year_level) && Number(query.year_level) >= 1 && Number(query.year_level) <= 7))
+  );
+}
+
+function isAttendanceReportQuery(value: unknown): value is DesktopAttendanceReportQuery {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) => ["from", "to", "house_id", "event_id", "method"].includes(key)) &&
+    isDateOnly(query.from) && isDateOnly(query.to) &&
+    (query.house_id === undefined || isStudentId(query.house_id)) &&
+    (query.event_id === undefined || isStudentId(query.event_id)) &&
+    (query.method === undefined || query.method === "manual" || query.method === "qr_geofence")
+  );
+}
+
+function isDateOnly(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(`${value}T00:00:00Z`));
+}
+
+function isMembershipReport(value: unknown): value is DesktopMembershipReport {
+  if (
+    typeof value !== "object" || value === null ||
+    !("data" in value) || !Array.isArray(value.data) || !value.data.every(isStudent) ||
+    !("meta" in value) || typeof value.meta !== "object" || value.meta === null
+  ) return false;
+  const meta = value.meta;
+  return (
+    "current_page" in meta && Number.isSafeInteger(meta.current_page) &&
+    "last_page" in meta && Number.isSafeInteger(meta.last_page) &&
+    "total" in meta && Number.isSafeInteger(meta.total) &&
+    "generated_at" in meta && typeof meta.generated_at === "string" &&
+    "houses" in meta && Array.isArray(meta.houses) && meta.houses.every((house: unknown) =>
+      typeof house === "object" && house !== null &&
+      "house_id" in house && isStudentId(house.house_id) &&
+      "name" in house && typeof house.name === "string" &&
+      "members" in house && Number.isSafeInteger(house.members)
+    ) &&
+    "by_course_year" in meta && Array.isArray(meta.by_course_year) && meta.by_course_year.every((row: unknown) =>
+      typeof row === "object" && row !== null &&
+      "course" in row && typeof row.course === "string" &&
+      "year_level" in row && Number.isSafeInteger(row.year_level) &&
+      "members" in row && Number.isSafeInteger(row.members)
+    )
+  );
+}
+
+function isAttendanceReportEnvelope(value: unknown): value is { data: DesktopAttendanceReport } {
+  if (typeof value !== "object" || value === null || !("data" in value)) return false;
+  const report = value.data;
+  if (
+    typeof report !== "object" || report === null ||
+    !("generated_at" in report) || typeof report.generated_at !== "string" ||
+    !("range" in report) || typeof report.range !== "object" || report.range === null ||
+    !("filters" in report) || typeof report.filters !== "object" || report.filters === null ||
+    !("summary" in report) || typeof report.summary !== "object" || report.summary === null ||
+    !("per_house" in report) || !Array.isArray(report.per_house) ||
+    !("events" in report) || !Array.isArray(report.events)
+  ) return false;
+  const range = report.range;
+  const filters = report.filters;
+  const summary = report.summary;
+  return (
+    "from" in range && typeof range.from === "string" &&
+    "to" in range && typeof range.to === "string" &&
+    "house_id" in filters && (isStudentId(filters.house_id) || filters.house_id === null) &&
+    "event_id" in filters && (isStudentId(filters.event_id) || filters.event_id === null) &&
+    "method" in filters && (filters.method === "manual" || filters.method === "qr_geofence" || filters.method === null) &&
+    "events" in summary && Number.isSafeInteger(summary.events) &&
+    "records" in summary && Number.isSafeInteger(summary.records) &&
+    report.per_house.every((house: unknown) =>
+      typeof house === "object" && house !== null &&
+      "house_id" in house && isStudentId(house.house_id) &&
+      "name" in house && typeof house.name === "string" &&
+      "records" in house && Number.isSafeInteger(house.records)
+    ) &&
+    report.events.every((item: unknown) =>
+      typeof item === "object" && item !== null &&
+      "event_id" in item && isStudentId(item.event_id) &&
+      "title" in item && typeof item.title === "string" &&
+      "starts_at" in item && typeof item.starts_at === "string" &&
+      "status" in item && typeof item.status === "string" &&
+      "records" in item && Number.isSafeInteger(item.records) &&
+      "distinct_students" in item && Number.isSafeInteger(item.distinct_students) &&
+      "houses" in item && Array.isArray(item.houses) && item.houses.every((house: unknown) =>
+        typeof house === "object" && house !== null &&
+        "house_id" in house && isStudentId(house.house_id) &&
+        "name" in house && typeof house.name === "string" &&
+        "present" in house && Number.isSafeInteger(house.present) &&
+        "expected_members" in house && Number.isSafeInteger(house.expected_members) &&
+        "attendance_rate_pct" in house &&
+        ((typeof house.attendance_rate_pct === "number" && Number.isFinite(house.attendance_rate_pct)) || house.attendance_rate_pct === null)
+      )
+    )
   );
 }
 

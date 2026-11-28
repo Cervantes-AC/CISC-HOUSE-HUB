@@ -17,7 +17,7 @@ Implemented so far:
    guarded deletion), house assignment/transfer history, event lifecycle and
    rotating check-in code display, event attendance review with manual audited
    records and corrections, point-rule management, append-only award/void
-   workflows, and house rankings.
+   workflows, house rankings, and read-only membership and attendance reports.
 
 The remaining module screens are being delivered independently so each feature
 can be tested, documented, and committed without coupling unrelated changes.
@@ -235,7 +235,7 @@ Conventional Commit. Keep the sequence visible in PR descriptions:
    check-in.
 6. `feat(desktop): add points and rankings` — rules, awards, voids, standings (implemented).
 7. `feat(desktop): add administrative reports` — membership and attendance
-   reports.
+   reports (implemented).
 8. `feat(desktop): add user management` — review and account lifecycle.
 9. `feat(desktop): add announcement management` — draft, publish, and archive.
 10. `feat(desktop): add audit log viewer` — protected audit history and detail.
@@ -263,12 +263,13 @@ and never run test migrations against development or production data.
 
 ## Current gaps and validation
 
-- Student, house, assignment, event, attendance, points, and rankings
-  management are implemented. QR verification remains server-side and is
-  performed by the student app; the desktop can display the event's rotating
-  code and manage staff-recorded corrections. Reports, user management,
-  announcements, and audit-log viewing remain to be delivered using the
-  sequence above.
+- Student, house, assignment, event, attendance, points, rankings, membership,
+  and attendance-report screens are implemented. Reports are read-only and
+  retain the API's 365-day attendance window and server-side house scoping. QR
+  verification remains server-side and is performed by the student app; the
+  desktop can display the event's rotating code and manage staff-recorded
+  corrections. User management, announcements, and audit-log viewing remain
+  to be delivered using the sequence above.
 - Review every backend route's desktop permission middleware as each client
   capability is integrated; backend policies remain authoritative.
 - The Laravel test suite requires working credentials for the dedicated

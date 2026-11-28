@@ -5,6 +5,8 @@ import type {
   DesktopAttendanceRecord,
   DesktopAttendanceSummary,
   DesktopAuthStatus,
+  DesktopAttendanceReport,
+  DesktopAttendanceReportQuery,
   DesktopEvent,
   DesktopEventInput,
   DesktopEventListResponse,
@@ -17,6 +19,8 @@ import type {
   DesktopHouseInput,
   DesktopHouseListResponse,
   DesktopLoginResult,
+  DesktopMembershipReport,
+  DesktopMembershipReportQuery,
   DesktopPointAward,
   DesktopPointAwardInput,
   DesktopPointRule,
@@ -62,6 +66,8 @@ declare global {
       listPointAwards: (page: number) => Promise<{ data: DesktopPointAward[]; meta: { current_page: number; last_page: number; total: number } }>;
       createPointAward: (input: DesktopPointAwardInput) => Promise<DesktopPointAward>;
       voidPointAward: (id: number, reason: string) => Promise<DesktopPointAward>;
+      getMembershipReport: (query: DesktopMembershipReportQuery) => Promise<DesktopMembershipReport>;
+      getAttendanceReport: (query: DesktopAttendanceReportQuery) => Promise<DesktopAttendanceReport>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

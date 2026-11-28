@@ -6,6 +6,8 @@ import type {
   DesktopAttendanceRecord,
   DesktopAttendanceSummary,
   DesktopAuthStatus,
+  DesktopAttendanceReport,
+  DesktopAttendanceReportQuery,
   DesktopEvent,
   DesktopEventInput,
   DesktopEventListResponse,
@@ -18,6 +20,8 @@ import type {
   DesktopHouseInput,
   DesktopHouseListResponse,
   DesktopLoginResult,
+  DesktopMembershipReport,
+  DesktopMembershipReportQuery,
   DesktopPointAward,
   DesktopPointAwardInput,
   DesktopPointRule,
@@ -92,6 +96,10 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("points:awards:create", input) as Promise<DesktopPointAward>,
     voidPointAward: (id: number, reason: string) =>
       ipcRenderer.invoke("points:awards:void", id, reason) as Promise<DesktopPointAward>,
+    getMembershipReport: (query: DesktopMembershipReportQuery) =>
+      ipcRenderer.invoke("reports:membership", query) as Promise<DesktopMembershipReport>,
+    getAttendanceReport: (query: DesktopAttendanceReportQuery) =>
+      ipcRenderer.invoke("reports:attendance", query) as Promise<DesktopAttendanceReport>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

@@ -255,6 +255,61 @@ export interface DesktopRanking {
   total_points: number;
 }
 
+export interface DesktopMembershipReportQuery {
+  page: number;
+  per_page: number;
+  house_id?: number;
+  course?: string;
+  year_level?: number;
+}
+
+export interface DesktopMembershipReport {
+  data: DesktopStudent[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+    generated_at: string;
+    houses: Array<{ house_id: number; name: string; members: number }>;
+    by_course_year: Array<{ course: string; year_level: number; members: number }>;
+  };
+}
+
+export interface DesktopAttendanceReportQuery {
+  from: string;
+  to: string;
+  house_id?: number;
+  event_id?: number;
+  method?: "qr_geofence" | "manual";
+}
+
+export interface DesktopAttendanceReport {
+  generated_at: string;
+  range: { from: string; to: string };
+  filters: {
+    house_id: number | null;
+    event_id: number | null;
+    method: "qr_geofence" | "manual" | null;
+  };
+  summary: { events: number; records: number };
+  per_house: Array<{ house_id: number; name: string; records: number }>;
+  events: Array<{
+    event_id: number;
+    title: string;
+    starts_at: string;
+    status: string;
+    records: number;
+    distinct_students: number;
+    houses: Array<{
+      house_id: number;
+      name: string;
+      present: number;
+      expected_members: number;
+      attendance_rate_pct: number | null;
+    }>;
+  }>;
+}
+
 export interface DesktopPointAwardInput {
   house_id: number;
   event_id: number | null;

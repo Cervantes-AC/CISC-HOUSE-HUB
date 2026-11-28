@@ -5,6 +5,7 @@ import { AssignmentsPage } from "../pages/AssignmentsPage";
 import { AttendancePage } from "../pages/AttendancePage";
 import { EventsPage } from "../pages/EventsPage";
 import { PointsPage } from "../pages/PointsPage";
+import { ReportsPage } from "../pages/ReportsPage";
 import { HousesPage } from "../pages/HousesPage";
 import { StudentsPage } from "../pages/StudentsPage";
 
@@ -84,6 +85,8 @@ export function AdminWorkspace({
           <AttendancePage canManage={permissions.includes("attendance.manage")} />
         ) : activeItem.id === "points" ? (
           <PointsPage canManage={permissions.includes("points.manage")} />
+        ) : activeItem.id === "reports" ? (
+          <ReportsPage />
         ) : (
           <section className="module-page" aria-labelledby="module-title">
             <p className="eyebrow">ADMINISTRATION</p>

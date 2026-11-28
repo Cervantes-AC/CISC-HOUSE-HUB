@@ -18,6 +18,10 @@ import type {
   DesktopHouseInput,
   DesktopHouseListResponse,
   DesktopLoginResult,
+  DesktopPointAward,
+  DesktopPointAwardInput,
+  DesktopPointRule,
+  DesktopRanking,
   DesktopStudent,
   DesktopStudentInput,
   DesktopStudentListQuery,
@@ -76,6 +80,18 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("attendance:record", eventId, input) as Promise<DesktopAttendanceRecord>,
     correctAttendance: (id: number, reason: string) =>
       ipcRenderer.invoke("attendance:correct", id, reason) as Promise<void>,
+    listRankings: () => ipcRenderer.invoke("points:rankings") as Promise<DesktopRanking[]>,
+    listPointRules: () => ipcRenderer.invoke("points:rules:list") as Promise<DesktopPointRule[]>,
+    createPointRule: (input: Omit<DesktopPointRule, "id">) =>
+      ipcRenderer.invoke("points:rules:create", input) as Promise<DesktopPointRule>,
+    updatePointRule: (id: number, input: Partial<Omit<DesktopPointRule, "id">>) =>
+      ipcRenderer.invoke("points:rules:update", id, input) as Promise<DesktopPointRule>,
+    listPointAwards: (page: number) =>
+      ipcRenderer.invoke("points:awards:list", page) as Promise<{ data: DesktopPointAward[]; meta: { current_page: number; last_page: number; total: number } }>,
+    createPointAward: (input: DesktopPointAwardInput) =>
+      ipcRenderer.invoke("points:awards:create", input) as Promise<DesktopPointAward>,
+    voidPointAward: (id: number, reason: string) =>
+      ipcRenderer.invoke("points:awards:void", id, reason) as Promise<DesktopPointAward>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

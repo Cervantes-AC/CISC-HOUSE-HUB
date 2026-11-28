@@ -30,6 +30,10 @@ import type {
   DesktopHouseInput,
   DesktopHouseListResponse,
   DesktopLoginResult,
+  DesktopPointAward,
+  DesktopPointAwardInput,
+  DesktopPointRule,
+  DesktopRanking,
   DesktopStudent,
   DesktopStudentInput,
   DesktopStudentListQuery,
@@ -551,6 +555,185 @@ ipcMain.handle(
     });
   },
 );
+
+ipcMain.handle("points:rankings", (event, ...args: unknown[]): Promise<DesktopRanking[]> => {
+  assertTrustedSender(event);
+  if (args.length) throw new Error("The rankings request does not accept arguments.");
+  return getApiClient().get<unknown>("/rankings").then((response) => {
+    if (
+      typeof response !== "object" || response === null || !("data" in response) ||
+      !Array.isArray(response.data) || !response.data.every(isRanking)
+    ) throw new ApiResponseError("The API returned invalid house rankings.");
+    return response.data;
+  });
+});
+
+ipcMain.handle("points:rules:list", (event, ...args: unknown[]): Promise<DesktopPointRule[]> => {
+  assertTrustedSender(event);
+  if (args.length) throw new Error("The point-rule list request does not accept arguments.");
+  return getApiClient().get<unknown>("/point-rules").then((response) => {
+    if (
+      typeof response !== "object" || response === null || !("data" in response) ||
+      !Array.isArray(response.data) || !response.data.every(isPointRule)
+    ) throw new ApiResponseError("The API returned invalid point rules.");
+    return response.data;
+  });
+});
+
+ipcMain.handle(
+  "points:rules:create",
+  (event, ...args: unknown[]): Promise<DesktopPointRule> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isPointRuleInput(args[0], false)) {
+      throw new Error("Invalid point-rule creation request.");
+    }
+    return getApiClient().post<unknown>("/point-rules", args[0]).then(readPointRule);
+  },
+);
+
+ipcMain.handle(
+  "points:rules:update",
+  (event, ...args: unknown[]): Promise<DesktopPointRule> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isPointRuleInput(args[1], true)) {
+      throw new Error("Invalid point-rule update request.");
+    }
+    return getApiClient().patch<unknown>(`/point-rules/${args[0]}`, args[1]).then(readPointRule);
+  },
+);
+
+ipcMain.handle(
+  "points:awards:list",
+  (event, ...args: unknown[]): Promise<{ data: DesktopPointAward[]; meta: { current_page: number; last_page: number; total: number } }> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !Number.isSafeInteger(args[0]) || Number(args[0]) < 1) {
+      throw new Error("Invalid point-award list request.");
+    }
+    return getApiClient().get<unknown>(`/point-awards?page=${Number(args[0])}&per_page=25`).then((response) => {
+      if (!isPointAwardList(response)) throw new ApiResponseError("The API returned an invalid point-award ledger.");
+      return response;
+    });
+  },
+);
+
+ipcMain.handle(
+  "points:awards:create",
+  (event, ...args: unknown[]): Promise<DesktopPointAward> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isPointAwardInput(args[0])) {
+      throw new Error("Invalid point-award request.");
+    }
+    return getApiClient().post<unknown>("/point-awards", args[0]).then(readPointAward);
+  },
+);
+
+ipcMain.handle(
+  "points:awards:void",
+  (event, ...args: unknown[]): Promise<DesktopPointAward> => {
+    assertTrustedSender(event);
+    if (
+      args.length !== 2 || !isStudentId(args[0]) ||
+      typeof args[1] !== "string" || !args[1].trim() || args[1].length > 300
+    ) throw new Error("Invalid point-award void request.");
+    return getApiClient()
+      .post<unknown>(`/point-awards/${args[0]}/void`, { void_reason: args[1].trim() })
+      .then(readPointAward);
+  },
+);
+
+function isRanking(value: unknown): value is DesktopRanking {
+  return (
+    typeof value === "object" && value !== null &&
+    "rank" in value && Number.isSafeInteger(value.rank) &&
+    "house_id" in value && isStudentId(value.house_id) &&
+    "name" in value && typeof value.name === "string" &&
+    "total_points" in value && Number.isSafeInteger(value.total_points)
+  );
+}
+
+function isPointRule(value: unknown): value is DesktopPointRule {
+  return (
+    typeof value === "object" && value !== null &&
+    "id" in value && isStudentId(value.id) &&
+    "name" in value && typeof value.name === "string" &&
+    "description" in value && (typeof value.description === "string" || value.description === null) &&
+    "points" in value && Number.isSafeInteger(value.points) && Number(value.points) !== 0 &&
+    "is_active" in value && typeof value.is_active === "boolean"
+  );
+}
+
+function isPointRuleInput(value: unknown, partial: boolean): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  const keys = ["name", "description", "points", "is_active"];
+  return (
+    Object.keys(input).length > 0 &&
+    Object.keys(input).every((key) => keys.includes(key)) &&
+    (partial || (typeof input.name === "string" && input.name.trim().length > 0 && input.name.length <= 120)) &&
+    (input.name === undefined || (typeof input.name === "string" && input.name.trim().length > 0 && input.name.length <= 120)) &&
+    (input.description === undefined || input.description === null || (typeof input.description === "string" && input.description.length <= 2000)) &&
+    (input.points === undefined
+      ? partial
+      : Number.isSafeInteger(input.points) && Number(input.points) !== 0) &&
+    (input.is_active === undefined || typeof input.is_active === "boolean")
+  );
+}
+
+function readPointRule(value: unknown): DesktopPointRule {
+  if (typeof value !== "object" || value === null || !("data" in value) || !isPointRule(value.data)) {
+    throw new ApiResponseError("The API returned an invalid point rule.");
+  }
+  return value.data;
+}
+
+function isPointAward(value: unknown): value is DesktopPointAward {
+  return (
+    typeof value === "object" && value !== null &&
+    "id" in value && isStudentId(value.id) &&
+    "house_id" in value && isStudentId(value.house_id) &&
+    "event_id" in value && (isStudentId(value.event_id) || value.event_id === null) &&
+    "rule_id" in value && (isStudentId(value.rule_id) || value.rule_id === null) &&
+    "points" in value && Number.isSafeInteger(value.points) && Number(value.points) !== 0 &&
+    "remarks" in value && typeof value.remarks === "string" &&
+    "awarded_at" in value && (typeof value.awarded_at === "string" || value.awarded_at === null) &&
+    "voided_at" in value && (typeof value.voided_at === "string" || value.voided_at === null) &&
+    "void_reason" in value && (typeof value.void_reason === "string" || value.void_reason === null)
+  );
+}
+
+function isPointAwardInput(value: unknown): value is DesktopPointAwardInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) => ["house_id", "event_id", "rule_id", "points", "remarks"].includes(key)) &&
+    isStudentId(input.house_id) &&
+    (input.event_id === null || isStudentId(input.event_id)) &&
+    (input.rule_id === null || isStudentId(input.rule_id)) &&
+    (input.event_id !== null || input.rule_id !== null) &&
+    Number.isSafeInteger(input.points) && Number(input.points) !== 0 &&
+    typeof input.remarks === "string" && input.remarks.trim().length > 0 && input.remarks.length <= 300
+  );
+}
+
+function readPointAward(value: unknown): DesktopPointAward {
+  if (typeof value !== "object" || value === null || !("data" in value) || !isPointAward(value.data)) {
+    throw new ApiResponseError("The API returned an invalid point-award record.");
+  }
+  return value.data;
+}
+
+function isPointAwardList(
+  value: unknown,
+): value is { data: DesktopPointAward[]; meta: { current_page: number; last_page: number; total: number } } {
+  return (
+    typeof value === "object" && value !== null &&
+    "data" in value && Array.isArray(value.data) && value.data.every(isPointAward) &&
+    "meta" in value && typeof value.meta === "object" && value.meta !== null &&
+    "current_page" in value.meta && Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta && Number.isSafeInteger(value.meta.total)
+  );
+}
 
 function isAttendanceInput(value: unknown): value is DesktopAttendanceInput {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;

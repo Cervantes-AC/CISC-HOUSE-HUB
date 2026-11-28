@@ -1102,6 +1102,95 @@ h1 {
   font-size: 15px;
 }
 
+.module-tabs {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.module-tabs button {
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.module-tabs button.is-active {
+  border-bottom-color: var(--navy);
+  color: var(--navy);
+}
+
+.ranking-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.ranking-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.ranking-card > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ranking-card h2 {
+  margin: 12px 0;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.ranking-card strong {
+  color: var(--navy);
+  font-size: 15px;
+}
+
+.module-subheading {
+  margin-bottom: 14px;
+}
+
+.module-subheading h2,
+.point-award-form h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.point-description-field {
+  grid-column: span 2;
+}
+
+.point-description-field textarea,
+.point-description-field input {
+  width: 100%;
+}
+
+.point-rule-description {
+  display: block;
+  max-width: 380px;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.point-award-form {
+  margin-bottom: 16px;
+}
+
 .assignment-layout > .student-form {
   margin-bottom: 0;
 }
@@ -1279,6 +1368,10 @@ h1 {
   }
 
   .event-description-field {
+    grid-column: auto;
+  }
+
+  .point-description-field {
     grid-column: auto;
   }
 }

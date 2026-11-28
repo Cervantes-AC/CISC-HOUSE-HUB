@@ -4,6 +4,7 @@ import { getVisibleAdminNavigation } from "../components/adminNavigation";
 import { AssignmentsPage } from "../pages/AssignmentsPage";
 import { AttendancePage } from "../pages/AttendancePage";
 import { EventsPage } from "../pages/EventsPage";
+import { PointsPage } from "../pages/PointsPage";
 import { HousesPage } from "../pages/HousesPage";
 import { StudentsPage } from "../pages/StudentsPage";
 
@@ -81,6 +82,8 @@ export function AdminWorkspace({
           <EventsPage canManage={permissions.includes("events.manage")} />
         ) : activeItem.id === "attendance" ? (
           <AttendancePage canManage={permissions.includes("attendance.manage")} />
+        ) : activeItem.id === "points" ? (
+          <PointsPage canManage={permissions.includes("points.manage")} />
         ) : (
           <section className="module-page" aria-labelledby="module-title">
             <p className="eyebrow">ADMINISTRATION</p>

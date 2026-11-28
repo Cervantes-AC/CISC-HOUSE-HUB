@@ -224,3 +224,41 @@ export interface DesktopAttendanceSummary {
   total: number;
   by_house: Array<{ house_id: number; present: number }>;
 }
+
+export interface DesktopPointRule {
+  id: number;
+  name: string;
+  description: string | null;
+  points: number;
+  is_active: boolean;
+}
+
+export interface DesktopPointAward {
+  id: number;
+  house_id: number;
+  event_id: number | null;
+  rule_id: number | null;
+  points: number;
+  remarks: string;
+  awarded_at: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
+  house?: { name: string };
+  event?: { title: string };
+  rule?: { name: string };
+}
+
+export interface DesktopRanking {
+  rank: number;
+  house_id: number;
+  name: string;
+  total_points: number;
+}
+
+export interface DesktopPointAwardInput {
+  house_id: number;
+  event_id: number | null;
+  rule_id: number | null;
+  points: number;
+  remarks: string;
+}

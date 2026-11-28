@@ -37,6 +37,7 @@ business rules stay consistent everywhere.
 | Backend | Laravel (PHP), Eloquent, migrations, Sanctum auth, Policies/Gates, Form Requests, Scramble (OpenAPI 3), PHPUnit |
 | Database | PostgreSQL |
 | Web frontend | React 19, Vite, TypeScript, React Router, TanStack Query, React Hook Form, Zod, Tailwind CSS, shadcn/ui, Vitest + Testing Library, Playwright |
+| Desktop admin client | Electron, React, TypeScript, Vite, electron-builder |
 | Infra (planned) | Docker Compose, Nginx, env-based secrets |
 
 ## Repository layout
@@ -46,7 +47,7 @@ CISC HOUSE HUB/
 ├── backend/          Laravel REST API (/api/v1)
 ├── frontend/
 │   ├── web/          React + Vite + TypeScript web client
-│   ├── desktop/      (future) desktop client
+│   ├── desktop/      Electron administrator client
 │   └── mobile/       (future) mobile client
 ├── infra/            (future) Docker Compose + Nginx
 ├── docs/             Planning + architecture/API/security/deployment docs
@@ -161,6 +162,21 @@ npm run dev                  # http://localhost:5173
 The dev server proxies `/api` to Laravel (`http://127.0.0.1:8000`), so the two
 apps talk same-origin during development. Open the home page to see the live
 "Backend API connection" panel read from `/api/v1/health`.
+
+### 4. Desktop administrator client (Electron)
+
+```powershell
+cd frontend\desktop
+npm install
+$env:DESKTOP_API_BASE_URL = "http://127.0.0.1:8000"
+npm run dev
+```
+
+The desktop client currently includes administrator sign-in and student
+management. Other administration modules are being delivered in the sequence
+documented in [`docs/desktop docu/desktop.md`](docs/desktop%20docu/desktop.md).
+Run `npm run typecheck`, `npm test`, and `npm run build` in `frontend\desktop`
+before committing desktop changes.
 
 ## Common commands
 

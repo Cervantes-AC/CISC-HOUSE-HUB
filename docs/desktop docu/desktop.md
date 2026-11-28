@@ -13,9 +13,12 @@ Development completed so far:
 3. Main-process Laravel API client and health check.
 4. Administrator login using Sanctum personal access tokens.
 5. Backend desktop permission checks and permission-filtered navigation.
+6. Administrator workspace navigation and student management (list/search,
+   paging, active filter, create, edit/reactivate, and soft deactivation).
 
-This is not a full administration dashboard. Student, house, event, attendance,
-points, reports, announcement, and audit-log screens are not implemented here.
+The administrator workspace is being completed module by module. Student
+management is implemented; the other authorized navigation sections are
+visible but remain placeholders until their individual steps are complete.
 
 ## Technology and layout
 
@@ -162,14 +165,21 @@ permission ability by `EnsureDesktopPermission`, while non-desktop web/mobile
 requests continue into the existing policy behavior. Desktop login/current-user
 routes also require the dedicated desktop token middleware.
 
-### Backend modules not yet routed
+### Student management
 
-Current `backend/routes/api.php` has routes for health, authentication, users,
-students, houses, and house assignments. There are currently no event,
-attendance, points, reports, announcements, or audit-log API routes/controllers
-to protect. The permission names are defined for those areas, but each future
-endpoint must add its matching `desktop.permission:<permission>` middleware
-and its normal authorization checks.
+The desktop student screen calls the existing Laravel student endpoints through
+fixed preload methods. Search, pagination, and active-only filtering are
+supported. Create and update use the server's validation rules; deactivation
+uses the soft-delete endpoint and preserves the record's history. Student data
+and credentials stay out of renderer-side direct HTTP access: the main process
+attaches the bearer token and validates IPC arguments and API response shapes.
+The backend remains responsible for authorization and audit logging.
+
+The API already has routes/controllers for the other listed modules. Each
+desktop module must call only its required routes and use the matching
+`desktop.permission:<permission>` ability in addition to the existing policy
+checks; the UI's permission-filtered navigation is not an authorization
+boundary.
 
 ## Existing web/mobile compatibility
 
@@ -185,9 +195,10 @@ were changed for desktop integration/auth/RBAC work.
 Desktop validation last completed successfully:
 
 - `npm run typecheck`
-- `npm test` — 21 tests passed, including login validation/loading, navigation
+- `npm test` — 23 tests passed, including login validation/loading, navigation
   filtering, secure storage, token non-exposure, session restore/logout,
-  HTTP 401 cleanup, and common API error responses.
+  HTTP 401 cleanup, common API error responses, and student list/error/create/
+  soft-deactivation flows.
 - `npm run build`
 - `npm run dev` — Electron started and the renderer returned HTTP 200.
 
@@ -210,11 +221,34 @@ The backend test configuration targets a dedicated test database. Configure
 the local test credentials in the appropriate local environment; do not use
 production credentials or production data for tests.
 
+## Desktop delivery sequence
+
+Each feature step should be validated and committed independently using the
+repository's Conventional Commit format (`feat(desktop): ...`). The student
+management step is complete as `feat(desktop): add student management`.
+
+| Step | Scope | Status |
+|---|---|---|
+| 1 | Student management | Complete |
+| 2 | House management | Next |
+| 3 | House assignments and transfers | Planned |
+| 4 | Event management | Planned |
+| 5 | Attendance recording and correction | Planned |
+| 6 | Points and rankings | Planned |
+| 7 | Reports | Planned |
+| 8 | User administration | Planned |
+| 9 | Announcements | Planned |
+| 10 | Audit-log viewer | Planned |
+| 11 | Cross-module verification, packaging, and release docs | Planned |
+
+For each step run `npm run typecheck`, `npm test`, and `npm run build` from
+`frontend/desktop/`; update this document and relevant module notes in the
+same commit.
+
 ## Current gaps and next work
 
-- No full dashboard or feature-module screens are implemented.
-- Event, attendance, points, reports, announcement, and audit-log endpoints
-  are not present yet.
+- House, assignment, event, attendance, points, report, user, announcement,
+  and audit-log screens and workflows are not implemented yet.
 - The backend test suite must be rerun with a working dedicated PostgreSQL
   test database before treating backend behavior as fully validated.
 - Re-run desktop tests, type checking, and build after changes to auth,

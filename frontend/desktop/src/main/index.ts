@@ -19,6 +19,11 @@ import type {
   DesktopAttendanceSummary,
   DesktopAuthStatus,
   DesktopAccountStatus,
+  DesktopAnnouncement,
+  DesktopAnnouncementInput,
+  DesktopAnnouncementListResponse,
+  DesktopAnnouncementQuery,
+  DesktopAnnouncementStatus,
   DesktopAttendanceReport,
   DesktopAttendanceReportQuery,
   DesktopEvent,
@@ -721,6 +726,68 @@ ipcMain.handle(
   },
 );
 
+ipcMain.handle(
+  "announcements:list",
+  (event, ...args: unknown[]): Promise<DesktopAnnouncementListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isAnnouncementQuery(args[0])) {
+      throw new Error("Invalid announcement-list request.");
+    }
+    const query = new URLSearchParams({
+      page: String(args[0].page),
+      per_page: String(args[0].per_page),
+      status: args[0].status,
+    });
+    if (args[0].house_id !== undefined) query.set("house_id", String(args[0].house_id));
+    return getApiClient().get<unknown>(`/announcements?${query.toString()}`).then((response) => {
+      if (!isAnnouncementListResponse(response)) {
+        throw new ApiResponseError("The API returned an invalid announcement list.");
+      }
+      return response;
+    });
+  },
+);
+
+ipcMain.handle(
+  "announcements:create",
+  (event, ...args: unknown[]): Promise<DesktopAnnouncement> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isAnnouncementInput(args[0])) {
+      throw new Error("Invalid announcement-creation request.");
+    }
+    return getApiClient().post<unknown>("/announcements", args[0]).then(readAnnouncement);
+  },
+);
+
+ipcMain.handle(
+  "announcements:update",
+  (event, ...args: unknown[]): Promise<DesktopAnnouncement> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isAnnouncementInput(args[1])) {
+      throw new Error("Invalid announcement-update request.");
+    }
+    return getApiClient().patch<unknown>(`/announcements/${args[0]}`, args[1]).then(readAnnouncement);
+  },
+);
+
+ipcMain.handle(
+  "announcements:publish",
+  (event, ...args: unknown[]): Promise<DesktopAnnouncement> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) throw new Error("Invalid announcement-publish request.");
+    return getApiClient().post<unknown>(`/announcements/${args[0]}/publish`).then(readAnnouncement);
+  },
+);
+
+ipcMain.handle(
+  "announcements:archive",
+  (event, ...args: unknown[]): Promise<DesktopAnnouncement> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) throw new Error("Invalid announcement-archive request.");
+    return getApiClient().post<unknown>(`/announcements/${args[0]}/archive`).then(readAnnouncement);
+  },
+);
+
 ipcMain.handle("points:rules:list", (event, ...args: unknown[]): Promise<DesktopPointRule[]> => {
   assertTrustedSender(event);
   if (args.length) throw new Error("The point-rule list request does not accept arguments.");
@@ -989,6 +1056,80 @@ function isUserListResponse(value: unknown): value is DesktopUserListResponse {
 function readManagedUser(value: unknown): DesktopManagedUser {
   if (typeof value !== "object" || value === null || !("data" in value) || !isManagedUser(value.data)) {
     throw new ApiResponseError("The API returned an invalid user record.");
+  }
+  return value.data;
+}
+
+function isAnnouncementQuery(value: unknown): value is DesktopAnnouncementQuery {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) => ["page", "per_page", "status", "house_id"].includes(key)) &&
+    Number.isSafeInteger(query.page) && Number(query.page) >= 1 &&
+    Number.isSafeInteger(query.per_page) && Number(query.per_page) >= 1 && Number(query.per_page) <= 100 &&
+    isAnnouncementStatus(query.status) &&
+    (query.house_id === undefined || isStudentId(query.house_id))
+  );
+}
+
+function isAnnouncementInput(value: unknown): value is DesktopAnnouncementInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) => ["title", "body", "house_id", "is_pinned", "expires_at"].includes(key)) &&
+    typeof input.title === "string" && input.title.trim().length > 0 && input.title.length <= 200 &&
+    typeof input.body === "string" && input.body.trim().length > 0 && input.body.length <= 65535 &&
+    (isStudentId(input.house_id) || input.house_id === null) &&
+    typeof input.is_pinned === "boolean" &&
+    (input.expires_at === null || (typeof input.expires_at === "string" && Number.isFinite(Date.parse(input.expires_at))))
+  );
+}
+
+function isAnnouncementStatus(value: unknown): value is DesktopAnnouncementStatus {
+  return value === "all" || value === "draft" || value === "active" || value === "archived";
+}
+
+function isAnnouncement(value: unknown): value is DesktopAnnouncement {
+  return (
+    typeof value === "object" && value !== null &&
+    "id" in value && isStudentId(value.id) &&
+    "title" in value && typeof value.title === "string" &&
+    "body" in value && typeof value.body === "string" &&
+    "house_id" in value && (isStudentId(value.house_id) || value.house_id === null) &&
+    "is_pinned" in value && typeof value.is_pinned === "boolean" &&
+    "author_id" in value && isStudentId(value.author_id) &&
+    "published_at" in value && (typeof value.published_at === "string" || value.published_at === null) &&
+    "expires_at" in value && (typeof value.expires_at === "string" || value.expires_at === null) &&
+    "is_draft" in value && typeof value.is_draft === "boolean" &&
+    "is_active" in value && typeof value.is_active === "boolean" &&
+    "is_archived" in value && typeof value.is_archived === "boolean" &&
+    "created_at" in value && (typeof value.created_at === "string" || value.created_at === null) &&
+    "updated_at" in value && (typeof value.updated_at === "string" || value.updated_at === null) &&
+    (!("house" in value) || value.house === null || (
+      typeof value.house === "object" && value.house !== null &&
+      "name" in value.house && typeof value.house.name === "string"
+    )) &&
+    (!("author" in value) || value.author === null || (
+      typeof value.author === "object" && value.author !== null &&
+      "full_name" in value.author && typeof value.author.full_name === "string"
+    ))
+  );
+}
+
+function isAnnouncementListResponse(value: unknown): value is DesktopAnnouncementListResponse {
+  return (
+    typeof value === "object" && value !== null &&
+    "data" in value && Array.isArray(value.data) && value.data.every(isAnnouncement) &&
+    "meta" in value && typeof value.meta === "object" && value.meta !== null &&
+    "current_page" in value.meta && Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta && Number.isSafeInteger(value.meta.total)
+  );
+}
+
+function readAnnouncement(value: unknown): DesktopAnnouncement {
+  if (typeof value !== "object" || value === null || !("data" in value) || !isAnnouncement(value.data)) {
+    throw new ApiResponseError("The API returned an invalid announcement.");
   }
   return value.data;
 }

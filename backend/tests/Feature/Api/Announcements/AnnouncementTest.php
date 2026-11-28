@@ -226,6 +226,22 @@ class AnnouncementTest extends TestCase
         $this->patchJson("/api/v1/announcements/{$own->id}", ['house_id' => $this->perl->id])->assertForbidden();
     }
 
+    public function test_admin_can_change_a_house_announcement_to_general(): void
+    {
+        $announcement = Announcement::factory()->forHouse($this->java->id)
+            ->create(['author_id' => $this->admin->id]);
+
+        Sanctum::actingAs($this->admin);
+        $this->patchJson("/api/v1/announcements/{$announcement->id}", ['house_id' => null])
+            ->assertOk()
+            ->assertJsonPath('data.house_id', null);
+
+        $this->assertDatabaseHas('announcements', [
+            'id' => $announcement->id,
+            'house_id' => null,
+        ]);
+    }
+
     public function test_pinned_items_sort_first_in_the_feed(): void
     {
         Announcement::factory()->published()->create(['title' => 'Regular']);

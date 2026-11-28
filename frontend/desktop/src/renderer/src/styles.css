@@ -1355,6 +1355,115 @@ h1 {
   font-size: 12px;
 }
 
+.announcement-editor {
+  margin-bottom: 18px;
+}
+
+.announcement-body-field {
+  grid-column: 1 / -1;
+}
+
+.announcement-body-field textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.announcement-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.announcement-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 180px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.announcement-filters select {
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.announcement-list {
+  display: grid;
+  gap: 12px;
+}
+
+.announcement-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.announcement-card-heading,
+.announcement-card-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.announcement-card-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.announcement-card-heading p,
+.announcement-card-footer > span {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.announcement-pinned {
+  margin-left: 8px;
+  padding: 3px 6px;
+  border-radius: 99px;
+  background: #fff3d8;
+  color: #80520c;
+  font-size: 9px;
+  vertical-align: middle;
+}
+
+.announcement-preview {
+  margin: 14px 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.announcement-card-footer {
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.announcement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .point-description-field {
   grid-column: span 2;
 }
@@ -1568,6 +1677,10 @@ h1 {
   }
 
   .point-description-field {
+    grid-column: auto;
+  }
+
+  .announcement-body-field {
     grid-column: auto;
   }
 }

@@ -351,6 +351,46 @@ export interface DesktopUserUpdateInput {
   officer_house_id: number | null;
 }
 
+export type DesktopAnnouncementStatus = "all" | "draft" | "active" | "archived";
+
+export interface DesktopAnnouncement {
+  id: number;
+  title: string;
+  body: string;
+  house_id: number | null;
+  is_pinned: boolean;
+  author_id: number;
+  house?: { name: string } | null;
+  author?: { full_name: string } | null;
+  published_at: string | null;
+  expires_at: string | null;
+  is_draft: boolean;
+  is_active: boolean;
+  is_archived: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface DesktopAnnouncementInput {
+  title: string;
+  body: string;
+  house_id: number | null;
+  is_pinned: boolean;
+  expires_at: string | null;
+}
+
+export interface DesktopAnnouncementListResponse {
+  data: DesktopAnnouncement[];
+  meta: { current_page: number; last_page: number; total: number };
+}
+
+export interface DesktopAnnouncementQuery {
+  page: number;
+  per_page: number;
+  status: DesktopAnnouncementStatus;
+  house_id?: number;
+}
+
 export interface DesktopPointAwardInput {
   house_id: number;
   event_id: number | null;

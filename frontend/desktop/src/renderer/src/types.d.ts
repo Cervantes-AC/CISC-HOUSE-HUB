@@ -5,6 +5,10 @@ import type {
   DesktopAttendanceRecord,
   DesktopAttendanceSummary,
   DesktopAuthStatus,
+  DesktopAnnouncement,
+  DesktopAnnouncementInput,
+  DesktopAnnouncementListResponse,
+  DesktopAnnouncementQuery,
   DesktopAttendanceReport,
   DesktopAttendanceReportQuery,
   DesktopEvent,
@@ -81,6 +85,11 @@ declare global {
       suspendUser: (id: number, reason: string) => Promise<DesktopManagedUser>;
       reactivateUser: (id: number) => Promise<DesktopManagedUser>;
       sendUserPasswordReset: (id: number) => Promise<string>;
+      listAnnouncements: (query: DesktopAnnouncementQuery) => Promise<DesktopAnnouncementListResponse>;
+      createAnnouncement: (input: DesktopAnnouncementInput) => Promise<DesktopAnnouncement>;
+      updateAnnouncement: (id: number, input: DesktopAnnouncementInput) => Promise<DesktopAnnouncement>;
+      publishAnnouncement: (id: number) => Promise<DesktopAnnouncement>;
+      archiveAnnouncement: (id: number) => Promise<DesktopAnnouncement>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

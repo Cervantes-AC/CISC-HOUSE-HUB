@@ -6,6 +6,10 @@ import type {
   DesktopAttendanceRecord,
   DesktopAttendanceSummary,
   DesktopAuthStatus,
+  DesktopAnnouncement,
+  DesktopAnnouncementInput,
+  DesktopAnnouncementListResponse,
+  DesktopAnnouncementQuery,
   DesktopAttendanceReport,
   DesktopAttendanceReportQuery,
   DesktopEvent,
@@ -121,6 +125,16 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("users:reactivate", id) as Promise<DesktopManagedUser>,
     sendUserPasswordReset: (id: number) =>
       ipcRenderer.invoke("users:password-reset", id) as Promise<string>,
+    listAnnouncements: (query: DesktopAnnouncementQuery) =>
+      ipcRenderer.invoke("announcements:list", query) as Promise<DesktopAnnouncementListResponse>,
+    createAnnouncement: (input: DesktopAnnouncementInput) =>
+      ipcRenderer.invoke("announcements:create", input) as Promise<DesktopAnnouncement>,
+    updateAnnouncement: (id: number, input: DesktopAnnouncementInput) =>
+      ipcRenderer.invoke("announcements:update", id, input) as Promise<DesktopAnnouncement>,
+    publishAnnouncement: (id: number) =>
+      ipcRenderer.invoke("announcements:publish", id) as Promise<DesktopAnnouncement>,
+    archiveAnnouncement: (id: number) =>
+      ipcRenderer.invoke("announcements:archive", id) as Promise<DesktopAnnouncement>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

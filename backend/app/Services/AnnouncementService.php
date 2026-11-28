@@ -57,7 +57,7 @@ class AnnouncementService
 
             $announcement->fill([
                 ...array_intersect_key($data, array_flip(['title', 'body', 'is_pinned', 'expires_at'])),
-                ...isset($data['house_id']) ? ['house_id' => $data['house_id']] : [],
+                ...array_key_exists('house_id', $data) ? ['house_id' => $data['house_id']] : [],
             ])->save();
 
             $this->audit->record(

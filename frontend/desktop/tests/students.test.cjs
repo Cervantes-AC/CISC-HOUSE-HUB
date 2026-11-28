@@ -167,8 +167,9 @@ test("student management creates and deactivates records through fixed desktop m
   assert.equal(createdInput.middle_name, null);
   assert.equal(createdInput.student_number, "2026-002");
 
-  await screen.findByRole("button", { name: "Deactivate" });
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+  await screen.findByText("2026-001");
+  const originalStudentRow = screen.getByText("2026-001").closest("tr");
+  fireEvent.click(originalStudentRow.querySelector(".danger-button"));
   await React.act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => assert.equal(deactivatedId, 17));

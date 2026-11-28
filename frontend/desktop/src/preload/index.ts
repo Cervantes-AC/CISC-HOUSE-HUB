@@ -3,10 +3,6 @@ import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
   DesktopLoginResult,
-  DesktopStudent,
-  DesktopStudentInput,
-  DesktopStudentListQuery,
-  DesktopStudentListResponse,
 } from "../shared/api";
 
 contextBridge.exposeInMainWorld(
@@ -21,14 +17,6 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("auth:status") as Promise<DesktopAuthStatus>,
     logout: () =>
       ipcRenderer.invoke("auth:logout") as Promise<DesktopAuthStatus>,
-    listStudents: (query: DesktopStudentListQuery) =>
-      ipcRenderer.invoke("students:list", query) as Promise<DesktopStudentListResponse>,
-    createStudent: (input: DesktopStudentInput) =>
-      ipcRenderer.invoke("students:create", input) as Promise<DesktopStudent>,
-    updateStudent: (id: number, input: DesktopStudentInput) =>
-      ipcRenderer.invoke("students:update", id, input) as Promise<DesktopStudent>,
-    deactivateStudent: (id: number) =>
-      ipcRenderer.invoke("students:deactivate", id) as Promise<DesktopStudent>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

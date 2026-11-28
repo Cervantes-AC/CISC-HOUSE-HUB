@@ -11,47 +11,6 @@ export interface DesktopUser {
   is_active: true;
 }
 
-export interface DesktopStudent {
-  id: number;
-  student_number: string;
-  first_name: string;
-  middle_name: string | null;
-  last_name: string;
-  course: string;
-  year_level: number;
-  is_active: boolean;
-  house?: {
-    house_id: number;
-    house_name: string | null;
-  } | null;
-}
-
-export interface DesktopStudentListQuery {
-  page: number;
-  per_page: number;
-  search?: string;
-  is_active?: boolean;
-}
-
-export interface DesktopStudentInput {
-  student_number: string;
-  first_name: string;
-  middle_name: string | null;
-  last_name: string;
-  course: string;
-  year_level: number;
-  is_active?: boolean;
-}
-
-export interface DesktopStudentListResponse {
-  data: DesktopStudent[];
-  meta: {
-    current_page: number;
-    last_page: number;
-    total: number;
-  };
-}
-
 export type DesktopPermission =
   | "students.view"
   | "students.create"

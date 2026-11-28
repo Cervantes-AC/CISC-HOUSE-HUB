@@ -6,7 +6,7 @@ import type {
 } from "../../shared/api";
 import { AppLayout } from "./layouts/AppLayout";
 import { LoginPage } from "./pages/LoginPage";
-import { AdminWorkspace } from "./layouts/AdminWorkspace";
+import { WelcomePage } from "./pages/WelcomePage";
 
 export default function App() {
   const [version, setVersion] = useState("Loading version…");
@@ -82,9 +82,11 @@ export default function App() {
           <span className="button-spinner button-spinner--large" aria-hidden="true" />
         </section>
       ) : authStatus.status === "authenticated" ? (
-        <AdminWorkspace
+        <WelcomePage
           user={authStatus.user}
           permissions={authStatus.permissions}
+          apiStatus={apiStatus}
+          sessionMessage={authStatus.message}
           onLogout={() => void handleLogout()}
         />
       ) : (

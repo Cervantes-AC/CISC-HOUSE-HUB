@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { DesktopPermission, DesktopUser } from "../../../shared/api";
 import { getVisibleAdminNavigation } from "../components/adminNavigation";
+import { HousesPage } from "../pages/HousesPage";
 import { StudentsPage } from "../pages/StudentsPage";
 
 interface AdminWorkspaceProps {
@@ -64,6 +65,12 @@ export function AdminWorkspace({
             canCreate={permissions.includes("students.create")}
             canUpdate={permissions.includes("students.update")}
             canDeactivate={permissions.includes("students.delete")}
+          />
+        ) : activeItem.id === "houses" ? (
+          <HousesPage
+            canCreate={permissions.includes("houses.create")}
+            canUpdate={permissions.includes("houses.update")}
+            canDelete={permissions.includes("houses.delete")}
           />
         ) : (
           <section className="module-page" aria-labelledby="module-title">

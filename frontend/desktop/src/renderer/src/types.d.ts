@@ -1,6 +1,9 @@
 import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
+  DesktopHouse,
+  DesktopHouseInput,
+  DesktopHouseListResponse,
   DesktopLoginResult,
   DesktopStudent,
   DesktopStudentInput,
@@ -20,6 +23,10 @@ declare global {
       createStudent: (input: DesktopStudentInput) => Promise<DesktopStudent>;
       updateStudent: (id: number, input: DesktopStudentInput) => Promise<DesktopStudent>;
       deactivateStudent: (id: number) => Promise<DesktopStudent>;
+      listHouses: (page: number) => Promise<DesktopHouseListResponse>;
+      createHouse: (input: DesktopHouseInput) => Promise<DesktopHouse>;
+      updateHouse: (id: number, input: DesktopHouseInput) => Promise<DesktopHouse>;
+      deleteHouse: (id: number) => Promise<void>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

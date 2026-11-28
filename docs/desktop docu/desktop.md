@@ -11,9 +11,10 @@ Implemented so far:
 1. Electron, React, TypeScript, Vite, and electron-builder initialization.
 2. Main-process Laravel API client, health check, and administrator login using
    Sanctum personal access tokens.
-3. Permission-filtered administration navigation and the student roster with
-   search, filters, pagination, create, edit/reactivate, and audited soft
-   deactivation.
+3. Permission-filtered administration navigation, student roster management
+   (search, filters, pagination, create, edit/reactivate, audited soft
+   deactivation), and house identity management (list, create, update, and
+   guarded deletion).
 
 The remaining module screens are being delivered independently so each feature
 can be tested, documented, and committed without coupling unrelated changes.
@@ -255,8 +256,8 @@ and never run test migrations against development or production data.
 
 ## Current gaps and validation
 
-- Student management is the first desktop module; other module screens and
-  interactions remain to be delivered using the sequence above.
+- Student and house management are implemented. The remaining module screens
+  and interactions are to be delivered using the sequence above.
 - Review every backend route's desktop permission middleware as each client
   capability is integrated; backend policies remain authoritative.
 - The Laravel test suite requires working credentials for the dedicated

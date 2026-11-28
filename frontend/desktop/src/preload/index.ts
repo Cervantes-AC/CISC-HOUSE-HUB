@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer } from "electron";
 import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
+  DesktopHouse,
+  DesktopHouseInput,
+  DesktopHouseListResponse,
   DesktopLoginResult,
   DesktopStudent,
   DesktopStudentInput,
@@ -29,6 +32,14 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("students:update", id, input) as Promise<DesktopStudent>,
     deactivateStudent: (id: number) =>
       ipcRenderer.invoke("students:deactivate", id) as Promise<DesktopStudent>,
+    listHouses: (page: number) =>
+      ipcRenderer.invoke("houses:list", page) as Promise<DesktopHouseListResponse>,
+    createHouse: (input: DesktopHouseInput) =>
+      ipcRenderer.invoke("houses:create", input) as Promise<DesktopHouse>,
+    updateHouse: (id: number, input: DesktopHouseInput) =>
+      ipcRenderer.invoke("houses:update", id, input) as Promise<DesktopHouse>,
+    deleteHouse: (id: number) =>
+      ipcRenderer.invoke("houses:delete", id) as Promise<void>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

@@ -817,6 +817,7 @@ h1 {
 }
 
 .student-form-grid input,
+.student-form-grid textarea,
 .student-toolbar input,
 .student-toolbar select {
   width: 100%;
@@ -833,6 +834,7 @@ h1 {
 }
 
 .student-form-grid input:focus,
+.student-form-grid textarea:focus,
 .student-toolbar input:focus,
 .student-toolbar select:focus {
   border-color: #7086b1;
@@ -898,6 +900,105 @@ h1 {
 
 .student-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.house-description-field {
+  grid-column: span 2;
+}
+
+.student-form-grid textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 9px 10px;
+  resize: vertical;
+}
+
+.module-confirm {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #f0d7d4;
+  border-radius: 8px;
+  background: #fff8f7;
+}
+
+.module-confirm h2 {
+  margin: 0;
+  color: #963d36;
+  font-size: 15px;
+}
+
+.module-confirm p {
+  color: #6f5960;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.module-confirm > div,
+.house-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.house-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.house-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-top: 4px solid;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.house-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.house-color-chip {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.house-card-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+}
+
+.house-hex {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.house-motto {
+  margin: 14px 0 0;
+  color: #53627d;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.house-description {
+  min-height: 36px;
+  margin: 8px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.house-card-actions {
+  padding-top: 12px;
+  border-top: 1px solid #edf0f5;
 }
 
 .student-row-actions {
@@ -980,5 +1081,9 @@ h1 {
 
   .student-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .house-description-field {
+    grid-column: auto;
   }
 }

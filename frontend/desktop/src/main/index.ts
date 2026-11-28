@@ -14,6 +14,9 @@ import { EncryptedTokenStore } from "./auth/EncryptedTokenStore";
 import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
+  DesktopHouse,
+  DesktopHouseInput,
+  DesktopHouseListResponse,
   DesktopLoginResult,
   DesktopStudent,
   DesktopStudentInput,
@@ -277,6 +280,139 @@ ipcMain.handle(
       .then(readStudentResponse);
   },
 );
+
+ipcMain.handle(
+  "houses:list",
+  (event, ...args: unknown[]): Promise<DesktopHouseListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !Number.isSafeInteger(args[0]) || Number(args[0]) < 1) {
+      throw new Error("Invalid house-list request.");
+    }
+
+    return getApiClient()
+      .get<unknown>(`/houses?page=${Number(args[0])}&per_page=25`)
+      .then((response) => {
+        if (!isHouseListResponse(response)) {
+          throw new ApiResponseError("The API returned an invalid house list.");
+        }
+        return response;
+      });
+  },
+);
+
+ipcMain.handle(
+  "houses:create",
+  (event, ...args: unknown[]): Promise<DesktopHouse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isHouseInput(args[0])) {
+      throw new Error("Invalid house creation request.");
+    }
+
+    return getApiClient()
+      .post<unknown>("/houses", args[0])
+      .then(readHouseResponse);
+  },
+);
+
+ipcMain.handle(
+  "houses:update",
+  (event, ...args: unknown[]): Promise<DesktopHouse> => {
+    assertTrustedSender(event);
+    if (
+      args.length !== 2 ||
+      !isStudentId(args[0]) ||
+      !isHouseInput(args[1])
+    ) {
+      throw new Error("Invalid house update request.");
+    }
+
+    return getApiClient()
+      .put<unknown>(`/houses/${args[0]}`, args[1])
+      .then(readHouseResponse);
+  },
+);
+
+ipcMain.handle(
+  "houses:delete",
+  (event, ...args: unknown[]): Promise<void> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid house deletion request.");
+    }
+
+    return getApiClient().delete<void>(`/houses/${args[0]}`);
+  },
+);
+
+function isHouseInput(value: unknown): value is DesktopHouseInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) =>
+      ["name", "color_hex", "motto", "description"].includes(key),
+    ) &&
+    typeof input.name === "string" &&
+    input.name.trim().length > 0 &&
+    input.name.length <= 30 &&
+    typeof input.color_hex === "string" &&
+    /^#[0-9A-Fa-f]{6}$/.test(input.color_hex) &&
+    (input.motto === null ||
+      (typeof input.motto === "string" && input.motto.length <= 200)) &&
+    (input.description === null ||
+      (typeof input.description === "string" && input.description.length <= 2000))
+  );
+}
+
+function isHouse(value: unknown): value is DesktopHouse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    isStudentId(value.id) &&
+    "name" in value &&
+    typeof value.name === "string" &&
+    "color_hex" in value &&
+    typeof value.color_hex === "string" &&
+    /^#[0-9A-Fa-f]{6}$/.test(value.color_hex) &&
+    "motto" in value &&
+    (typeof value.motto === "string" || value.motto === null) &&
+    "description" in value &&
+    (typeof value.description === "string" || value.description === null)
+  );
+}
+
+function readHouseResponse(value: unknown): DesktopHouse {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value) ||
+    !isHouse(value.data)
+  ) {
+    throw new ApiResponseError("The API returned an invalid house record.");
+  }
+  return value.data;
+}
+
+function isHouseListResponse(value: unknown): value is DesktopHouseListResponse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "data" in value &&
+    Array.isArray(value.data) &&
+    value.data.every(isHouse) &&
+    "meta" in value &&
+    typeof value.meta === "object" &&
+    value.meta !== null &&
+    "current_page" in value.meta &&
+    Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta &&
+    Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta &&
+    Number.isSafeInteger(value.meta.total)
+  );
+}
 
 function isStudentId(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;

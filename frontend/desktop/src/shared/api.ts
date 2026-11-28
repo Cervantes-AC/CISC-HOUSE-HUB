@@ -98,3 +98,27 @@ export interface DesktopStudentListResponse {
     total: number;
   };
 }
+
+export interface DesktopHouse {
+  id: number;
+  name: string;
+  color_hex: string;
+  motto: string | null;
+  description: string | null;
+}
+
+export interface DesktopHouseInput {
+  name: string;
+  color_hex: string;
+  motto: string | null;
+  description: string | null;
+}
+
+export interface DesktopHouseListResponse {
+  data: DesktopHouse[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+  };
+}

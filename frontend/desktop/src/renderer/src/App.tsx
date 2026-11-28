@@ -5,8 +5,8 @@ import type {
   DesktopLoginResult,
 } from "../../shared/api";
 import { AppLayout } from "./layouts/AppLayout";
+import { AdminWorkspace } from "./layouts/AdminWorkspace";
 import { LoginPage } from "./pages/LoginPage";
-import { WelcomePage } from "./pages/WelcomePage";
 
 export default function App() {
   const [version, setVersion] = useState("Loading version…");
@@ -74,7 +74,7 @@ export default function App() {
   }
 
   return (
-    <AppLayout version={version}>
+    <AppLayout version={version} wide={authStatus.status === "authenticated"}>
       {authStatus.status === "loading" ? (
         <section className="login-card" role="status" aria-live="polite">
           <p className="eyebrow">ADMINISTRATOR PORTAL</p>
@@ -82,11 +82,9 @@ export default function App() {
           <span className="button-spinner button-spinner--large" aria-hidden="true" />
         </section>
       ) : authStatus.status === "authenticated" ? (
-        <WelcomePage
+        <AdminWorkspace
           user={authStatus.user}
           permissions={authStatus.permissions}
-          apiStatus={apiStatus}
-          sessionMessage={authStatus.message}
           onLogout={() => void handleLogout()}
         />
       ) : (

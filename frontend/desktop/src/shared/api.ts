@@ -52,3 +52,48 @@ export type DesktopLoginResult =
       message: string;
       errors?: Partial<Record<"email" | "password", string>>;
     };
+
+export interface DesktopStudent {
+  id: number;
+  student_number: string;
+  first_name: string;
+  middle_name: string | null;
+  last_name: string;
+  full_name: string;
+  course: string;
+  year_level: number;
+  is_active: boolean;
+  house?: {
+    house_id: number;
+    house_name: string | null;
+  } | null;
+}
+
+export interface DesktopStudentInput {
+  student_number: string;
+  first_name: string;
+  middle_name: string | null;
+  last_name: string;
+  course: string;
+  year_level: number;
+  is_active?: boolean;
+}
+
+export interface DesktopStudentListQuery {
+  page: number;
+  per_page: number;
+  search?: string;
+  course?: string;
+  year_level?: number;
+  house_id?: number;
+  is_active?: boolean;
+}
+
+export interface DesktopStudentListResponse {
+  data: DesktopStudent[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+  };
+}

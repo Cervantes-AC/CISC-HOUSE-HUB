@@ -15,6 +15,10 @@ import type {
   ApiConnectionStatus,
   DesktopAuthStatus,
   DesktopLoginResult,
+  DesktopStudent,
+  DesktopStudentInput,
+  DesktopStudentListQuery,
+  DesktopStudentListResponse,
 } from "../shared/api";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -192,6 +196,220 @@ ipcMain.handle(
     }
   },
 );
+
+ipcMain.handle(
+  "students:list",
+  (event, ...args: unknown[]): Promise<DesktopStudentListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentListQuery(args[0])) {
+      throw new Error("Invalid student-list request.");
+    }
+
+    const query = new URLSearchParams({
+      page: String(args[0].page),
+      per_page: String(args[0].per_page),
+    });
+    for (const key of ["search", "course"] as const) {
+      const value = args[0][key];
+      if (value) query.set(key, value);
+    }
+    for (const key of ["year_level", "house_id"] as const) {
+      const value = args[0][key];
+      if (value !== undefined) query.set(key, String(value));
+    }
+    if (args[0].is_active !== undefined) {
+      query.set("is_active", String(args[0].is_active));
+    }
+
+    return getApiClient()
+      .get<unknown>(`/students?${query.toString()}`)
+      .then((response) => {
+        if (!isStudentListResponse(response)) {
+          throw new ApiResponseError("The API returned an invalid student list.");
+        }
+        return response;
+      });
+  },
+);
+
+ipcMain.handle(
+  "students:create",
+  (event, ...args: unknown[]): Promise<DesktopStudent> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentInput(args[0], false)) {
+      throw new Error("Invalid student creation request.");
+    }
+
+    return getApiClient()
+      .post<unknown>("/students", args[0])
+      .then(readStudentResponse);
+  },
+);
+
+ipcMain.handle(
+  "students:update",
+  (event, ...args: unknown[]): Promise<DesktopStudent> => {
+    assertTrustedSender(event);
+    if (
+      args.length !== 2 ||
+      !isStudentId(args[0]) ||
+      !isStudentInput(args[1], true)
+    ) {
+      throw new Error("Invalid student update request.");
+    }
+
+    return getApiClient()
+      .put<unknown>(`/students/${args[0]}`, args[1])
+      .then(readStudentResponse);
+  },
+);
+
+ipcMain.handle(
+  "students:deactivate",
+  (event, ...args: unknown[]): Promise<DesktopStudent> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) {
+      throw new Error("Invalid student deactivation request.");
+    }
+
+    return getApiClient()
+      .delete<unknown>(`/students/${args[0]}`)
+      .then(readStudentResponse);
+  },
+);
+
+function isStudentId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function isStudentListQuery(value: unknown): value is DesktopStudentListQuery {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) =>
+      ["page", "per_page", "search", "course", "year_level", "house_id", "is_active"].includes(key),
+    ) &&
+    Number.isSafeInteger(query.page) &&
+    Number(query.page) > 0 &&
+    Number.isSafeInteger(query.per_page) &&
+    Number(query.per_page) >= 1 &&
+    Number(query.per_page) <= 100 &&
+    (query.search === undefined || (typeof query.search === "string" && query.search.length <= 100)) &&
+    (query.course === undefined || (typeof query.course === "string" && query.course.length <= 100)) &&
+    (query.year_level === undefined ||
+      (Number.isSafeInteger(query.year_level) && Number(query.year_level) >= 1 && Number(query.year_level) <= 6)) &&
+    (query.house_id === undefined || isStudentId(query.house_id)) &&
+    (query.is_active === undefined || typeof query.is_active === "boolean")
+  );
+}
+
+function isStudentInput(value: unknown, allowStatus: boolean): value is DesktopStudentInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const input = value as Record<string, unknown>;
+  const keys = [
+    "student_number",
+    "first_name",
+    "middle_name",
+    "last_name",
+    "course",
+    "year_level",
+  ];
+  if (allowStatus) keys.push("is_active");
+
+  return (
+    Object.keys(input).every((key) => keys.includes(key)) &&
+    typeof input.student_number === "string" &&
+    input.student_number.trim().length > 0 &&
+    input.student_number.length <= 20 &&
+    typeof input.first_name === "string" &&
+    input.first_name.trim().length > 0 &&
+    input.first_name.length <= 80 &&
+    (input.middle_name === null ||
+      (typeof input.middle_name === "string" && input.middle_name.length <= 80)) &&
+    typeof input.last_name === "string" &&
+    input.last_name.trim().length > 0 &&
+    input.last_name.length <= 80 &&
+    typeof input.course === "string" &&
+    input.course.trim().length > 0 &&
+    input.course.length <= 100 &&
+    Number.isSafeInteger(input.year_level) &&
+    Number(input.year_level) >= 1 &&
+    Number(input.year_level) <= 6 &&
+    (input.is_active === undefined || (allowStatus && typeof input.is_active === "boolean"))
+  );
+}
+
+function isStudent(value: unknown): value is DesktopStudent {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("id" in value) ||
+    !isStudentId(value.id) ||
+    !("student_number" in value) ||
+    typeof value.student_number !== "string" ||
+    !("first_name" in value) ||
+    typeof value.first_name !== "string" ||
+    !("middle_name" in value) ||
+    (typeof value.middle_name !== "string" && value.middle_name !== null) ||
+    !("last_name" in value) ||
+    typeof value.last_name !== "string" ||
+    !("full_name" in value) ||
+    typeof value.full_name !== "string" ||
+    !("course" in value) ||
+    typeof value.course !== "string" ||
+    !("year_level" in value) ||
+    !Number.isSafeInteger(value.year_level) ||
+    !("is_active" in value) ||
+    typeof value.is_active !== "boolean"
+  ) {
+    return false;
+  }
+
+  if (!("house" in value) || value.house === null) return true;
+  return (
+    typeof value.house === "object" &&
+    value.house !== null &&
+    "house_id" in value.house &&
+    isStudentId(value.house.house_id) &&
+    "house_name" in value.house &&
+    (typeof value.house.house_name === "string" || value.house.house_name === null)
+  );
+}
+
+function readStudentResponse(value: unknown): DesktopStudent {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("data" in value) ||
+    !isStudent(value.data)
+  ) {
+    throw new ApiResponseError("The API returned an invalid student record.");
+  }
+  return value.data;
+}
+
+function isStudentListResponse(value: unknown): value is DesktopStudentListResponse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "data" in value &&
+    Array.isArray(value.data) &&
+    value.data.every(isStudent) &&
+    "meta" in value &&
+    typeof value.meta === "object" &&
+    value.meta !== null &&
+    "current_page" in value.meta &&
+    Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta &&
+    Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta &&
+    Number.isSafeInteger(value.meta.total)
+  );
+}
 
 function isLoginInput(
   value: unknown,

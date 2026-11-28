@@ -46,12 +46,15 @@ CISC HOUSE HUB/
 ├── backend/          Laravel REST API (/api/v1)
 ├── frontend/
 │   ├── web/          React + Vite + TypeScript web client
-│   ├── desktop/      (future) desktop client
+│   ├── desktop/      Electron administrator client
 │   └── mobile/       (future) mobile client
 ├── infra/            (future) Docker Compose + Nginx
 ├── docs/             Planning + architecture/API/security/deployment docs
 └── assets/images/    House branding (Java, Python, Perl)
 ```
+
+Desktop setup, security boundaries, feature delivery order, and UAT guidance
+are maintained in [`docs/desktop docu/desktop.md`](docs/desktop%20docu/desktop.md).
 
 ## Prerequisites (verified on this machine)
 

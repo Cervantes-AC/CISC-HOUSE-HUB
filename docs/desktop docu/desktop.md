@@ -6,16 +6,17 @@ The desktop application is the administrator-only Electron client for the
 College House Management System. It uses the existing Laravel REST API and
 database; it does not have a separate database or user store.
 
-Development completed so far:
+Implemented so far:
 
-1. Repository and backend architecture inspection.
-2. Electron, React, TypeScript, Vite, and electron-builder initialization.
-3. Main-process Laravel API client and health check.
-4. Administrator login using Sanctum personal access tokens.
-5. Backend desktop permission checks and permission-filtered navigation.
+1. Electron, React, TypeScript, Vite, and electron-builder initialization.
+2. Main-process Laravel API client, health check, and administrator login using
+   Sanctum personal access tokens.
+3. Permission-filtered administration navigation and the student roster with
+   search, filters, pagination, create, edit/reactivate, and audited soft
+   deactivation.
 
-This is not a full administration dashboard. Student, house, event, attendance,
-points, reports, announcement, and audit-log screens are not implemented here.
+The remaining module screens are being delivered independently so each feature
+can be tested, documented, and committed without coupling unrelated changes.
 
 ## Technology and layout
 
@@ -162,14 +163,15 @@ permission ability by `EnsureDesktopPermission`, while non-desktop web/mobile
 requests continue into the existing policy behavior. Desktop login/current-user
 routes also require the dedicated desktop token middleware.
 
-### Backend modules not yet routed
+### Backend module API availability
 
-Current `backend/routes/api.php` has routes for health, authentication, users,
-students, houses, and house assignments. There are currently no event,
-attendance, points, reports, announcements, or audit-log API routes/controllers
-to protect. The permission names are defined for those areas, but each future
-endpoint must add its matching `desktop.permission:<permission>` middleware
-and its normal authorization checks.
+The Laravel API already defines student, house, assignment, event, attendance,
+point-rule/award, ranking, report, user, announcement, and audit-log routes.
+Desktop integration must use these existing endpoints, keep bearer tokens in
+the main process, and apply the matching `desktop.permission:<permission>`
+middleware in addition to the controller's existing policies and validation.
+Renderer-side navigation and disabled/hidden actions are UX only, not a
+replacement for backend authorization.
 
 ## Existing web/mobile compatibility
 
@@ -210,12 +212,54 @@ The backend test configuration targets a dedicated test database. Configure
 the local test credentials in the appropriate local environment; do not use
 production credentials or production data for tests.
 
-## Current gaps and next work
+## Feature steps and commit names
 
-- No full dashboard or feature-module screens are implemented.
-- Event, attendance, points, reports, announcement, and audit-log endpoints
-  are not present yet.
-- The backend test suite must be rerun with a working dedicated PostgreSQL
-  test database before treating backend behavior as fully validated.
-- Re-run desktop tests, type checking, and build after changes to auth,
-  permission definitions, token lifecycle, or navigation.
+Deliver each coherent feature with focused tests and a corresponding
+Conventional Commit. Keep the sequence visible in PR descriptions:
+
+1. `feat(desktop): add student management` — roster, filters, CRUD lifecycle.
+2. `feat(desktop): add house management` — house roster and lifecycle.
+3. `feat(desktop): add house assignment workflows` — current assignment and
+   transfer history.
+4. `feat(desktop): add event management` — create/edit and event lifecycle.
+5. `feat(desktop): add attendance workflows` — attendance records and QR
+   check-in.
+6. `feat(desktop): add points and rankings` — rules, awards, voids, standings.
+7. `feat(desktop): add administrative reports` — membership and attendance
+   reports.
+8. `feat(desktop): add user management` — review and account lifecycle.
+9. `feat(desktop): add announcement management` — draft, publish, and archive.
+10. `feat(desktop): add audit log viewer` — protected audit history and detail.
+11. `feat(desktop): complete module navigation and UAT docs` — route all
+    authorized sections and publish the final release/UAT checklist.
+
+Commit only after the step's tests and type checking pass. Do not combine a
+failed database setup with application changes; use a dedicated test database
+and never run test migrations against development or production data.
+
+## Desktop UAT checklist
+
+- Sign in as an active administrator; confirm an invalid/expired session returns
+  to sign-in and no token is exposed to renderer code.
+- Confirm each visible navigation item matches the server-returned permissions;
+  test a direct IPC/API request with insufficient permission is denied.
+- For each module, test initial loading, empty results, API/network errors,
+  validation errors, success feedback, and a refresh after a mutation.
+- Verify that deactivation/void/archive operations retain history and require
+  confirmation where the action is irreversible or consequential.
+- Test pagination and filters together, keyboard-only navigation, narrow
+  windows, and reduced-motion preferences.
+- Build and install the Windows NSIS package on a clean Windows profile; confirm
+  API URL configuration and secure token storage behavior before release.
+
+## Current gaps and validation
+
+- Student management is the first desktop module; other module screens and
+  interactions remain to be delivered using the sequence above.
+- Review every backend route's desktop permission middleware as each client
+  capability is integrated; backend policies remain authoritative.
+- The Laravel test suite requires working credentials for the dedicated
+  PostgreSQL test database. Configure local credentials without committing
+  `.env` files, then run `php artisan test`.
+- Run desktop `npm run typecheck`, `npm test`, `npm run build`, and `npm run
+  dist` after the feature set is complete.

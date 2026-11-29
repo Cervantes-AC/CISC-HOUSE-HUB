@@ -126,7 +126,6 @@ export function ReportsPage() {
     <section className="module-page" aria-labelledby="reports-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">ADMINISTRATION</p>
           <h1 id="reports-title">Reports</h1>
           <p className="module-description">Read-only snapshots derived from current membership and attendance records.</p>
         </div>

@@ -32,7 +32,6 @@ export function WelcomePage({
       <div className="welcome-icon">
         <CiscLogo size={72} />
       </div>
-      <p className="eyebrow">ADMINISTRATOR WORKSPACE</p>
       <h1 id="welcome-title">Welcome, {user.full_name}</h1>
       <p className="subtitle">{user.email}</p>
       <div className="welcome-divider" />

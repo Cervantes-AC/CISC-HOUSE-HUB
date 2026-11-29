@@ -120,7 +120,6 @@ export function AdminWorkspace({
           <AuditLogsPage />
         ) : (
           <section className="module-page" aria-labelledby="module-title">
-            <p className="eyebrow">ADMINISTRATION</p>
             <h1 id="module-title">{activeItem.label}</h1>
             <p className="module-description">
               This module is scheduled for a following implementation step.

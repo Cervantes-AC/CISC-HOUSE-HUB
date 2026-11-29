@@ -136,7 +136,6 @@ export function HousesPage({
     <section className="module-page" aria-labelledby="houses-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">ORGANIZATION</p>
           <h1 id="houses-title">House management</h1>
           <p className="module-description">
             Maintain house identity and descriptions. Houses with assignment history cannot be deleted.

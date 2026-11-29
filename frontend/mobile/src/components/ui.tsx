@@ -123,7 +123,7 @@ export function HouseStandard({ name, points, place }: { name: string; points: n
           </View>
         ) : null}
         <Text style={styles.standardName}>{name}</Text>
-        <Text style={styles.standardPoints}>{points}</Text>
+        <Text style={styles.standardPoints} numberOfLines={1} adjustsFontSizeToFit>{points}</Text>
         <Text style={styles.standardPlace}>{place}</Text>
       </View>
       <Svg width={BANNER_WIDTH} height={TAIL}>

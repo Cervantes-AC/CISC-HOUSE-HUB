@@ -121,7 +121,6 @@ export function AssignmentsPage({ canCreate }: AssignmentsPageProps) {
     <section className="module-page" aria-labelledby="assignments-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">MEMBERSHIP</p>
           <h1 id="assignments-title">House assignments</h1>
           <p className="module-description">
             Assign active students or transfer them between houses. Assignment history is immutable.

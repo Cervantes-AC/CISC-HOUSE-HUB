@@ -87,7 +87,7 @@ export function LoginPage({
       <div className="welcome-icon">
         <CiscLogo size={72} />
       </div>
-      <p className="eyebrow">COLLEGE HOUSE MANAGEMENT SYSTEM</p>
+      <p className="eyebrow">College house management system</p>
       <h1 id="login-title">Administrator Portal</h1>
       <p className="subtitle">Sign in with your administrator account</p>
 

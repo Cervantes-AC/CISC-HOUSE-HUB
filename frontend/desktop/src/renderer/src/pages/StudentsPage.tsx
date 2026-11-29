@@ -182,7 +182,6 @@ export function StudentsPage({
     <section className="module-page" aria-labelledby="students-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">RECORDS</p>
           <h1 id="students-title">Student management</h1>
           <p className="module-description">
             Search, add and update student records. Deactivation preserves their history.

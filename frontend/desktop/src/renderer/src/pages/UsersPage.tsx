@@ -198,7 +198,6 @@ export function UsersPage({ canManage, currentUserId }: UsersPageProps) {
     <section className="module-page" aria-labelledby="users-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">ADMINISTRATION</p>
           <h1 id="users-title">User management</h1>
           <p className="module-description">Review registrations and manage account access without deleting account history.</p>
         </div>

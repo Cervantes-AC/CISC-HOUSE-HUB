@@ -8,7 +8,7 @@ No change to the backend, API, database, permissions or routes.
 |---|---|
 | Design | One look on all three apps: dark green navigation, light pages, two bundled fonts, and "house standards", hanging banners whose length follows each house's points. A banner is never shorter than 60% of the longest. [Spec](superpowers/specs/2026-11-30-house-standards-design.md). |
 | Web | Dashboard rebuilt around the standings. The four count tiles are gone; member counts are on the banners and pending approvals are a notice. Events is an agenda by month with live events first. Attendance starts from an event list. Houses uses full-width sections. |
-| Web fixes | Tied leaders are all named (only one was before). Attendance totals by house now appear (the page read the wrong field and showed none). |
+| Web fixes | Tied leaders are all named (only one was before). Attendance totals by house now appear (the page read the wrong field and showed none). Event months are always in date order. |
 | Desktop | Same colours, fonts, house badges, banners and house cards. Tables and screen layouts keep their structure. |
 | Mobile | Same colours and fonts. Home shows your house's banner, where it stands, and the next event with the check-in button. Event lists are agendas. Tabs have icons. Message screens scroll with large text. |
 | Icons | App and installer icons use the unchanged CISC logo on white. The Android themed icon was removed. |

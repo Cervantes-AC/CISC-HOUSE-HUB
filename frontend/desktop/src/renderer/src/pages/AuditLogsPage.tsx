@@ -101,7 +101,6 @@ export function AuditLogsPage() {
     <section className="module-page" aria-labelledby="audit-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">ADMINISTRATION</p>
           <h1 id="audit-title">Audit logs</h1>
           <p className="module-description">Immutable record of administrative and account activity.</p>
         </div>
@@ -140,7 +139,7 @@ export function AuditLogsPage() {
       {detailLoading && <div className="module-confirm" role="status">Loading audit details…</div>}
       {detail && <div className="audit-detail-backdrop">
         <section className="audit-detail" role="dialog" aria-modal="true" aria-labelledby="audit-detail-title">
-          <header><div><p className="eyebrow">AUDIT ENTRY #{detail.id}</p><h2 id="audit-detail-title">{detail.action}</h2></div><button className="quiet-button" type="button" onClick={() => setDetail(null)}>Close</button></header>
+          <header><div><p className="eyebrow">Audit entry #{detail.id}</p><h2 id="audit-detail-title">{detail.action}</h2></div><button className="quiet-button" type="button" onClick={() => setDetail(null)}>Close</button></header>
           <dl className="audit-detail-meta">
             <div><dt>Entity</dt><dd>{detail.entity_type}{detail.entity_id !== null ? ` #${detail.entity_id}` : ""}</dd></div>
             <div><dt>Actor</dt><dd>{detail.actor?.full_name ?? "System"}{detail.actor_user_id !== null ? ` · User #${detail.actor_user_id}` : ""}</dd></div>

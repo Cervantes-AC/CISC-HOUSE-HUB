@@ -6,17 +6,18 @@ const shape = (groups: { label: string; events: { id: number }[] }[]) =>
   groups.map((group) => [group.label, group.events.map((e) => e.id)]);
 
 describe("groupEvents", () => {
-  it("puts live events first, then groups the rest by month in the given order", () => {
+  // The API returns events in no set order, so the grouping must sort them itself.
+  it("puts live events first, then the rest by month, latest first, whatever order they arrive in", () => {
     const rows = [
-      event(1, "2027-01-02T09:00:00Z"),
       event(2, "2026-12-05T09:00:00Z"),
+      event(1, "2027-01-02T09:00:00Z"),
       event(3, "2026-12-12T09:00:00Z"),
       event(4, "2026-11-29T09:00:00Z", "ongoing"),
     ];
     expect(shape(groupEvents(rows))).toEqual([
       ["Happening now", [4]],
       ["January 2027", [1]],
-      ["December 2026", [2, 3]],
+      ["December 2026", [3, 2]],
     ]);
   });
 

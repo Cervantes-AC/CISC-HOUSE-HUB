@@ -16,6 +16,8 @@ vi.mock("@/api/client", () => ({
 
 import { client } from "@/api/client";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { AttendancePage } from "@/pages/AttendancePage";
+import userEvent from "@testing-library/user-event";
 
 const ok = (data: unknown) => ({
   data,
@@ -90,6 +92,36 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("−5")).toBeInTheDocument();
     expect(await screen.findByText("Tied first, 236 members")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "3 accounts waiting for approval" })).toBeInTheDocument();
+  });
+
+  it("survives going from the live event to that event on the Attendance page and back", async () => {
+    vi.mocked(client.GET).mockImplementation((async (path: string, options: never) => {
+      const query = (options as { params?: { query?: { status?: string } } })?.params?.query;
+      if (path === "/v1/events/{event}/attendance/summary") {
+        return ok({ data: { event_id: 6, total: 65, by_house: [{ house_id: 1, present: 65 }] } });
+      }
+      return path === "/v1/events" && !query?.status ? ok({ data: [LIVE, NEXT] }) : route(path, options);
+    }) as never);
+    // The app's own cache settings keep an answer fresh across a page change.
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+    const page = (element: React.ReactElement) => (
+      <QueryClientProvider client={cache}>
+        <MemoryRouter>{element}</MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const view = render(page(<DashboardPage />));
+    const live = await screen.findByRole("region", { name: "Happening now" });
+    await within(live).findByText("65");
+
+    view.rerender(page(<AttendancePage />));
+    const picker = await screen.findByRole("navigation", { name: "Events" });
+    await userEvent.click(within(picker).getByRole("button", { name: /Quiz Bowl/ }));
+    expect(await screen.findByText("total present")).toBeInTheDocument();
+
+    view.rerender(page(<DashboardPage />));
+    const again = await screen.findByRole("region", { name: "Happening now" });
+    expect(await within(again).findByText("65")).toBeInTheDocument();
   });
 
   it("asks students for no staff-only data and shows them check-in", async () => {

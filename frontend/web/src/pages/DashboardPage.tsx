@@ -119,7 +119,8 @@ export function DashboardPage() {
   const live = liveQuery.data?.[0];
 
   const liveCountQuery = useQuery({
-    queryKey: ["attendance", "summary", live?.id],
+    // Its own key: the Attendance page caches the per-house rows for this event.
+    queryKey: ["attendance", "summary", live?.id, "total"],
     enabled: live !== undefined,
     queryFn: async (): Promise<number | null> => {
       const { data, error } = await client.GET("/v1/events/{event}/attendance/summary", {
@@ -132,7 +133,7 @@ export function DashboardPage() {
 
   const upcomingQuery = useQuery({
     queryKey: ["events", "upcoming"],
-    // The API lists the latest start first, so ask for enough rows to reach the soonest.
+    // The API returns events in no set order, so ask for a full page and sort here.
     queryFn: async () =>
       (await fetchEvents({ from: new Date().toISOString(), per_page: 100 }))
         .filter((event) => event.status === "scheduled")

@@ -21,11 +21,13 @@ The 46 desktop tests passed while no administrator could sign in, because their 
 | Suite | Result |
 |---|---|
 | Backend `php artisan test` | 281 passed (backend code unchanged) |
-| Web unit, typecheck, lint, build | 85 passed; all pass |
+| Web unit, typecheck, lint, build | 86 passed; all pass |
 | Web Playwright, including axe scans | 10 passed |
-| Desktop tests, typecheck, build | 72 passed; both pass |
-| Mobile typecheck, tests, Android bundle (`expo export`) | pass, 11 passed, bundle builds |
+| Desktop tests, typecheck, build | 73 passed; both pass |
+| Mobile typecheck, tests, Android bundle (`expo export`) | pass, 12 passed, bundle builds |
 | `npm audit` | Web: none. Desktop: 6 moderate. Mobile: 8 moderate |
+
+A separate review of the whole redesign found one crash that these tests had missed: opening a live event on the dashboard and then on the Attendance page broke the web app. It is fixed, with a test that failed before the fix. That test renders both pages on one cache; most other page tests render one page alone.
 
 Screens looked at, using the test database with demo data: web at 1366, 768 and 360 px wide (including the student dashboard), with an axe scan and a sideways-scrolling check; desktop pages rendered in a browser from the built files. The Electron window itself was not opened. **No mobile screen has been seen**: only its code, colour contrast and bundle were checked. Large text, a screen reader, other browsers and 200% zoom were not tried.
 

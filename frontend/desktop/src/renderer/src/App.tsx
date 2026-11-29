@@ -77,7 +77,6 @@ export default function App() {
     <AppLayout version={version} wide={authStatus.status === "authenticated"}>
       {authStatus.status === "loading" ? (
         <section className="login-card" role="status" aria-live="polite">
-          <p className="eyebrow">ADMINISTRATOR PORTAL</p>
           <h1>Restoring secure session…</h1>
           <span className="button-spinner button-spinner--large" aria-hidden="true" />
         </section>

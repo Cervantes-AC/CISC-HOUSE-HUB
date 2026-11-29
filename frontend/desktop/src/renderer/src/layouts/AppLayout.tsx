@@ -19,7 +19,7 @@ export function AppLayout({ children, version, wide = false }: AppLayoutProps) {
           </div>
           <div className="header-label">
             <span className="status-dot" />
-            ADMIN DESKTOP
+            Admin desktop
           </div>
         </header>
       )}

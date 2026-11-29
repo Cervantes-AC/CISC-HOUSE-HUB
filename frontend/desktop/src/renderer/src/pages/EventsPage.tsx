@@ -219,7 +219,6 @@ export function EventsPage({ canManage }: EventsPageProps) {
     <section className="module-page" aria-labelledby="events-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">PROGRAMS</p>
           <h1 id="events-title">Event management</h1>
           <p className="module-description">Create event drafts and move them through the server-governed lifecycle.</p>
         </div>

@@ -11,14 +11,15 @@ export interface EventGroup<T> {
   events: T[];
 }
 
-/** Live events first, then one group per Manila calendar month. */
+/** Live events first, then one group per Manila calendar month, latest first unless asked. */
 export function groupEvents<T extends Groupable>(
   events: readonly T[],
   { soonestFirst = false }: { soonestFirst?: boolean } = {},
 ): EventGroup<T>[] {
-  const ordered = soonestFirst
-    ? [...events].sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""))
-    : [...events];
+  const direction = soonestFirst ? 1 : -1;
+  const ordered = [...events].sort(
+    (a, b) => direction * (a.starts_at ?? "").localeCompare(b.starts_at ?? ""),
+  );
   const groups: EventGroup<T>[] = [];
   const live = ordered.filter((event) => event.status === "ongoing");
   if (live.length > 0) groups.push({ label: "Happening now", live: true, events: live });

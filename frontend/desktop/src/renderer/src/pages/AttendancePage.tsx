@@ -121,7 +121,6 @@ export function AttendancePage({ canManage }: AttendancePageProps) {
     <section className="module-page" aria-labelledby="attendance-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">EVENT OPERATIONS</p>
           <h1 id="attendance-title">Attendance</h1>
           <p className="module-description">Review event check-ins and record or correct attendance with an audit reason.</p>
         </div>

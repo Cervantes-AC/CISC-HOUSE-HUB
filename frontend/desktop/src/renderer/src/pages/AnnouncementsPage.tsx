@@ -151,7 +151,6 @@ export function AnnouncementsPage({ canManage }: AnnouncementsPageProps) {
     <section className="module-page" aria-labelledby="announcements-title">
       <header className="module-heading">
         <div>
-          <p className="eyebrow">ADMINISTRATION</p>
           <h1 id="announcements-title">Announcements</h1>
           <p className="module-description">Draft, publish, and archive audience notices. Published items are delivered by the server.</p>
         </div>

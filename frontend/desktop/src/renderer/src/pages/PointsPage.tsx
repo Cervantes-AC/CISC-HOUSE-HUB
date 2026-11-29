@@ -173,7 +173,7 @@ export function PointsPage({ canManage }: PointsPageProps) {
   return (
     <section className="module-page" aria-labelledby="points-title">
       <header className="module-heading">
-        <div><p className="eyebrow">HOUSE STANDINGS</p><h1 id="points-title">Points and rankings</h1><p className="module-description">Rankings derive from the non-voided point ledger.</p></div>
+        <div><h1 id="points-title">Points and rankings</h1><p className="module-description">Rankings derive from the non-voided point ledger.</p></div>
       </header>
       {notice && <div className="module-notice" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss notice" onClick={() => setNotice(null)}>×</button></div>}
       {error && <p className="module-error" role="alert">{error}</p>}

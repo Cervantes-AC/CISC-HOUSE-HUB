@@ -54,4 +54,12 @@ All clients read and write the same database through the API. There is no real-t
 
 ## Shared design
 
-Each client styles itself separately; there is no shared design-token package. Mobile core colours (`mobile/src/theme.ts`) now match the web tokens. Some mobile screens still hardcode a few colours, and desktop keeps its own slate palette. No visual review was done. Automated accessibility scans cover only the web pages in the Playwright tests.
+All three apps follow [House Standards](superpowers/specs/2026-11-30-house-standards-design.md). There is no shared package. The web values are the source, and tests in desktop and mobile fail if their copies differ:
+
+| Shared | Web source | Copies |
+|---|---|---|
+| Colours | `web/src/index.css` | `desktop/src/renderer/src/styles.css`, `mobile/src/theme.ts` |
+| Standings wording and banner length | `web/src/lib/standings.ts` | `desktop/src/shared/standings.ts`, `mobile/src/standings.ts` |
+| House crests and logo | `web/public/branding/` | desktop and mobile asset folders |
+
+Layouts, components and fonts are set up separately in each app. Automated accessibility scans cover only the web pages in the Playwright tests.

@@ -16,6 +16,19 @@ The earlier backend failure was an out-of-date test: it made a desktop token wit
 
 The 46 desktop tests passed while no administrator could sign in, because their fixtures used shortened permission lists.
 
+## After the House Standards redesign
+
+| Suite | Result |
+|---|---|
+| Backend `php artisan test` | 281 passed (backend code unchanged) |
+| Web unit, typecheck, lint, build | 85 passed; all pass |
+| Web Playwright, including axe scans | 10 passed |
+| Desktop tests, typecheck, build | 72 passed; both pass |
+| Mobile typecheck, tests, Android bundle (`expo export`) | pass, 11 passed, bundle builds |
+| `npm audit` | Web: none. Desktop: 6 moderate. Mobile: 8 moderate |
+
+Screens looked at, using the test database with demo data: web at 1366, 768 and 360 px wide (including the student dashboard), with an axe scan and a sideways-scrolling check; desktop pages rendered in a browser from the built files. The Electron window itself was not opened. **No mobile screen has been seen**: only its code, colour contrast and bundle were checked. Large text, a screen reader, other browsers and 200% zoom were not tried.
+
 ## After the third pass
 
 | Suite | Result |

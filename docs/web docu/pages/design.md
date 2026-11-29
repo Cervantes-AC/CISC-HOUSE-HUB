@@ -61,6 +61,8 @@ Two rules follow from the backend, and they are why some pages have fewer contro
 
 ### 1.4 Theme — "House Banner"
 
+> **Replaced on 2026-11-30.** The current design is "House Standards": see [the design spec](../../superpowers/specs/2026-11-30-house-standards-design.md). The text below, §6 items 1 to 6, and layout descriptions elsewhere in this file describe the old look. Behaviour, access and data notes still apply unless the changelog says otherwise.
+
 One theme, light. There is no dark mode and no toggle (`color-scheme: light`); `@media print` remains the only token re-declaration (§6.7). The idea is a printed page of warm paper on which each house is allowed to colour its own corner.
 
 | Layer | Tokens | Role |
@@ -300,6 +302,8 @@ Pre-shell foundation page kept for connection diagnostics: house cards from stat
 ---
 
 ## 6. Design Language Notes Current to the Pages
+
+> Items 1 to 6 describe the replaced "House Banner" look (see §1.4).
 
 1. **The theme is "House Banner" (§1.4): one light system, no dark mode.** Paper ground, white panes, CISC green as the institutional voice, and the three house primaries as the only saturated colour in the app. The one deliberate dark surface is `--ink-deep` on the landing hero CTA band, plus scrims/backdrops; text there is written as `text-white`, never as a dark ink token.
 2. **The house ribbon is the recurring signature** — `HouseRibbon`, Java → Python → Perl in that order everywhere it appears. It crowns the shell, the drawer, the account menu, the auth card, the leader banners and the landing eyebrow.

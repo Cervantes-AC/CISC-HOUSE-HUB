@@ -56,7 +56,7 @@
 
 # 4. Color System
 
-Derived from the supplied artwork. Exact hex values for UI tokens are **[TO CONFIRM with adviser]**; the `houses.color_hex` seed must be set to the approved primary value per house.
+Derived from the supplied artwork. Web, desktop and mobile use the values below. They are still **[TO CONFIRM with adviser]**; the `houses.color_hex` seed must be set to the approved primary value per house.
 
 | **Entity** | **Primary** | **Secondary / accent** | **Mood** |
 |------------|-------------|------------------------|----------|
@@ -85,11 +85,12 @@ Rules:
 | **Need** | **Standard** |
 |----------|--------------|
 | Web UI images | **SVG is the supplied format and the one to use** — vector, transparent background, no off-white plate, safe on any surface. Raster exports (PNG/WebP at 2×) only where a target cannot render SVG **[TO PRODUCE]**. |
-| Favicon / app icon | The web app links the SVG directly (`<link rel="icon" type="image/svg+xml">`). Raster tile exports of the CISC logo on a light (#FFFFFF or #F7F8F5) rounded square — 16, 32, 180 (apple-touch), 512 px — remain **[TO PRODUCE]** for store/installer targets. |
-| Desktop installer / window icon | Same tile treatment, 256 px minimum (ICO/PNG from the SVG source). |
-| Mobile app icon | CISC tile, full-bleed safe-zone version **[TO PRODUCE]**. |
+| Desktop and mobile images | Copies of the web's house crests (WebP) in `desktop/src/renderer/src/assets/branding/` and `mobile/assets/branding/`. Mobile also has `cisc-logo.png`, the exact image embedded in `cisc-logo.svg`. Tests fail if a copy differs from the web file. |
+| Favicon / app icon | The web app links the SVG directly (`<link rel="icon" type="image/svg+xml">`). The mobile favicon is the unchanged CISC logo on a white tile. A 180 px apple-touch tile for web remains **[TO PRODUCE]**. |
+| Desktop installer / window icon | `frontend/desktop/build/icon.png`, 512 px: the unchanged logo on a white rounded tile. electron-builder makes the platform formats from it. |
+| Mobile app icon | In `frontend/mobile/assets/`: the logo on white, with the Android foreground kept inside the safe circle. There is no Android themed (one-colour) icon, because that would recolour the logo. |
 | Naming in code | Copy into client asset folders at build time or reference the shared path; names: `cisc-logo.svg`, `house-java.svg`, `house-python.svg`, `house-perl.svg` (lowercase, hyphenated). The web client keeps its build-time copies in `frontend/web/public/branding/` and imports every path from `src/lib/branding.ts`. |
-| Central tokens | Web frontend exposes one branding module (`src/lib/branding.ts`) plus theme tokens in `src/index.css`: `--cisc-green`, `--cisc-yellow`, `--house-java`, `--house-python`, `--house-perl` (and `--house-*-accent` for secondary house golds); components import from them — no inline hex values (`coding-standards.md` §4.2 rule 10). |
+| Central tokens | Web frontend exposes one branding module (`src/lib/branding.ts`) plus theme tokens in `src/index.css`: `--cisc-green`, `--cisc-yellow`, `--house-java`, `--house-python`, `--house-perl` (and `--house-*-accent` for secondary house golds); components import from them — no inline hex values (`coding-standards.md` §4.2 rule 10). Desktop (`styles.css`) and mobile (`src/theme.ts`) keep copies of the same values; their tests compare them with the web file. |
 
 # 7. Accessibility
 
@@ -107,5 +108,5 @@ Rules:
 | Cross-assign crests/colors between houses | Misinformation in rankings and events |
 | Stretch, rotate, add shadows/gradients, or crop crests | Distorts official marks |
 | Place the CISC logo and a house crest as co-equal side-by-side brands | Hierarchy: system > house |
-| Duplicate logo files beyond the single build-time copy (`frontend/web/public/branding/`) | Single source of truth in `assets/images/` |
+| Add logo copies that no test compares with `frontend/web/public/branding/` | A copy that can drift stops being the official mark |
 | Hardcode house hex values in components | Breaks the central token system (§6) |

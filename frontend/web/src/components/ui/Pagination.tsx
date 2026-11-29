@@ -50,7 +50,7 @@ export function Pagination({
       className="relative flex flex-wrap items-center justify-between gap-3 pt-5 text-sm"
     >
       <span aria-hidden="true" className="rule-fade absolute inset-x-0 top-0 h-px" />
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle">
+      <p className="text-[13px] font-semibold text-ink-subtle">
         {first !== undefined && last !== undefined ? (
           <>
             Showing <span className="tabular text-foreground">{first}</span>–
@@ -76,7 +76,7 @@ export function Pagination({
           <div className="flex items-center gap-1.5">
             <label
               htmlFor={selectId}
-              className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle"
+              className="text-[13px] font-semibold text-ink-subtle"
             >
               Rows
             </label>

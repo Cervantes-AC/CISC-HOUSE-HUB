@@ -60,14 +60,14 @@ export function AuthLayout() {
             <span className="text-sm font-medium tracking-tight text-foreground">
               {SYSTEM_BRANDING.name}
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+            <span className="text-[13px] font-semibold text-ink-subtle">
               College house system
             </span>
           </span>
         </Link>
 
         <div className="relative max-w-lg">
-          <p className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
+          <p className="flex items-center gap-3 text-[13px] font-semibold text-primary">
             <HouseRibbon size="h-1" className="w-8" />
             Membership
           </p>
@@ -93,7 +93,7 @@ export function AuthLayout() {
           </ol>
         </div>
 
-        <p className="relative font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+        <p className="relative text-[13px] font-semibold text-ink-subtle">
           Times shown in Asia/Manila
         </p>
       </aside>
@@ -149,7 +149,7 @@ export function AuthLayout() {
         </main>
 
         <footer className="px-5 py-6 sm:px-8">
-          <p className="text-center font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+          <p className="text-center text-[13px] font-semibold text-ink-subtle">
             © {new Date().getFullYear()} {SYSTEM_BRANDING.name}
           </p>
         </footer>

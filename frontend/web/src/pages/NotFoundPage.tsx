@@ -84,7 +84,7 @@ export function NotFoundPage() {
 
       <div className="relative mt-12 w-full pt-4">
         <span aria-hidden="true" className="rule-fade absolute inset-x-0 top-0 h-px" />
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+        <p className="text-[13px] font-semibold text-ink-subtle">
           {SYSTEM_BRANDING.name}
         </p>
       </div>

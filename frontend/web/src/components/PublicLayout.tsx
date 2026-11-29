@@ -108,7 +108,7 @@ export function PublicLayout() {
               <span className="text-sm font-medium leading-tight tracking-tight sm:text-[0.9rem]">
                 {SYSTEM_BRANDING.name}
               </span>
-              <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-ink-subtle sm:block">
+              <span className="hidden text-[13px] font-semibold text-ink-subtle sm:block">
                 College house system
               </span>
             </span>
@@ -224,7 +224,7 @@ export function PublicLayout() {
 
             {FOOTER_LINKS.map((group) => (
               <nav key={group.title} aria-label={`${group.title} links`}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                <p className="text-[13px] font-semibold text-ink-subtle">
                   {group.title}
                 </p>
                 <ul className="mt-4 space-y-2.5">
@@ -261,7 +261,7 @@ export function PublicLayout() {
             <p className="text-xs text-muted-foreground">
               © {new Date().getFullYear()} {SYSTEM_BRANDING.name}.
             </p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+            <p className="text-[13px] font-semibold text-ink-subtle">
               All times shown in Asia/Manila
             </p>
           </div>

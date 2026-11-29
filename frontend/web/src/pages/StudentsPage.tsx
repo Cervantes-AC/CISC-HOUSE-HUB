@@ -344,7 +344,7 @@ export function StudentsPage() {
         render={(result) => (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+              <p className="text-[13px] font-semibold text-ink-subtle">
                 {result.meta.total} {result.meta.total === 1 ? "student" : "students"}
                 {hasFilters && " matching"}
               </p>
@@ -813,7 +813,7 @@ function AssignHouseDialog({
     >
       <div className="space-y-4">
         <div className="space-y-3 rounded-xl border border-border bg-surface-2/25 p-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+          <p className="text-[13px] font-semibold text-ink-subtle">
             {current ? "Transfer to" : "Assign to"}
           </p>
           <label className="block space-y-1.5">
@@ -847,7 +847,7 @@ function AssignHouseDialog({
         </div>
 
         <div className="space-y-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+          <p className="text-[13px] font-semibold text-ink-subtle">
             Assignment history
           </p>
           {historyQuery.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}

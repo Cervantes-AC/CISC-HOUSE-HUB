@@ -77,7 +77,7 @@ export function HouseLedgerDialog({ houseId, houseName, onClose }: HouseLedgerDi
             {payload.house && (
               <div className="flex flex-wrap items-end justify-between gap-3 rounded-panel border border-border bg-surface-2 px-4 py-3">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <p className="text-[13px] font-semibold text-ink-subtle">
                     Standing
                   </p>
                   <p className="mt-1 text-lg font-medium leading-none tracking-[-0.02em]">
@@ -94,7 +94,7 @@ export function HouseLedgerDialog({ houseId, houseName, onClose }: HouseLedgerDi
               </div>
             )}
 
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+            <p className="text-[13px] font-semibold text-ink-subtle">
               {payload.meta.total} {payload.meta.total === 1 ? "entry" : "entries"}
               {payload.meta.last_page > 1 && " · newest 25 shown"}
             </p>

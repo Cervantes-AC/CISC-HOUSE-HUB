@@ -169,7 +169,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
         </h1>
         <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">{page.summary}</p>
 
-        <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-warning-line bg-warning-wash px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-warning">
+        <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-warning-line bg-warning-wash px-3 py-1 text-[13px] font-semibold text-warning">
           <FileWarning className="h-3.5 w-3.5" aria-hidden="true" />
           Draft — pending official approval
         </p>
@@ -178,7 +178,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-14">
         {/* ── In-page navigation ─────────────────────────────────────── */}
         <nav aria-label={`${page.title} sections`} className="lg:sticky lg:top-24 lg:self-start">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+          <p className="text-[13px] font-semibold text-ink-subtle">
             Contents
           </p>
           <ol className="mt-3 space-y-0.5 border-l border-border">
@@ -278,7 +278,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
             </a>
           </div>
 
-          <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-subtle">
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
             {SYSTEM_BRANDING.name} · {page.title} · draft
           </p>

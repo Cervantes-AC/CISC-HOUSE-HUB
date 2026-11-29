@@ -43,7 +43,7 @@ export function FilterBar({
 
       <div className="ml-auto flex items-center gap-2.5">
         {summary && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+          <span className="text-[13px] font-semibold text-ink-subtle">
             {summary}
           </span>
         )}

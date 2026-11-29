@@ -276,7 +276,7 @@ export function DashboardPage() {
           <HouseRibbon className="absolute inset-x-0 top-0" />
 
           <div className="relative">
-            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-subtle">
+            <p className="flex items-center gap-2 text-[13px] font-semibold text-ink-subtle">
               <Trophy className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
               Current leader
             </p>
@@ -315,7 +315,7 @@ export function DashboardPage() {
                   <p className="truncate text-[1.6rem] font-medium leading-tight tracking-[-0.02em]">
                     {leader.name} House
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                  <p className="mt-1.5 text-[13px] font-semibold text-ink-subtle">
                     Rank {leader.rank} of {rankings.length}
                   </p>
                 </div>
@@ -429,7 +429,7 @@ export function DashboardPage() {
                 {rows.map((event) => (
                   <li key={event.id} className="flex gap-3.5 py-3.5 first:pt-0 last:pb-0">
                     <div className="flex w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-surface-2 py-1.5">
-                      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-subtle">
+                      <span className="text-[13px] font-semibold text-ink-subtle">
                         {formatMonth(event.starts_at)}
                       </span>
                       <span className="text-base font-medium leading-tight">
@@ -510,7 +510,7 @@ export function DashboardPage() {
                 const max = Math.max(1, ...d.houses.map((h) => h.members));
                 return (
                   <div className="mt-4 space-y-3">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                    <p className="text-[13px] font-semibold text-ink-subtle">
                       {d.total} active {d.total === 1 ? "member" : "members"}
                     </p>
                     <ul className="space-y-2.5">
@@ -634,7 +634,7 @@ export function DashboardPage() {
                         {announcement.body}
                       </p>
                     )}
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
+                    <p className="mt-1 text-[13px] font-semibold text-ink-subtle">
                       {announcement.house ? `${announcement.house.name} House` : "All houses"}
                       {announcement.is_pinned ? " · Pinned" : null}
                       {announcement.published_at
@@ -696,7 +696,7 @@ export function DashboardPage() {
                           {notification.body}
                         </p>
                       )}
-                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
+                      <p className="mt-1 text-[13px] font-semibold text-ink-subtle">
                         {formatRelative(notification.scheduled_for ?? notification.created_at)}
                         {notification.is_read ? null : " · Unread"}
                       </p>
@@ -727,7 +727,7 @@ function StatTile({
 }) {
   return (
     <div className="bg-card p-5">
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">{label}</p>
+      <p className="text-[13px] font-semibold text-ink-subtle">{label}</p>
       {pending ? (
         <Skeleton className="mt-3 h-8 w-16" />
       ) : error ? (

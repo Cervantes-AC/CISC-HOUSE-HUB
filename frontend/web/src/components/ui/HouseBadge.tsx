@@ -16,26 +16,11 @@ interface HouseBadgeProps {
  * is derived from the approved primary; the hue itself is never altered.
  */
 export function HouseBadge({ name, colorHex, className }: HouseBadgeProps) {
-  const brand = houseBrand(name);
-  const color = colorHex ?? brand?.colorVar ?? "var(--primary)";
-  const wash = brand ? `${brand.lineClass} ${brand.washClass}` : "border-border bg-surface-2";
+  const color = colorHex ?? houseBrand(name)?.colorVar ?? "var(--primary)";
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-xs font-medium text-foreground",
-        wash,
-        className,
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className="h-2 w-2 shrink-0 rounded-full"
-        style={{
-          backgroundColor: color,
-          boxShadow: `0 0 0 3px color-mix(in oklab, ${color} 18%, transparent)`,
-        }}
-      />
+    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold", className)}>
+      <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rotate-45" style={{ backgroundColor: color }} />
       {name}
     </span>
   );

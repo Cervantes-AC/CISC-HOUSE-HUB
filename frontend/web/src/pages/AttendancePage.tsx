@@ -283,7 +283,7 @@ export function AttendancePage() {
               <div className="space-y-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                    <p className="text-[13px] font-semibold text-ink-subtle">
                       Recorded for
                     </p>
                     <p className="mt-1.5 text-[1.25rem] font-medium leading-tight tracking-[-0.02em]">
@@ -359,7 +359,7 @@ export function AttendancePage() {
             return (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <p className="text-[13px] font-semibold text-ink-subtle">
                     {hasRowFilters ? `${visible.length} of ${rows.length}` : rows.length}{" "}
                     {rows.length === 1 ? "record" : "records"}
                   </p>

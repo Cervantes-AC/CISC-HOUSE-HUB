@@ -6,7 +6,6 @@ import {
   Bell,
   Calendar,
   ChevronDown,
-  ChevronRight,
   ClipboardList,
   Home,
   LayoutDashboard,
@@ -180,45 +179,37 @@ export function AppLayout() {
       </a>
 
       {/* ── Desktop rail ────────────────────────────────────────────────── */}
-      <aside className="sticky top-0 hidden h-screen w-[17.5rem] shrink-0 p-3 md:block print:hidden">
-        <div className="flex h-full flex-col overflow-hidden rounded-hero border border-border bg-card shadow-elev-2">
-          <HouseRibbon />
-          <div className="flex items-center gap-3 border-b border-border px-4 pb-4 pt-4">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 md:block print:hidden">
+        <div className="flex h-full flex-col overflow-hidden bg-field text-field-ink">
+          <div className="flex items-center gap-3 px-4 py-4">
             {/* The mark may not be recoloured, so it sits on a light plate. */}
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-tile-light">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-tile-light">
               <img
                 src={SYSTEM_BRANDING.logo}
                 alt=""
-                className="h-7 w-7 object-contain"
-                width={28}
-                height={28}
+                className="h-8 w-8 object-contain"
+                width={32}
+                height={32}
               />
             </span>
-            <span className="leading-tight">
-              <span className="block text-[0.9375rem] font-medium tracking-[-0.01em]">
-                {SYSTEM_BRANDING.name}
-              </span>
-              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
-                Management system
-              </span>
+            <span className="font-display text-[1.05rem] font-bold leading-[1.1]">
+              {SYSTEM_BRANDING.name}
             </span>
           </div>
 
           <NavList user={user} ariaLabel="Main navigation" />
 
-          <div className="border-t border-border px-3 py-3">
+          <div className="border-t border-field-2 px-3 py-3">
             <div className="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-[11px] font-semibold text-primary ring-1 ring-primary/25"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-field-2 text-xs font-bold text-field-ink"
               >
                 {initialsFor(user.full_name)}
               </span>
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[0.8125rem] font-medium">
-                  {user.full_name}
-                </span>
-                <span className="block truncate text-[11px] text-muted-foreground">
+                <span className="block truncate text-sm font-semibold">{user.full_name}</span>
+                <span className="block truncate text-[13px] text-field-dim">
                   {roleLabel(user.role)}
                 </span>
               </span>
@@ -226,7 +217,7 @@ export function AppLayout() {
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-2.5 flex w-full items-center gap-2 rounded-full px-2.5 py-2 text-[0.8125rem] text-muted-foreground transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground"
+              className="mt-2.5 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-field-dim transition-colors duration-200 hover:bg-field-2 hover:text-field-ink focus-visible:outline-cisc-yellow"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               Sign out
@@ -250,19 +241,7 @@ export function AppLayout() {
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            <nav aria-label="Breadcrumb" className="hidden md:block">
-              <ol className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em]">
-                <li className="text-ink-subtle">Hub</li>
-                <li aria-hidden="true" className="text-ink-subtle/60">
-                  <ChevronRight className="h-3 w-3" />
-                </li>
-                <li aria-current="page" className="text-foreground">
-                  {pageTitle}
-                </li>
-              </ol>
-            </nav>
-
-            <p className="truncate text-sm font-medium md:hidden">{pageTitle}</p>
+            <p className="truncate text-sm font-semibold">{pageTitle}</p>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -291,7 +270,7 @@ export function AppLayout() {
 
             <span
               className={cn(
-                "hidden items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] sm:inline-flex",
+                "hidden items-center rounded-full border px-2.5 py-0.5 text-[13px] font-semibold sm:inline-flex",
                 ROLE_BADGE_CLASSES[user.role],
               )}
             >
@@ -344,7 +323,7 @@ export function AppLayout() {
 
         <main
           id="main-content"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-8 sm:py-7"
           tabIndex={-1}
         >
           {/* Remounts per route: a short fade marks the navigation without
@@ -361,14 +340,6 @@ export function AppLayout() {
           </motion.div>
         </main>
 
-        <footer className="px-4 pb-6 sm:px-6">
-          <div className="relative pt-4">
-            <span aria-hidden="true" className="rule-fade absolute inset-x-0 top-0 h-px" />
-            <p className="text-center font-mono text-[9px] uppercase tracking-[0.22em] text-ink-subtle">
-              {SYSTEM_BRANDING.name} · Java · Python · Perl · Asia/Manila
-            </p>
-          </div>
-        </footer>
       </div>
 
       <BackToTop />
@@ -397,9 +368,8 @@ export function AppLayout() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.3, ease: EASE_QUINT }}
-              className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col overflow-hidden border-r border-border bg-card shadow-elev-3"
+              className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col overflow-hidden bg-field text-field-ink shadow-elev-3"
             >
-              <HouseRibbon />
               <div className="flex items-center justify-between px-4 py-4">
                 <span className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-tile-light">
@@ -411,7 +381,7 @@ export function AppLayout() {
                       height={24}
                     />
                   </span>
-                  <span className="text-sm font-medium tracking-[-0.01em]">
+                  <span className="font-display text-base font-bold">
                     {SYSTEM_BRANDING.name}
                   </span>
                 </span>
@@ -419,7 +389,7 @@ export function AppLayout() {
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Close menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-surface-2"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-field-dim hover:bg-field-2 hover:text-field-ink"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -431,12 +401,12 @@ export function AppLayout() {
                 onNavigate={() => setDrawerOpen(false)}
               />
 
-              <div className="border-t border-border p-3">
+              <div className="border-t border-field-2 p-3">
                 <p className="truncate text-sm font-medium">{user.full_name}</p>
-                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                <p className="truncate text-[13px] text-field-dim">{user.email}</p>
                 <span
                   className={cn(
-                    "mt-2 inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em]",
+                    "mt-2 inline-flex items-center rounded-full border px-2 py-0.5 text-[13px] font-semibold",
                     ROLE_BADGE_CLASSES[user.role],
                   )}
                 >
@@ -445,7 +415,7 @@ export function AppLayout() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="mt-3 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                  className="mt-3 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-sm text-field-dim transition-colors hover:bg-field-2 hover:text-field-ink"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   Sign out
@@ -467,7 +437,7 @@ interface NavListProps {
 
 function NavList({ user, ariaLabel, onNavigate }: NavListProps) {
   return (
-    <nav aria-label={ariaLabel} className="flex-1 space-y-6 overflow-y-auto px-3 py-2">
+    <nav aria-label={ariaLabel} className="flex-1 space-y-4 overflow-y-auto pb-3">
       {NAV_SECTIONS.map((section) => {
         const items = section.items.filter((item) => !item.roles || item.roles.includes(user.role));
 
@@ -475,10 +445,10 @@ function NavList({ user, ariaLabel, onNavigate }: NavListProps) {
 
         return (
           <div key={section.label}>
-            <p className="px-2.5 pb-2 font-mono text-[9px] uppercase tracking-[0.22em] text-ink-subtle">
+            <p className="px-4 pb-1 text-[13px] font-semibold text-field-dim">
               {section.label}
             </p>
-            <ul className="space-y-1">
+            <ul>
               {items.map((item) => (
                 <li key={item.to}>
                   <NavLink
@@ -486,29 +456,20 @@ function NavList({ user, ariaLabel, onNavigate }: NavListProps) {
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(
-                        "group flex items-center gap-2.5 rounded-full px-3 py-2 text-[0.8125rem] transition-colors duration-200 ease-quint",
+                        "group flex min-h-9 items-center gap-3 border-l-[3px] py-1.5 pl-[13px] pr-3 text-[0.9375rem] transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:outline-cisc-yellow",
                         isActive
-                          ? "bg-accent font-medium text-primary ring-1 ring-inset ring-primary/25"
-                          : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+                          ? "border-cisc-yellow bg-field-2 font-semibold text-white"
+                          : "border-transparent text-field-ink/85 hover:bg-field-2 hover:text-white",
                       )
                     }
                   >
                     {({ isActive }) => (
                       <>
                         <item.icon
-                          className={cn(
-                            "h-4 w-4 shrink-0 transition-colors",
-                            isActive ? "text-primary" : "text-muted-foreground/80",
-                          )}
+                          className={cn("h-4 w-4 shrink-0", isActive ? "text-cisc-yellow" : "text-field-dim")}
                           aria-hidden="true"
                         />
                         {item.label}
-                        {isActive && (
-                          <span
-                            aria-hidden="true"
-                            className="ml-auto h-1.5 w-1.5 rounded-full bg-primary"
-                          />
-                        )}
                       </>
                     )}
                   </NavLink>

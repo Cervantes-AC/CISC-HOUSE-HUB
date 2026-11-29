@@ -288,7 +288,7 @@ export function PointsPage() {
               return (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                    <p className="text-[13px] font-semibold text-ink-subtle">
                       {result.meta.total} {result.meta.total === 1 ? "transaction" : "transactions"}
                       {" · "}net on page{" "}
                       <span

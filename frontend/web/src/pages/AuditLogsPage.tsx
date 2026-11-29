@@ -203,7 +203,7 @@ function ValueTable({ label, values }: { label: string; values: Record<string, u
 
   return (
     <div className="space-y-1.5">
-      <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">{label}</h3>
+      <h3 className="text-[13px] font-semibold text-ink-subtle">{label}</h3>
       {entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">Not recorded for this action.</p>
       ) : (
@@ -418,7 +418,7 @@ export function AuditLogsPage() {
         render={(result) => (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+              <p className="text-[13px] font-semibold text-ink-subtle">
                 {result.meta.total} {result.meta.total === 1 ? "entry" : "entries"}
                 {hasFilters && " matching"}
               </p>
@@ -544,13 +544,13 @@ export function AuditLogsPage() {
             <div className="space-y-4">
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <dt className="text-[13px] font-semibold text-ink-subtle">
                     Entry
                   </dt>
                   <dd className="tabular mt-0.5">#{detail.id}</dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <dt className="text-[13px] font-semibold text-ink-subtle">
                     When (PHT)
                   </dt>
                   <dd className="mt-0.5">
@@ -560,7 +560,7 @@ export function AuditLogsPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <dt className="text-[13px] font-semibold text-ink-subtle">
                     Record
                   </dt>
                   <dd className="mt-0.5 flex items-center gap-1">
@@ -581,7 +581,7 @@ export function AuditLogsPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <dt className="text-[13px] font-semibold text-ink-subtle">
                     Actor
                   </dt>
                   <dd className="mt-0.5">
@@ -594,13 +594,13 @@ export function AuditLogsPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <dt className="text-[13px] font-semibold text-ink-subtle">
                     IP address
                   </dt>
                   <dd className="tabular mt-0.5">{detail.ip_address ?? "Not recorded"}</dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                  <dt className="text-[13px] font-semibold text-ink-subtle">
                     Client platform
                   </dt>
                   <dd className="mt-0.5">{detail.client_platform ?? "Unknown"}</dd>

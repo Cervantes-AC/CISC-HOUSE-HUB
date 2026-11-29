@@ -76,7 +76,7 @@ export function RankingsPage() {
                 >
                   <HouseRibbon className="absolute inset-x-0 top-0" />
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                    <p className="text-[13px] font-semibold text-ink-subtle">
                       Currently leading
                     </p>
                     <p className="mt-1.5 text-[1.9rem] font-medium leading-none tracking-[-0.03em]">
@@ -189,7 +189,7 @@ export function RankingsPage() {
               </Surface>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+                <p className="text-[13px] font-semibold text-ink-subtle">
                   {rankings.length} {rankings.length === 1 ? "house" : "houses"} ranked
                 </p>
                 <ExportButton

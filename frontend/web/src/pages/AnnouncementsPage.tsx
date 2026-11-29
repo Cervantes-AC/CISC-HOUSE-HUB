@@ -259,7 +259,7 @@ export function AnnouncementsPage() {
         render={(result) => (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+              <p className="text-[13px] font-semibold text-ink-subtle">
                 {result.meta.total} {result.meta.total === 1 ? "announcement" : "announcements"}
                 {hasFilters && " matching"}
               </p>
@@ -385,7 +385,7 @@ function AnnouncementCard({
           )}
           {announcement.title}
           {isDraft && (
-            <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-muted-foreground">
               Draft
             </span>
           )}

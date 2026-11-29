@@ -271,7 +271,7 @@ export function UsersPage() {
         render={(result) => (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+              <p className="text-[13px] font-semibold text-ink-subtle">
                 {result.meta.total} {result.meta.total === 1 ? "account" : "accounts"}
                 {hasFilters && " matching"}
               </p>
@@ -718,7 +718,7 @@ function ManageAccountDialog({
 
         {!isSelf && (
           <div className="space-y-3 border-t border-border pt-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+            <p className="text-[13px] font-semibold text-ink-subtle">
               Change role
             </p>
             <label className="block space-y-1.5">
@@ -760,7 +760,7 @@ function ManageAccountDialog({
 
         {target.role === "student" && !isSelf && (
           <div className="space-y-2 border-t border-border pt-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+            <p className="text-[13px] font-semibold text-ink-subtle">
               Student record
             </p>
             <p className="text-xs text-muted-foreground">

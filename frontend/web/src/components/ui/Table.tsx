@@ -19,7 +19,7 @@ export function TableShell({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "relative overflow-x-auto rounded-panel border border-border bg-card shadow-elev-2",
+        "relative overflow-x-auto rounded-panel border border-border bg-card",
         className,
       )}
       {...props}
@@ -36,7 +36,7 @@ export function Th({ className, scope = "col", ...props }: ThHTMLAttributes<HTML
     <th
       scope={scope}
       className={cn(
-        "whitespace-nowrap border-b border-border bg-surface-2 px-4 py-3 text-left font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink-subtle",
+        "whitespace-nowrap border-b border-line-strong bg-surface-2 px-4 py-2.5 text-left text-[13px] font-semibold text-ink-subtle",
         className,
       )}
       {...props}
@@ -45,7 +45,7 @@ export function Th({ className, scope = "col", ...props }: ThHTMLAttributes<HTML
 }
 
 export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-4 py-3.5 align-middle", className)} {...props} />;
+  return <td className={cn("px-4 py-2.5 align-middle", className)} {...props} />;
 }
 
 export function Tr({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {

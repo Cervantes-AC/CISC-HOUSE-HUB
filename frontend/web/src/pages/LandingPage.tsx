@@ -142,7 +142,7 @@ export function LandingPage() {
           >
             <motion.p
               variants={listItem}
-              className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em] text-primary"
+              className="flex items-center gap-3 text-[13px] font-semibold text-primary"
             >
               <HouseRibbon size="h-1" className="w-8" />
               CISC college house system
@@ -258,7 +258,7 @@ export function LandingPage() {
                         style={{ backgroundColor: brand.accentVar }}
                       />
                     </div>
-                    <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-ink-subtle">
+                    <p className="mt-4 text-center text-[13px] font-semibold text-ink-subtle">
                       {brand.name}
                     </p>
                   </li>
@@ -501,7 +501,7 @@ export function LandingPage() {
 
         <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-16 text-white sm:px-6 sm:py-20 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <p className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-cisc-yellow">
+            <p className="flex items-center gap-3 text-[13px] font-semibold text-cisc-yellow">
               <span aria-hidden="true" className="h-0.5 w-7 rounded-full bg-cisc-yellow/70" />
               Members only
             </p>
@@ -582,7 +582,7 @@ function StandingsPanel() {
       {/* The totals move whenever points are awarded; the reader can pull the
           current figures without reloading the page. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+        <p className="text-[13px] font-semibold text-ink-subtle">
           {rankingsQuery.dataUpdatedAt > 0
             ? `Updated ${formatRelative(new Date(rankingsQuery.dataUpdatedAt).toISOString())}`
             : "Live totals"}
@@ -599,7 +599,7 @@ function StandingsPanel() {
       <Surface padding="none">
         <table className="w-full text-sm">
           <caption className="sr-only">House standings by total points</caption>
-          <thead className="border-b border-border bg-surface-2 text-left font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+          <thead className="border-b border-border bg-surface-2 text-left text-[13px] font-semibold text-ink-subtle">
             <tr>
               <th scope="col" className="px-5 py-3.5 font-medium">
                 Rank
@@ -715,7 +715,7 @@ function HouseCard({ house }: { house: PublicHouse }) {
             </div>
 
             {house.motto && (
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-subtle">
+              <p className="mt-1 text-[13px] font-semibold text-ink-subtle">
                 {house.motto}
               </p>
             )}

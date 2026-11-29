@@ -371,7 +371,7 @@ export function ReportsPage() {
               return (
                 <>
                   <div className="flex flex-wrap items-end justify-between gap-3">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                    <p className="text-[13px] font-semibold text-ink-subtle">
                       Active membership
                     </p>
                     <div className="flex items-center gap-3 print:hidden">
@@ -431,7 +431,7 @@ export function ReportsPage() {
 
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                      <p className="text-[13px] font-semibold text-ink-subtle">
                         Membership by course &amp; year level
                       </p>
                       <ExportButton
@@ -501,7 +501,7 @@ export function ReportsPage() {
                 <>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Surface tone="sunken" padding="sm">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                      <p className="text-[13px] font-semibold text-ink-subtle">
                         Events
                       </p>
                       <StatValue
@@ -510,7 +510,7 @@ export function ReportsPage() {
                       />
                     </Surface>
                     <Surface tone="sunken" padding="sm">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                      <p className="text-[13px] font-semibold text-ink-subtle">
                         Check-ins
                       </p>
                       <StatValue
@@ -521,7 +521,7 @@ export function ReportsPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-subtle">
+                    <p className="text-[13px] font-semibold text-ink-subtle">
                       Check-ins per house
                     </p>
                     <ExportButton

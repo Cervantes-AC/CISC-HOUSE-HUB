@@ -132,7 +132,7 @@ export function HousesPage() {
         render={(result) => (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+              <p className="text-[13px] font-semibold text-ink-subtle">
                 {result.meta.total || result.data.length}{" "}
                 {(result.meta.total || result.data.length) === 1 ? "house" : "houses"}
               </p>
@@ -243,7 +243,7 @@ function HouseCard({
 
         <dl className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-3">
           <div>
-            <dt className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+            <dt className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-subtle">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               Members
             </dt>
@@ -252,7 +252,7 @@ function HouseCard({
             </dd>
           </div>
           <div>
-            <dt className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+            <dt className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-subtle">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
               {figures.standing ? `Rank ${figures.standing.rank}` : "Standing"}
             </dt>

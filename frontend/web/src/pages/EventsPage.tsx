@@ -334,7 +334,7 @@ export function EventsPage() {
         render={(result) => (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subtle">
+              <p className="text-[13px] font-semibold text-ink-subtle">
                 {result.meta.total} {result.meta.total === 1 ? "event" : "events"}
                 {hasFilters && " matching"}
               </p>
@@ -451,7 +451,7 @@ function EventCard({
         aria-hidden="true"
         className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-border bg-surface-2"
       >
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+        <span className="text-[13px] font-semibold text-ink-subtle">
           {formatMonth(event.starts_at)}
         </span>
         <span className="tabular text-xl font-medium leading-none">
@@ -464,7 +464,7 @@ function EventCard({
           <h2 className="text-[1.05rem] font-medium tracking-[-0.01em]">{event.title}</h2>
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em]",
+              "shrink-0 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold",
               statusStyle,
             )}
           >
@@ -672,7 +672,7 @@ function EventFormDialog({
         </div>
 
         <fieldset className="space-y-2 rounded-xl border border-border bg-surface-2/25 p-3">
-          <legend className="px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+          <legend className="px-1 text-[13px] font-semibold text-ink-subtle">
             Geofence (optional — all three together)
           </legend>
           <div className="grid gap-2 sm:grid-cols-3">
@@ -789,7 +789,7 @@ function QrDialog({ event, onClose }: { event: EventItem; onClose: () => void })
                 {qrQuery.data.short_code}
               </strong>
             </p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
+            <p className="text-[13px] font-semibold text-ink-subtle">
               Rotates every {qrQuery.data.rotation_secs}s ·{" "}
               <QrCountdown
                 expiresAt={qrQuery.data.expires_at}

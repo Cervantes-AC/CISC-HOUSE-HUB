@@ -246,7 +246,7 @@ export function NotificationsPage() {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
+                          <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-ink-subtle">
                             {TYPE_LABELS[notification.type] ?? notification.type}
                           </span>
                           <h2 className={cn("text-sm", unread ? "font-semibold" : "font-medium")}>

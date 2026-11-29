@@ -12,18 +12,5 @@ interface SectionLabelProps {
  * so the document outline stays based on the real h2/h3 levels.
  */
 export function SectionLabel({ children, className }: SectionLabelProps) {
-  return (
-    <p
-      className={cn(
-        "flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-subtle",
-        className,
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className="h-0.5 w-7 rounded-full bg-gradient-to-r from-primary to-primary/15"
-      />
-      {children}
-    </p>
-  );
+  return <p className={cn("text-sm font-semibold text-ink-subtle", className)}>{children}</p>;
 }

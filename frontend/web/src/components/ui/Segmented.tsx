@@ -38,7 +38,7 @@ export function Segmented<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-line-strong bg-surface-2 p-1",
+        "inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-line-strong bg-card p-0.5",
         className,
       )}
     >
@@ -52,7 +52,7 @@ export function Segmented<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full font-medium transition-colors duration-200 ease-quint",
+              "inline-flex items-center gap-1.5 rounded-md font-semibold transition-colors duration-150",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               size === "sm" ? "px-3 py-1 text-xs" : "px-3.5 py-1.5 text-[0.8125rem]",
               active

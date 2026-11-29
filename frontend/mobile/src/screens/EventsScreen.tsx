@@ -1,9 +1,9 @@
 import { FlatList, RefreshControl, StyleSheet, Text } from 'react-native';
 import { useAuth } from '../auth';
-import { StatusBadge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
+import EventRow from '../components/EventRow';
+import { EmptyState, ErrorState, Loading, StatusBadge } from '../components/ui';
 import { loadUpcomingEvents } from '../events';
-import { formatDateTime, formatTimeRange } from '../format';
-import { colors } from '../theme';
+import { colors, fonts } from '../theme';
 import { useLoad } from '../useLoad';
 
 export default function EventsScreen() {
@@ -24,30 +24,24 @@ export default function EventsScreen() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={<Text style={styles.heading}>Upcoming events</Text>}
-      ListEmptyComponent={
-        <EmptyState title="No upcoming events" hint="Pull down to refresh." />
-      }
+      ListEmptyComponent={<EmptyState title="No upcoming events" hint="Pull down to refresh." />}
       renderItem={({ item }) => (
-        <Card style={styles.card}>
-          <Text style={styles.title}>{item.title}</Text>
-          <Text style={styles.muted}>{item.venue_name}</Text>
-          <Text style={styles.muted}>{formatDateTime(item.starts_at)}</Text>
-          <Text style={styles.muted}>{formatTimeRange(item.starts_at, item.ends_at)}</Text>
-          {item.status === 'ongoing' ? (
-            <StatusBadge label="Happening now" tone="warn" />
-          ) : (
-            <StatusBadge label="Upcoming" tone="neutral" />
-          )}
-        </Card>
+        <EventRow
+          event={item}
+          status={
+            item.status === 'ongoing' ? (
+              <StatusBadge label="Happening now" tone="warn" />
+            ) : (
+              <StatusBadge label="Upcoming" tone="neutral" />
+            )
+          }
+        />
       )}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 12, flexGrow: 1 },
-  heading: { fontSize: 26, fontWeight: '700', color: colors.foreground, marginBottom: 4 },
-  card: { gap: 4 },
-  title: { fontSize: 17, fontWeight: '600', color: colors.foreground },
-  muted: { fontSize: 14, color: colors.mutedForeground },
+  content: { padding: 16, flexGrow: 1 },
+  heading: { fontFamily: fonts.displayBold, fontSize: 28, color: colors.foreground, marginBottom: 4 },
 });

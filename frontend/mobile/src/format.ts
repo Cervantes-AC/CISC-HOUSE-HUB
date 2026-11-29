@@ -36,3 +36,8 @@ export function formatTimeRange(startIso: string, endIso: string): string {
   if (!s || !e) return '';
   return `${clock(s)} – ${clock(e)}`;
 }
+/** The date block on an event row, e.g. { day: "6", month: "Nov" }. */
+export function formatDayParts(iso: string | null): { day: string; month: string } | null {
+  const d = toManila(iso);
+  return d ? { day: String(d.getUTCDate()), month: MONTHS[d.getUTCMonth()] } : null;
+}

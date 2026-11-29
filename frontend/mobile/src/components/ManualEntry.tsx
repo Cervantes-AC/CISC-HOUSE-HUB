@@ -5,8 +5,9 @@ import { isOpenNow, loadUpcomingEvents } from '../events';
 import { formatTimeRange } from '../format';
 import { parseShortCode } from '../qr';
 import type { CheckinCode } from '../qr';
-import { colors } from '../theme';
+import { colors, fonts, radius } from '../theme';
 import { useLoad } from '../useLoad';
+import { Button } from './ui';
 
 /**
  * Check in without the camera: pick the event (automatic when only one is open),
@@ -31,7 +32,8 @@ export default function ManualEntry({
 
   const open = data ?? [];
   const eventId = picked ?? (open.length === 1 ? open[0].id : null);
-  const labelColor = onDark ? '#ffffff' : colors.mutedForeground;
+  // Over the camera the text sits on a dark scrim.
+  const labelColor = onDark ? colors.card : colors.mutedForeground;
 
   function submit() {
     const code = parseShortCode(text);
@@ -54,7 +56,7 @@ export default function ManualEntry({
       {loading ? (
         <ActivityIndicator color={labelColor} />
       ) : error && !data ? (
-        <Pressable accessibilityRole="button" onPress={reload}>
+        <Pressable accessibilityRole="button" onPress={reload} style={styles.retry}>
           <Text style={[styles.note, { color: labelColor }]}>Could not load events. Tap to retry.</Text>
         </Pressable>
       ) : open.length === 0 ? (
@@ -83,7 +85,7 @@ export default function ManualEntry({
         accessibilityLabel="6-digit check-in code"
         style={styles.input}
         placeholder="000 000"
-        placeholderTextColor={colors.mutedForeground}
+        placeholderTextColor={colors.inkSubtle}
         keyboardType="number-pad"
         maxLength={7}
         value={text}
@@ -91,55 +93,51 @@ export default function ManualEntry({
         onSubmitEditing={submit}
       />
       {problem ? (
-        <Text style={[styles.problem, { color: onDark ? '#fecaca' : colors.destructive }]}>{problem}</Text>
+        <Text style={[styles.problem, { color: onDark ? colors.warningWash : colors.destructive }]}>
+          {problem}
+        </Text>
       ) : null}
 
-      <Pressable accessibilityRole="button"
-        style={[styles.button, text.trim() === '' && styles.disabled]}
-        disabled={text.trim() === ''}
+      <Button
+        label="Check in"
         onPress={submit}
-      >
-        <Text style={styles.buttonText}>Check in</Text>
-      </Pressable>
+        disabled={text.trim() === ''}
+        variant={onDark ? 'onField' : 'primary'}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   box: { alignSelf: 'stretch', gap: 8 },
-  label: { fontSize: 13, textAlign: 'center', fontWeight: '600' },
-  note: { fontSize: 14, textAlign: 'center' },
+  label: { fontFamily: fonts.semibold, fontSize: 15, textAlign: 'center' },
+  note: { fontFamily: fonts.text, fontSize: 15, textAlign: 'center' },
+  retry: { minHeight: 44, justifyContent: 'center' },
   list: { gap: 6 },
   option: {
+    minHeight: 44,
     backgroundColor: colors.card,
     borderWidth: 2,
     borderColor: colors.border,
-    borderRadius: 10,
-    paddingVertical: 10,
+    borderRadius: radius.control,
+    paddingVertical: 8,
     paddingHorizontal: 14,
   },
-  optionSelected: { borderColor: colors.primary },
-  optionTitle: { fontSize: 15, fontWeight: '600', color: colors.foreground },
-  optionTime: { fontSize: 12, color: colors.mutedForeground },
+  optionSelected: { borderColor: colors.primary, backgroundColor: colors.accent },
+  optionTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.foreground },
+  optionTime: { fontFamily: fonts.text, fontSize: 14, color: colors.mutedForeground },
   input: {
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
+    borderColor: colors.input,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 10,
+    fontFamily: fonts.semibold,
     fontSize: 24,
     letterSpacing: 4,
     textAlign: 'center',
     color: colors.foreground,
   },
-  problem: { fontSize: 13, textAlign: 'center' },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  buttonText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' },
-  disabled: { opacity: 0.5 },
+  problem: { fontFamily: fonts.text, fontSize: 14, textAlign: 'center' },
 });

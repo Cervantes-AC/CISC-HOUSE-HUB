@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
-import { StatusBadge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
+import { EmptyState, ErrorState, Loading, StatusBadge } from '../components/ui';
 import { formatDate, formatDateTime } from '../format';
-import { colors } from '../theme';
+import { colors, fonts, radius } from '../theme';
 import type { Announcement, NotificationItem } from '../types';
 import { useLoad } from '../useLoad';
 
@@ -67,15 +67,18 @@ function Notifications() {
       renderItem={({ item }) => {
         const unread = !item.is_read && !readIds.has(item.id);
         return (
-          <Pressable accessibilityRole="button" onPress={() => void open(item)}>
-            <Card style={unread ? styles.unreadCard : undefined}>
-              <View style={styles.row}>
-                {unread ? <View style={styles.dot} /> : null}
-                <Text style={[styles.title, styles.flex]}>{item.title}</Text>
-              </View>
-              {item.body ? <Text style={styles.body}>{item.body}</Text> : null}
-              <Text style={styles.muted}>{formatDateTime(item.scheduled_for ?? item.created_at)}</Text>
-            </Card>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={unread ? 'Marks this notification as read' : undefined}
+            onPress={() => void open(item)}
+            style={[styles.item, unread && styles.unread]}
+          >
+            <View style={styles.row}>
+              {unread ? <View style={styles.dot} accessibilityLabel="Unread" accessible /> : null}
+              <Text style={[styles.title, styles.flex, unread && styles.titleUnread]}>{item.title}</Text>
+            </View>
+            {item.body ? <Text style={styles.body}>{item.body}</Text> : null}
+            <Text style={styles.muted}>{formatDateTime(item.scheduled_for ?? item.created_at)}</Text>
           </Pressable>
         );
       }}
@@ -99,14 +102,14 @@ function Announcements() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListEmptyComponent={<EmptyState title="No announcements" hint="Pull down to refresh." />}
       renderItem={({ item }) => (
-        <Card>
+        <View style={styles.item}>
           {item.is_pinned ? <StatusBadge label="Pinned" tone="warn" /> : null}
-          <Text style={styles.title}>{item.title}</Text>
+          <Text style={[styles.title, styles.titleUnread]}>{item.title}</Text>
           <Text style={styles.body}>{item.body}</Text>
           <Text style={styles.muted}>
-            {item.house?.name ?? 'All houses'} · {formatDate(item.published_at)}
+            {item.house?.name ?? 'All houses'}, {formatDate(item.published_at)}
           </Text>
-        </Card>
+        </View>
       )}
     />
   );
@@ -114,24 +117,33 @@ function Announcements() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  heading: { fontSize: 26, fontWeight: '700', color: colors.foreground, padding: 16, paddingBottom: 8 },
+  heading: { fontFamily: fonts.displayBold, fontSize: 28, color: colors.foreground, padding: 16, paddingBottom: 8 },
   segment: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    backgroundColor: colors.border,
-    borderRadius: 10,
+    backgroundColor: colors.surface3,
+    borderRadius: radius.panel,
     padding: 3,
   },
-  segmentItem: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
+  segmentItem: {
+    flex: 1,
+    minHeight: 44,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.control,
+  },
   segmentActive: { backgroundColor: colors.card },
-  segmentText: { color: colors.mutedForeground, fontWeight: '600' },
+  segmentText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.mutedForeground, textAlign: 'center' },
   segmentTextActive: { color: colors.foreground },
-  list: { padding: 16, gap: 12, flexGrow: 1 },
-  unreadCard: { borderColor: colors.primary },
+  list: { padding: 16, flexGrow: 1 },
+  item: { paddingVertical: 14, paddingHorizontal: 8, gap: 4, borderBottomWidth: 1, borderBottomColor: colors.border },
+  unread: { backgroundColor: colors.accent },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  title: { fontSize: 16, fontWeight: '600', color: colors.foreground },
-  body: { fontSize: 14, color: colors.foreground },
-  muted: { fontSize: 12, color: colors.mutedForeground },
+  title: { fontFamily: fonts.text, fontSize: 17, color: colors.foreground },
+  titleUnread: { fontFamily: fonts.bold },
+  body: { fontFamily: fonts.text, fontSize: 15, color: colors.foreground },
+  muted: { fontFamily: fonts.text, fontSize: 13, color: colors.mutedForeground },
 });

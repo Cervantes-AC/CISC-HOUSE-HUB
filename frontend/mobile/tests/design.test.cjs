@@ -75,3 +75,9 @@ test("houseHeadline speaks about the member's own house", () => {
   assert.equal(houseHeadline(rows(0, 0, 0), 1).title, 'No points awarded yet');
   assert.equal(houseHeadline(rows(9, 1, 1), 99), null);
 });
+
+test('the event date block uses the Manila date, not the UTC one', () => {
+  const { formatDayParts } = require('../src/format.ts');
+  assert.deepEqual(formatDayParts('2026-11-05T17:00:00Z'), { day: '6', month: 'Nov' });
+  assert.equal(formatDayParts(null), null);
+});

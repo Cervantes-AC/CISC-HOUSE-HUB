@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -14,11 +16,11 @@ import { api } from '../api';
 import { explainFailure, submitCheckIn } from '../checkin';
 import type { Attendance, FailureInfo } from '../checkin';
 import ManualEntry from '../components/ManualEntry';
-import { Loading } from '../components/ui';
+import { Button, Loading } from '../components/ui';
 import { getCurrentPosition } from '../location';
 import { parseCheckinQr } from '../qr';
 import type { CheckinCode } from '../qr';
-import { colors } from '../theme';
+import { colors, fonts, radius } from '../theme';
 import type { EventItem } from '../types';
 
 type Phase =
@@ -83,12 +85,12 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
 
   if (phase.name === 'working') {
     return (
-      <SafeAreaView style={styles.plain}>
+      <Plain>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.workingText}>
           {phase.step === 'location' ? 'Getting your location…' : 'Checking you in…'}
         </Text>
-      </SafeAreaView>
+      </Plain>
     );
   }
 
@@ -96,7 +98,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
     const distance =
       phase.attendance.distance_m === null ? null : Math.round(Number(phase.attendance.distance_m));
     return (
-      <SafeAreaView style={styles.plain}>
+      <Plain>
         <View style={[styles.badge, { backgroundColor: colors.primary }]}>
           <Text style={styles.badgeText}>✓</Text>
         </View>
@@ -106,10 +108,8 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
         {distance !== null && !Number.isNaN(distance) ? (
           <Text style={styles.resultText}>{distance} m from the venue</Text>
         ) : null}
-        <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={onClose}>
-          <Text style={styles.primaryText}>Done</Text>
-        </Pressable>
-      </SafeAreaView>
+        <Button label="Done" onPress={onClose} style={styles.stretch} />
+      </Plain>
     );
   }
 
@@ -117,7 +117,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
     const { info } = phase;
     const color = info.tone === 'info' ? colors.primary : colors.destructive;
     return (
-      <SafeAreaView style={styles.plain}>
+      <Plain>
         <View style={[styles.badge, { backgroundColor: color }]}>
           <Text style={styles.badgeText}>{info.tone === 'info' ? 'i' : '!'}</Text>
         </View>
@@ -125,24 +125,18 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
         <Text style={styles.resultText}>{info.message}</Text>
         {info.detail ? <Text style={styles.detail}>Details: {info.detail}</Text> : null}
         {info.openSettings ? (
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void Linking.openSettings()}>
-            <Text style={styles.primaryText}>Open Settings</Text>
-          </Pressable>
+          <Button label="Open Settings" onPress={() => void Linking.openSettings()} style={styles.stretch} />
         ) : null}
         {info.canRetry ? (
-          <Pressable accessibilityRole="button"
-            style={info.openSettings ? styles.secondaryButton : styles.primaryButton}
+          <Button
+            label="Try again"
+            variant={info.openSettings ? 'secondary' : 'primary'}
             onPress={scanAgain}
-          >
-            <Text style={info.openSettings ? styles.secondaryText : styles.primaryText}>
-              Try again
-            </Text>
-          </Pressable>
+            style={styles.stretch}
+          />
         ) : null}
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={onClose}>
-          <Text style={styles.secondaryText}>Close</Text>
-        </Pressable>
-      </SafeAreaView>
+        <Button label="Close" variant="secondary" onPress={onClose} style={styles.stretch} />
+      </Plain>
     );
   }
 
@@ -152,25 +146,19 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
 
   if (!permission.granted) {
     return (
-      <SafeAreaView style={styles.plain}>
+      <Plain>
         <Text style={styles.resultTitle}>Camera access needed</Text>
         <Text style={styles.resultText}>
           The camera is only used to scan the check-in code shown at the event.
         </Text>
         {permission.canAskAgain ? (
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void requestPermission()}>
-            <Text style={styles.primaryText}>Allow camera</Text>
-          </Pressable>
+          <Button label="Allow camera" onPress={() => void requestPermission()} style={styles.stretch} />
         ) : (
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void Linking.openSettings()}>
-            <Text style={styles.primaryText}>Open Settings</Text>
-          </Pressable>
+          <Button label="Open Settings" onPress={() => void Linking.openSettings()} style={styles.stretch} />
         )}
         <ManualEntry onSubmit={startCheckIn} onDark={false} />
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={onClose}>
-          <Text style={styles.secondaryText}>Close</Text>
-        </Pressable>
-      </SafeAreaView>
+        <Button label="Close" variant="secondary" onPress={onClose} style={styles.stretch} />
+      </Plain>
     );
   }
 
@@ -196,7 +184,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
           {typing ? (
             <ManualEntry onSubmit={startCheckIn} onDark />
           ) : (
-            <Pressable accessibilityRole="button" onPress={() => setTyping(true)}>
+            <Pressable accessibilityRole="button" onPress={() => setTyping(true)} style={styles.linkTarget}>
               <Text style={styles.link}>Can&apos;t scan? Enter the code</Text>
             </Pressable>
           )}
@@ -207,48 +195,33 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  plain: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 12,
-  },
-  workingText: { fontSize: 16, color: colors.foreground },
-  badge: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#ffffff', fontSize: 36, fontWeight: '700' },
-  resultTitle: { fontSize: 24, fontWeight: '700', color: colors.foreground, textAlign: 'center' },
-  eventName: { fontSize: 18, fontWeight: '600', color: colors.foreground, textAlign: 'center' },
-  resultText: { fontSize: 15, color: colors.mutedForeground, textAlign: 'center' },
-  detail: { fontSize: 12, color: colors.mutedForeground, textAlign: 'center' },
-  primaryButton: {
-    alignSelf: 'stretch',
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  primaryText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' },
-  secondaryButton: { alignSelf: 'stretch', paddingVertical: 12, alignItems: 'center' },
-  secondaryText: { color: colors.primary, fontSize: 16, fontWeight: '600' },
-  disabled: { opacity: 0.5 },
+  plain: { flex: 1, backgroundColor: colors.background },
+  plainBody: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+  stretch: { alignSelf: 'stretch' },
+  workingText: { fontFamily: fonts.text, fontSize: 17, color: colors.foreground, textAlign: 'center' },
+  badge: { width: 72, height: 72, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: fonts.displayBold, fontSize: 36, color: colors.primaryForeground },
+  resultTitle: { fontFamily: fonts.displayBold, fontSize: 26, color: colors.foreground, textAlign: 'center' },
+  eventName: { fontFamily: fonts.display, fontSize: 19, color: colors.foreground, textAlign: 'center' },
+  resultText: { fontFamily: fonts.text, fontSize: 16, color: colors.mutedForeground, textAlign: 'center' },
+  detail: { fontFamily: fonts.text, fontSize: 13, color: colors.mutedForeground, textAlign: 'center' },
+  // The camera screen stays black and white so the code in view is the only colour.
   cameraScreen: { flex: 1, backgroundColor: '#000000' },
   overlay: { flex: 1, justifyContent: 'space-between', alignItems: 'center' },
   closeButton: {
     alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
     margin: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 999,
+    paddingHorizontal: 18,
+    borderRadius: radius.control,
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
-  closeText: { color: '#ffffff', fontWeight: '600' },
+  closeText: { fontFamily: fonts.semibold, fontSize: 16, color: '#ffffff' },
   frame: {
     width: 240,
     height: 240,
-    borderRadius: 16,
+    borderRadius: radius.panel,
     borderWidth: 3,
     borderColor: '#ffffff',
   },
@@ -257,9 +230,21 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
   },
-  instruction: { color: '#ffffff', fontSize: 15, textAlign: 'center' },
-  hint: { color: '#fecaca', fontSize: 14, textAlign: 'center' },
-  link: { color: '#ffffff', fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' },
+  instruction: { fontFamily: fonts.text, fontSize: 16, color: '#ffffff', textAlign: 'center' },
+  hint: { fontFamily: fonts.semibold, fontSize: 15, color: colors.warningWash, textAlign: 'center' },
+  linkTarget: { minHeight: 44, justifyContent: 'center' },
+  link: { fontFamily: fonts.semibold, fontSize: 16, color: '#ffffff', textDecorationLine: 'underline' },
 });
+
+/** A centred message screen that scrolls, so large text never pushes a button off screen. */
+function Plain({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaView style={styles.plain}>
+      <ScrollView contentContainerStyle={styles.plainBody} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

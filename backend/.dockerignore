@@ -1,0 +1,14 @@
+# Secrets stay out of the image; configuration comes from the environment at run time.
+.env
+.env.*
+!.env.example
+
+# Rebuilt in the image, or specific to the machine that ran the build.
+vendor/
+node_modules/
+bootstrap/cache/*.php
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+.phpunit.result.cache

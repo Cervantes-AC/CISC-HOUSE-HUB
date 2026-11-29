@@ -25,7 +25,8 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     ports:
-      - "${DB_PORT:-5432}:5432"
+      # Loopback only: the app reaches the database over the Compose network.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-cisc_app} -d ${DB_DATABASE:-cisc_house_hub}"]
       interval: 5s
@@ -42,7 +43,8 @@ services:
     environment:
       DB_HOST: db
       APP_ENV: ${APP_ENV:-local}
-      APP_DEBUG: ${APP_DEBUG:-true}
+      # Off unless asked for: debug pages expose queries and configuration.
+      APP_DEBUG: ${APP_DEBUG:-false}
     volumes:
       - ../backend/storage:/var/www/html/storage
     depends_on:

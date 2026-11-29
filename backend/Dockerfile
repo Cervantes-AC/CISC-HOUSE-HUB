@@ -41,10 +41,10 @@ COPY . .
 
 # Laravel writable directories and bootstrap cache.
 RUN chown -R www-data:www-data storage bootstrap/cache \
-    && php artisan config:cache \
     && php artisan route:cache \
     && php artisan view:cache
 
 EXPOSE 9000
 
-CMD ["php-fpm", "-F"]
+# Config is cached at start, not at build, so it sees the container's environment.
+CMD ["sh", "-c", "php artisan config:cache && exec php-fpm -F"]

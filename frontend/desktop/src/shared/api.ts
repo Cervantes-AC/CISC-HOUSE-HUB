@@ -11,29 +11,33 @@ export interface DesktopUser {
   is_active: true;
 }
 
-export type DesktopPermission =
-  | "students.view"
-  | "students.create"
-  | "students.update"
-  | "students.delete"
-  | "houses.view"
-  | "houses.create"
-  | "houses.update"
-  | "houses.delete"
-  | "assignments.view"
-  | "assignments.create"
-  | "users.view"
-  | "users.manage"
-  | "events.view"
-  | "events.manage"
-  | "attendance.view"
-  | "attendance.manage"
-  | "points.view"
-  | "points.manage"
-  | "reports.view"
-  | "announcements.view"
-  | "announcements.manage"
-  | "audit_logs.view";
+// Mirrors backend/app/Enums/DesktopPermission.php (tests/permission-parity.test.cjs).
+export const DESKTOP_PERMISSIONS = [
+  "students.view",
+  "students.create",
+  "students.update",
+  "students.delete",
+  "houses.view",
+  "houses.create",
+  "houses.update",
+  "houses.delete",
+  "assignments.view",
+  "assignments.create",
+  "users.view",
+  "users.manage",
+  "events.view",
+  "events.manage",
+  "attendance.view",
+  "attendance.manage",
+  "points.view",
+  "points.manage",
+  "reports.view",
+  "announcements.view",
+  "announcements.manage",
+  "audit_logs.view",
+] as const;
+
+export type DesktopPermission = (typeof DESKTOP_PERMISSIONS)[number];
 
 export type DesktopAuthStatus =
   | {
@@ -164,6 +168,10 @@ export interface DesktopEvent {
   starts_at: string;
   ends_at: string;
   status: DesktopEventStatus;
+  // The API sends decimals as strings.
+  venue_latitude?: string | number | null;
+  venue_longitude?: string | number | null;
+  geofence_radius_m?: number | null;
   houses?: DesktopHouse[];
 }
 
@@ -173,6 +181,9 @@ export interface DesktopEventInput {
   venue_name: string;
   starts_at: string;
   ends_at: string;
+  venue_latitude: number | null;
+  venue_longitude: number | null;
+  geofence_radius_m: number | null;
   house_ids: number[];
 }
 

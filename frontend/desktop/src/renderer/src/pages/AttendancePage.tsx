@@ -5,6 +5,7 @@ import type {
   DesktopEvent,
   DesktopStudent,
 } from "../../../shared/api";
+import { allPages } from "../../../shared/allPages";
 
 interface AttendancePageProps {
   canManage: boolean;
@@ -33,13 +34,13 @@ export function AttendancePage({ canManage }: AttendancePageProps) {
   useEffect(() => {
     let active = true;
     void Promise.all([
-      window.desktop.listEvents({ page: 1 }),
-      window.desktop.listStudents({ page: 1, per_page: 100, is_active: true }),
-    ]).then(([eventResult, studentResult]) => {
+      allPages((page) => window.desktop.listEvents({ page })),
+      allPages((page) => window.desktop.listStudents({ page, per_page: 100, is_active: true })),
+    ]).then(([eventRows, studentRows]) => {
       if (!active) return;
-      setEvents(eventResult.data);
-      setStudents(studentResult.data);
-      if (!eventId && eventResult.data.length) setEventId(String(eventResult.data[0].id));
+      setEvents(eventRows);
+      setStudents(studentRows);
+      if (!eventId && eventRows.length) setEventId(String(eventRows[0].id));
       setLoading(false);
     }).catch((requestError: unknown) => {
       if (!active) return;

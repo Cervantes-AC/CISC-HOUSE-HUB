@@ -7,6 +7,7 @@ import type {
   DesktopMembershipReport,
   DesktopMembershipReportQuery,
 } from "../../../shared/api";
+import { allPages } from "../../../shared/allPages";
 
 type ReportTab = "membership" | "attendance";
 
@@ -50,11 +51,11 @@ export function ReportsPage() {
   useEffect(() => {
     let active = true;
     setOptionsLoading(true);
-    void Promise.all([window.desktop.listHouses(1), window.desktop.listEvents({ page: 1 })])
-      .then(([houseResult, eventResult]) => {
+    void Promise.all([window.desktop.listHouses(1), allPages((page) => window.desktop.listEvents({ page }))])
+      .then(([houseResult, eventRows]) => {
         if (!active) return;
         setHouses(houseResult.data);
-        setEvents(eventResult.data);
+        setEvents(eventRows);
       })
       .catch((requestError: unknown) => {
         if (active) setError(message(requestError, "Report filters could not be loaded."));

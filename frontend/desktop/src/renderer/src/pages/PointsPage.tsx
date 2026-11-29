@@ -6,6 +6,7 @@ import type {
   DesktopPointRule,
   DesktopRanking,
 } from "../../../shared/api";
+import { allPages } from "../../../shared/allPages";
 
 interface PointsPageProps {
   canManage: boolean;
@@ -52,13 +53,13 @@ export function PointsPage({ canManage }: PointsPageProps) {
       window.desktop.listRankings(),
       window.desktop.listPointRules(),
       window.desktop.listHouses(1),
-      window.desktop.listEvents({ page: 1 }),
-    ]).then(([rankingResult, ruleResult, houseResult, eventResult]) => {
+      allPages((page) => window.desktop.listEvents({ page })),
+    ]).then(([rankingResult, ruleResult, houseResult, eventRows]) => {
       if (!active) return;
       setRankings(rankingResult);
       setRules(ruleResult);
       setHouses(houseResult.data);
-      setEvents(eventResult.data);
+      setEvents(eventRows);
       setLoading(false);
     }).catch((requestError: unknown) => {
       if (!active) return;

@@ -4,6 +4,7 @@ import {
   ApiTimeoutError,
 } from "../api/ApiClient";
 import type { ApiClient } from "../api/ApiClient";
+import { DESKTOP_PERMISSIONS } from "../../shared/api";
 import type {
   DesktopAuthStatus,
   DesktopLoginResult,
@@ -21,30 +22,6 @@ interface LoginResponse {
 interface CurrentUserResponse {
   data: DesktopUser & { permissions: DesktopPermission[] };
 }
-
-const DESKTOP_PERMISSIONS: readonly DesktopPermission[] = [
-  "students.view",
-  "students.create",
-  "students.update",
-  "students.delete",
-  "houses.view",
-  "houses.create",
-  "houses.update",
-  "houses.delete",
-  "assignments.view",
-  "assignments.create",
-  "users.view",
-  "events.view",
-  "events.manage",
-  "attendance.view",
-  "attendance.manage",
-  "points.view",
-  "points.manage",
-  "reports.view",
-  "announcements.view",
-  "announcements.manage",
-  "audit_logs.view",
-];
 
 export class DesktopAuthService {
   private token: string | null = null;
@@ -389,7 +366,7 @@ function parsePermissionList(value: unknown): DesktopPermission[] | null {
     !value.every(
       (permission): permission is DesktopPermission =>
         typeof permission === "string" &&
-        DESKTOP_PERMISSIONS.includes(permission as DesktopPermission),
+        (DESKTOP_PERMISSIONS as readonly string[]).includes(permission),
     )
   ) {
     return null;

@@ -10,6 +10,7 @@ import {
 } from "./api/ApiClient";
 import { ApiConfigurationError, resolveApiConfig } from "./api/apiConfig";
 import { DesktopAuthService } from "./auth/DesktopAuthService";
+import { allPages } from "../shared/allPages";
 import { EncryptedTokenStore } from "./auth/EncryptedTokenStore";
 import type {
   ApiConnectionStatus,
@@ -59,6 +60,9 @@ import type {
   DesktopUserUpdateInput,
 } from "../shared/api";
 
+/** DESKTOP_API_BASE_URL as it was when the app was built (electron.vite.config.ts). */
+declare const __BUILT_IN_API_BASE_URL__: string | undefined;
+
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 let mainWindow: BrowserWindow | null = null;
 let apiClient: ApiClient | undefined;
@@ -104,7 +108,13 @@ function isTrustedRendererUrl(value: string): boolean {
 }
 
 function getApiClient(): ApiClient {
-  apiClient ??= new ApiClient(resolveApiConfig(app.isPackaged));
+  apiClient ??= new ApiClient(
+    resolveApiConfig(
+      app.isPackaged,
+      process.env,
+      typeof __BUILT_IN_API_BASE_URL__ === "string" ? __BUILT_IN_API_BASE_URL__ : "",
+    ),
+  );
   return apiClient;
 }
 
@@ -510,14 +520,16 @@ ipcMain.handle(
     if (args.length !== 1 || !isStudentId(args[0])) {
       throw new Error("Invalid attendance-list request.");
     }
-    return getApiClient()
-      .get<unknown>(`/events/${args[0]}/attendance?per_page=100`)
-      .then((response) => {
-        if (!isAttendanceListResponse(response)) {
-          throw new ApiResponseError("The API returned an invalid attendance list.");
-        }
-        return response;
-      });
+    const eventId = args[0];
+    return allPages(async (page) => {
+      const response = await getApiClient().get<unknown>(
+        `/events/${eventId}/attendance?per_page=100&page=${page}`,
+      );
+      if (!isAttendanceListResponse(response)) {
+        throw new ApiResponseError("The API returned an invalid attendance list.");
+      }
+      return response;
+    }).then((data) => ({ data, meta: { current_page: 1, last_page: 1, total: data.length } }));
   },
 );
 
@@ -1413,8 +1425,9 @@ function isEventInput(value: unknown): value is DesktopEventInput {
   const input = value as Record<string, unknown>;
   return (
     Object.keys(input).every((key) =>
-      ["title", "description", "venue_name", "starts_at", "ends_at", "house_ids"].includes(key),
+      ["title", "description", "venue_name", "starts_at", "ends_at", "venue_latitude", "venue_longitude", "geofence_radius_m", "house_ids"].includes(key),
     ) &&
+    isGeofence(input) &&
     typeof input.title === "string" && input.title.trim().length > 0 && input.title.length <= 200 &&
     (input.description === null || typeof input.description === "string") &&
     typeof input.venue_name === "string" && input.venue_name.trim().length > 0 && input.venue_name.length <= 200 &&
@@ -1423,6 +1436,17 @@ function isEventInput(value: unknown): value is DesktopEventInput {
     Array.isArray(input.house_ids) && input.house_ids.length > 0 &&
     input.house_ids.every(isStudentId) &&
     new Set(input.house_ids).size === input.house_ids.length
+  );
+}
+
+/** All three or none, with the API's limits (StoreEventRequest). */
+function isGeofence(input: Record<string, unknown>): boolean {
+  const { venue_latitude: lat, venue_longitude: lng, geofence_radius_m: radius } = input;
+  if (lat === null && lng === null && radius === null) return true;
+  return (
+    typeof lat === "number" && Number.isFinite(lat) && Math.abs(lat) <= 90 &&
+    typeof lng === "number" && Number.isFinite(lng) && Math.abs(lng) <= 180 &&
+    Number.isSafeInteger(radius) && Number(radius) >= 10 && Number(radius) <= 5000
   );
 }
 

@@ -4,6 +4,10 @@ import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 
 export default defineConfig({
   main: {
+    // Setting DESKTOP_API_BASE_URL while building gives the installer a default server.
+    define: {
+      __BUILT_IN_API_BASE_URL__: JSON.stringify(process.env.DESKTOP_API_BASE_URL ?? ""),
+    },
     plugins: [externalizeDepsPlugin()],
   },
   preload: {

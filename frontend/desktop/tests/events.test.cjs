@@ -105,3 +105,50 @@ test("event management actions are hidden without manage permission", async (t) 
   assert.equal(screen.queryByRole("button", { name: "Publish" }), null);
   assert.equal(screen.queryByRole("button", { name: "Edit" }), null);
 });
+
+test("editing keeps an event's geofence and can set one, so QR check-in works", async (t) => {
+  eventRecord = {
+    ...eventRecord,
+    status: "draft",
+    venue_latitude: "7.080000",
+    venue_longitude: "125.600000",
+    geofence_radius_m: 100,
+  };
+  let saved;
+  installDesktop({
+    updateEvent: async (_id, input) => {
+      saved = input;
+      return eventRecord;
+    },
+  });
+  render(React.createElement(EventsPage, { canManage: true }));
+  t.after(() => cleanup());
+
+  await screen.findByText("Spring Gathering");
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  assert.equal(screen.getByLabelText("Venue latitude").value, "7.080000");
+  fireEvent.change(screen.getByLabelText("Geofence radius (m)"), { target: { value: "150" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save event" }));
+
+  await waitFor(() => assert.ok(saved));
+  assert.equal(saved.venue_latitude, 7.08);
+  assert.equal(saved.venue_longitude, 125.6);
+  assert.equal(saved.geofence_radius_m, 150);
+});
+
+test("a partly filled geofence is refused before it reaches the API", async (t) => {
+  eventRecord = { ...eventRecord, venue_latitude: null, venue_longitude: null, geofence_radius_m: null };
+  let calls = 0;
+  installDesktop({ updateEvent: async () => { calls += 1; return eventRecord; } });
+  render(React.createElement(EventsPage, { canManage: true }));
+  t.after(() => cleanup());
+
+  await screen.findByText("Spring Gathering");
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.change(screen.getByLabelText("Venue latitude"), { target: { value: "7.08" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save event" }));
+
+  assert.match((await screen.findByRole("alert")).textContent, /latitude, longitude and radius/i);
+  assert.equal(calls, 0);
+});
+

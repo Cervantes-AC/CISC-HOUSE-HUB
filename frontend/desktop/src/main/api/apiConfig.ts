@@ -17,14 +17,26 @@ const MAX_TIMEOUT_MS = 120_000;
 export function resolveApiConfig(
   isPackaged: boolean,
   environment: NodeJS.ProcessEnv = process.env,
+  builtInUrl = "",
 ): ApiConfig {
-  const configuredUrl = environment.DESKTOP_API_BASE_URL?.trim();
+  const configuredUrl =
+    environment.DESKTOP_API_BASE_URL?.trim() || (isPackaged ? builtInUrl.trim() : "");
   const baseUrl = normalizeApiBaseUrl(
     configuredUrl || (isPackaged ? "" : DEVELOPMENT_API_URL),
   );
+  if (isPackaged && !isEncryptedOrLocal(new URL(baseUrl))) {
+    throw new ApiConfigurationError(
+      "DESKTOP_API_BASE_URL must use https unless the API runs on this computer.",
+    );
+  }
   const timeoutMs = parseTimeout(environment.DESKTOP_API_TIMEOUT_MS);
 
   return { baseUrl, timeoutMs };
+}
+
+/** Administrator credentials and tokens must not cross a network unencrypted. */
+function isEncryptedOrLocal(url: URL): boolean {
+  return url.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 }
 
 function normalizeApiBaseUrl(value: string): string {

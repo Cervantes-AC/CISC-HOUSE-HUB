@@ -17,6 +17,9 @@ interface EventFormState {
   venue_name: string;
   starts_at: string;
   ends_at: string;
+  venue_latitude: string;
+  venue_longitude: string;
+  geofence_radius_m: string;
   house_ids: number[];
 }
 
@@ -26,6 +29,9 @@ const emptyForm: EventFormState = {
   venue_name: "",
   starts_at: "",
   ends_at: "",
+  venue_latitude: "",
+  venue_longitude: "",
+  geofence_radius_m: "",
   house_ids: [],
 };
 
@@ -107,6 +113,9 @@ export function EventsPage({ canManage }: EventsPageProps) {
       venue_name: item.venue_name,
       starts_at: localDateTime(item.starts_at),
       ends_at: localDateTime(item.ends_at),
+      venue_latitude: String(item.venue_latitude ?? ""),
+      venue_longitude: String(item.venue_longitude ?? ""),
+      geofence_radius_m: String(item.geofence_radius_m ?? ""),
       house_ids: item.houses?.map((house) => house.id) ?? [],
     });
     setFormError(null);
@@ -124,12 +133,21 @@ export function EventsPage({ canManage }: EventsPageProps) {
       setFormError("The event end time must be later than its start time.");
       return;
     }
+    const geofence = [form.venue_latitude, form.venue_longitude, form.geofence_radius_m];
+    const hasGeofence = geofence.every((value) => value !== "");
+    if (!hasGeofence && geofence.some((value) => value !== "")) {
+      setFormError("Fill in latitude, longitude and radius together, or leave all three empty.");
+      return;
+    }
     const input: DesktopEventInput = {
       title: form.title.trim(),
       description: form.description.trim() || null,
       venue_name: form.venue_name.trim(),
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
+      venue_latitude: hasGeofence ? Number(form.venue_latitude) : null,
+      venue_longitude: hasGeofence ? Number(form.venue_longitude) : null,
+      geofence_radius_m: hasGeofence ? Number(form.geofence_radius_m) : null,
       house_ids: form.house_ids,
     };
     setSaving(true);
@@ -244,6 +262,10 @@ export function EventsPage({ canManage }: EventsPageProps) {
             <label>Venue<input required maxLength={200} value={form.venue_name} onChange={(event) => updateField("venue_name", event.target.value)} /></label>
             <label>Starts at<input required type="datetime-local" value={form.starts_at} onChange={(event) => updateField("starts_at", event.target.value)} /></label>
             <label>Ends at<input required type="datetime-local" value={form.ends_at} onChange={(event) => updateField("ends_at", event.target.value)} /></label>
+            <label>Venue latitude<input type="number" step="any" min={-90} max={90} value={form.venue_latitude} onChange={(event) => updateField("venue_latitude", event.target.value)} /></label>
+            <label>Venue longitude<input type="number" step="any" min={-180} max={180} value={form.venue_longitude} onChange={(event) => updateField("venue_longitude", event.target.value)} /></label>
+            <label>Geofence radius (m)<input type="number" step={1} min={10} max={5000} value={form.geofence_radius_m} onChange={(event) => updateField("geofence_radius_m", event.target.value)} /></label>
+            <p className="event-description-field">QR check-in only works when all three geofence fields are set.</p>
             <label className="event-description-field">Description<textarea rows={3} value={form.description} onChange={(event) => updateField("description", event.target.value)} /></label>
           </div>
           <fieldset className="event-house-options">

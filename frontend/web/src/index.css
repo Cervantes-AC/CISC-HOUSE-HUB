@@ -1,44 +1,33 @@
 @import "tailwindcss";
 
 /*
- * CISC House Hub — "House Banner" design tokens.
+ * CISC House Hub — "House Standards" design tokens.
+ * Spec: docs/superpowers/specs/2026-11-30-house-standards-design.md
  *
- * One theme only, and it is a *daylight* one: warm paper ground, white panes,
- * and the three house colours doing the talking. The previous system painted a
- * dusk interior; this one behaves like a college noticeboard in a lit corridor
- * — the CISC green is the institutional voice, and each house's colour marks
- * anything that belongs to that house.
- *
- * Colour sourcing: the *brand* values are fixed by
- * `docs/project docu/logo-branding.md` §4 — CISC deep green `#1B6B3A`, CISC
- * gold `#F5B800`, and the three house primaries. Those literals are never
- * restyled. Everything else here is either a neutral paper tone or a `wash`
- * derived from a house hue with `color-mix()`, so no new brand colour enters
- * the system.
- *
- * Layers, from the bottom up:
- *   1. primitives   — palette + type stacks + motion
- *   2. semantics    — roles components actually use (surface, ink, line)
- *   3. tailwind map — `@theme inline` turns tokens into utility classes
+ * One light theme. Deep CISC green carries navigation and live moments; the
+ * work happens on a cool light ground. The three house colours appear on the
+ * house standards and wherever something belongs to a house. Brand values are
+ * fixed by logo-branding.md §4. Desktop and mobile copy these tokens, and a
+ * test in each fails if they drift.
  */
 :root {
   /* ── Base: warm paper, deep green-black ink ──────────────────────────── */
-  --background: #f6f3ec;
-  --foreground: #14201b;
+  --background: #eef1ed;
+  --foreground: #111a14;
 
   /* Institutional green: dark enough to carry text on paper (≈7.6:1) */
   --primary: #1b6b3a;
   --primary-foreground: #ffffff;
-  --secondary: #eeece3;
-  --secondary-foreground: #1b2a24;
+  --secondary: #e8ede7;
+  --secondary-foreground: #17221b;
 
-  --muted: #f0ede5;
-  --muted-foreground: #5d6b63;
+  --muted: #e8ede7;
+  --muted-foreground: #4d5b51;
 
   --card: #ffffff;
-  --card-foreground: #14201b;
+  --card-foreground: #111a14;
 
-  --accent: #e9f0e8;
+  --accent: #e1ece3;
   --accent-foreground: #14432a;
 
   --destructive: #b3261e;
@@ -48,13 +37,13 @@
      1.8:1 on paper, so anything that must be *read* uses the same hue taken
      down to ink strength. The raw gold is untouched and still paints bars,
      badges and dark bands. */
-  --warning: #8a5a00;
+  --warning: #7a5000;
   --warning-foreground: #ffffff;
-  --warning-wash: #fdf4de;
-  --warning-line: #eed9a4;
+  --warning-wash: #fdf3d9;
+  --warning-line: #ecd698;
 
-  --border: #e4dfd3;
-  --input: #d8d2c4;
+  --border: #d5ddd4;
+  --input: #bcc8bd;
   --ring: #1b6b3a;
 
   /* ── Brand primitives (logo-branding.md §4 — do not restyle) ─────────── */
@@ -86,29 +75,29 @@
      White pane → warm recessed pane → well. Text sits on 1 and 2, so both
      must keep AA contrast against --foreground and --muted-foreground. */
   --surface-1: #ffffff;
-  --surface-2: #faf8f3;
-  --surface-3: #f2efe6;
-  --line-strong: #d9d3c4;
+  --surface-2: #f6f8f5;
+  --surface-3: #e8ede7;
+  --line-strong: #bcc8bd;
   /* Micro-label ink: measured ≥ 4.7:1 on both --paper and --surface-2 at
      9–12px mono, so the smallest labels in the app still clear WCAG AA. */
-  --ink-subtle: #626f66;
+  --ink-subtle: #5b695f;
   /* The one deliberately dark surface left: the landing hero band and the
      dashboard leader banner, so a "printed cover" moment still exists. */
-  --ink-deep: #10201a;
+  --ink-deep: #0e2a1c;
 
   /* ── Elevation: paper casts a short, soft shadow ───────────────────────
      On a warm ground, a coloured hairline plus a low, wide shadow is what
      makes a white pane read as lifted; a black drop shadow alone reads as
      dirt. */
-  --elev-1: 0 1px 2px rgb(20 32 27 / 0.05), 0 1px 1px rgb(20 32 27 / 0.03);
-  --elev-2: 0 1px 2px rgb(20 32 27 / 0.05), 0 12px 26px -20px rgb(20 32 27 / 0.3);
-  --elev-3: 0 2px 4px rgb(20 32 27 / 0.06), 0 32px 64px -34px rgb(20 32 27 / 0.34);
+  --elev-1: 0 0 0 0 transparent;
+  --elev-2: 0 0 0 0 transparent;
+  --elev-3: 0 18px 48px -20px rgb(14 42 28 / 0.4);
   --glow-primary: 0 0 0 1px rgb(27 107 58 / 0.16), 0 20px 44px -26px rgb(27 107 58 / 0.5);
   --glow-warm: 0 0 0 1px rgb(245 184 0 / 0.4), 0 20px 44px -26px rgb(245 184 0 / 0.45);
 
   /* ── Type: system stacks only (no webfont request, no layout shift) ──── */
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: var(--font-sans);
+  --font-sans: "Source Sans 3 Variable", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Source Sans 3 Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
 
   /* ── Motion: one timing system for CSS and JS ───────────────────────── */
@@ -118,8 +107,14 @@
   --dur-base: 200ms;
   --dur-slow: 320ms;
 
-  --radius: 0.75rem;
+  --radius: 0.375rem;
   color-scheme: light;
+
+  /* ── The field: navigation and the live-event panel ─────────────────── */
+  --field: #0e2a1c;
+  --field-2: #163c29;
+  --field-ink: #e9f1ea;
+  --field-dim: #9fb7a7;
 }
 
 @theme inline {
@@ -172,6 +167,10 @@
   --color-line-strong: var(--line-strong);
   --color-ink-subtle: var(--ink-subtle);
   --color-ink-deep: var(--ink-deep);
+  --color-field: var(--field);
+  --color-field-2: var(--field-2);
+  --color-field-ink: var(--field-ink);
+  --color-field-dim: var(--field-dim);
 
   --shadow-elev-1: var(--elev-1);
   --shadow-elev-2: var(--elev-2);
@@ -187,8 +186,8 @@
   --ease-soft: var(--ease-soft);
 
   --radius-lg: var(--radius);
-  --radius-panel: 1.125rem;
-  --radius-hero: 1.75rem;
+  --radius-panel: 0.625rem;
+  --radius-hero: 0.75rem;
 
   --animate-float: float 11s ease-in-out infinite;
   --animate-drift: drift 26s ease-in-out infinite;
@@ -259,32 +258,6 @@
 @layer base {
   html {
     background-color: var(--background);
-    /* Three house lights on paper, plus a green pool at the top: enough to
-       tell the houses apart at a glance, weak enough to read a long table on
-       without the tints competing with status colours. */
-    background-image:
-      radial-gradient(
-        46% 34% at 6% -8%,
-        color-mix(in oklab, var(--house-java) 9%, transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        44% 30% at 96% -4%,
-        color-mix(in oklab, var(--house-python-accent) 16%, transparent),
-        transparent 72%
-      ),
-      radial-gradient(
-        48% 34% at 62% 106%,
-        color-mix(in oklab, var(--house-perl) 8%, transparent),
-        transparent 74%
-      ),
-      radial-gradient(
-        40% 26% at 34% 42%,
-        color-mix(in oklab, var(--cisc-green) 6%, transparent),
-        transparent 80%
-      );
-    background-attachment: fixed;
-    background-repeat: no-repeat;
     color: var(--foreground);
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -295,6 +268,7 @@
     background-color: transparent;
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -305,8 +279,8 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -0.024em;
+    font-weight: 650;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
@@ -451,7 +425,7 @@
   .control {
     height: 2.5rem;
     width: 100%;
-    border-radius: 0.75rem;
+    border-radius: var(--radius);
     border: 1px solid var(--input);
     background-color: var(--surface-1);
     padding-inline: 0.8125rem;

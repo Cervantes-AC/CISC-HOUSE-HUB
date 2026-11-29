@@ -78,7 +78,7 @@ export function AuthResult({
     <Surface padding="lg" texture className="text-center">
       <span
         className={cn(
-          "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
+          "mx-auto flex h-12 w-12 items-center justify-center rounded-lg",
           tone === "success" ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive",
         )}
       >

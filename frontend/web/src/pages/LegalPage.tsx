@@ -169,7 +169,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
         </h1>
         <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">{page.summary}</p>
 
-        <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-warning-line bg-warning-wash px-3 py-1 text-[13px] font-semibold text-warning">
+        <p className="mt-6 inline-flex items-center gap-2 rounded-lg border border-warning-line bg-warning-wash px-3 py-1 text-[13px] font-semibold text-warning">
           <FileWarning className="h-3.5 w-3.5" aria-hidden="true" />
           Draft — pending official approval
         </p>
@@ -255,13 +255,13 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
             <span aria-hidden="true" className="rule-fade absolute inset-x-0 top-0 h-px" />
             <Link
               to="/"
-              className="inline-flex h-10 items-center rounded-full border border-border bg-surface-2 px-4 text-sm font-medium transition-colors duration-200 ease-quint hover:border-primary/45 hover:bg-accent"
+              className="inline-flex h-10 items-center rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium transition-colors duration-200 ease-quint hover:border-primary/45 hover:bg-accent"
             >
               Back to home
             </Link>
             <Link
               to="/login"
-              className="inline-flex h-10 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
+              className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
             >
               Sign in
             </Link>

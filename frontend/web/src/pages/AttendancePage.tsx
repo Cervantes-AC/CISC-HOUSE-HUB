@@ -296,7 +296,7 @@ export function AttendancePage() {
               placeholder="Search student or house…"
               value={rowSearch}
               onChange={(e) => setRowSearch(e.target.value)}
-              className="control rounded-full pl-9 pr-3"
+              className="control rounded-lg pl-9 pr-3"
             />
           </div>
 

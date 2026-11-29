@@ -28,74 +28,45 @@ export function AuthLayout() {
   const { pathname } = useLocation();
 
   return (
-    <div className="relative isolate min-h-screen lg:grid lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">
+    <div className="relative isolate min-h-screen lg:grid lg:grid-cols-2">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground"
       >
         Skip to main content
       </a>
 
-      {/* ── Editorial column ───────────────────────────────────────────── */}
-      <aside className="relative hidden overflow-hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:border-r lg:border-border lg:bg-surface-2 lg:p-12 xl:p-16">
-        <div aria-hidden="true" className="tex-aurora pointer-events-none absolute inset-0" />
-        <div
-          aria-hidden="true"
-          className="tex-grid mask-fade-b pointer-events-none absolute inset-0 opacity-[0.07]"
-        />
-        <div aria-hidden="true" className="tex-grain pointer-events-none absolute inset-0" />
-        <HouseRibbon className="absolute inset-x-0 top-0" />
-
-        <Link to="/" className="group relative mt-4 inline-flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-tile-light shadow-elev-1 transition-shadow duration-200 ease-quint group-hover:shadow-elev-2">
+      {/* ── Field column ───────────────────────────────────────────────── */}
+      <aside className="relative hidden bg-field text-field-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+        <Link to="/" className="inline-flex items-center gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-tile-light">
             <img
               src={SYSTEM_BRANDING.logo}
               alt=""
-              className="h-8 w-8 object-contain"
-              width={32}
-              height={32}
+              className="h-9 w-9 object-contain"
+              width={36}
+              height={36}
             />
           </span>
-          <span className="flex flex-col">
-            <span className="text-sm font-medium tracking-tight text-foreground">
-              {SYSTEM_BRANDING.name}
-            </span>
-            <span className="text-[13px] font-semibold text-ink-subtle">
-              College house system
-            </span>
-          </span>
+          <span className="font-display text-lg font-bold">{SYSTEM_BRANDING.name}</span>
         </Link>
 
-        <div className="relative max-w-lg">
-          <p className="flex items-center gap-3 text-[13px] font-semibold text-primary">
-            <HouseRibbon size="h-1" className="w-8" />
-            Membership
+        <div className="max-w-lg">
+          <HouseRibbon size="h-1.5" className="mb-8 w-24" />
+          <p className="font-display text-[2.5rem] font-bold leading-[1.08] xl:text-[3rem]">
+            Three houses. One record of every event and point.
           </p>
-          <p className="mt-7 text-[2.4rem] font-medium leading-[1.06] tracking-[-0.03em] text-foreground xl:text-[2.85rem]">
-            House records, events and standings in <span className="text-primary">one place.</span>
-          </p>
-
-          <ol className="mt-10 border-t border-border">
-            {ASSURANCES.map((item, index) => (
-              <li
-                key={item}
-                className="flex items-start gap-4 border-b border-border py-4 text-sm leading-relaxed text-muted-foreground"
-              >
-                <span
-                  aria-hidden="true"
-                  className="tabular mt-px font-mono text-[11px] tracking-[0.16em] text-primary"
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+          <ul className="mt-8 space-y-3">
+            {ASSURANCES.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-field-dim">
+                <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rotate-45 bg-cisc-yellow" />
                 {item}
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
 
-        <p className="relative text-[13px] font-semibold text-ink-subtle">
-          Times shown in Asia/Manila
-        </p>
+        <p className="text-sm text-field-dim">Times shown in Asia/Manila</p>
       </aside>
 
       {/* ── Form column ────────────────────────────────────────────────── */}
@@ -116,7 +87,7 @@ export function AuthLayout() {
 
           <Link
             to="/"
-            className="group ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-quint hover:bg-foreground/5 hover:text-foreground"
+            className="group ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-quint hover:bg-foreground/5 hover:text-foreground"
           >
             <ArrowLeft
               className="h-4 w-4 transition-transform duration-200 ease-quint group-hover:-translate-x-0.5"

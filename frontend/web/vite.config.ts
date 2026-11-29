@@ -44,7 +44,6 @@ export default defineConfig({
           // Animation runtime is shared by the public pages and the app shell,
           // so it gets a stable chunk that survives route-level code splits.
           motion: ["motion", "motion/react"],
-          charts: ["recharts"],
           forms: ["react-hook-form", "zod", "@hookform/resolvers"],
         },
       },

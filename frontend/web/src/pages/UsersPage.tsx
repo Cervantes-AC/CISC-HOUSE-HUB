@@ -198,7 +198,7 @@ export function UsersPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="control rounded-full pl-9 pr-3"
+            className="control rounded-lg pl-9 pr-3"
           />
         </div>
 

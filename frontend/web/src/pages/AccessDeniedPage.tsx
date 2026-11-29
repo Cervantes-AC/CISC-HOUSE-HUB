@@ -24,7 +24,7 @@ export function AccessDeniedPage() {
         className="pointer-events-none absolute left-1/2 top-0 -z-10 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-destructive/20 blur-3xl"
       />
 
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 ring-1 ring-destructive/25">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-destructive/10 ring-1 ring-destructive/25">
         <ShieldX className="h-5 w-5 text-destructive" aria-hidden="true" />
       </span>
 
@@ -46,13 +46,13 @@ export function AccessDeniedPage() {
       <div className="mt-6 flex flex-col gap-2">
         <Link
           to="/dashboard"
-          className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors hover:bg-primary/92"
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors hover:bg-primary/92"
         >
           Back to dashboard
         </Link>
         <Link
           to="/"
-          className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-surface-2 px-5 text-sm font-medium transition-colors hover:border-primary/45 hover:bg-accent"
+          className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-surface-2 px-5 text-sm font-medium transition-colors hover:border-primary/45 hover:bg-accent"
         >
           Go to the public site
         </Link>

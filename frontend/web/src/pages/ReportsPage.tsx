@@ -1,3 +1,4 @@
+import { houseBrand } from "@/lib/branding";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Printer, RefreshCw } from "lucide-react";
@@ -238,7 +239,7 @@ export function ReportsPage() {
             aria-selected={tab === value}
             onClick={() => setTab(value)}
             className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-medium capitalize transition-colors duration-200 ease-quint",
+              "rounded-lg px-4 py-1.5 text-sm font-medium capitalize transition-colors duration-200 ease-quint",
               tab === value
                 ? "bg-primary text-primary-foreground shadow-elev-1"
                 : "text-muted-foreground hover:text-foreground",
@@ -411,12 +412,13 @@ export function ReportsPage() {
                                 <HouseBadge name={row.name} />
                                 <span
                                   aria-hidden="true"
-                                  className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-surface-3 sm:block"
+                                  className="hidden h-3 flex-1 overflow-hidden rounded-sm bg-surface-3 sm:block"
                                 >
                                   <span
-                                    className="block h-full rounded-full bg-primary"
+                                    className="block h-full rounded-full"
                                     style={{
                                       width: `${Math.round((row.members / maxMembers) * 100)}%`,
+                                      backgroundColor: houseBrand(row.name)?.colorVar ?? "var(--primary)",
                                     }}
                                   />
                                 </span>
@@ -563,12 +565,13 @@ export function ReportsPage() {
                                 <HouseBadge name={row.name} />
                                 <span
                                   aria-hidden="true"
-                                  className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-surface-3 sm:block"
+                                  className="hidden h-3 flex-1 overflow-hidden rounded-sm bg-surface-3 sm:block"
                                 >
                                   <span
-                                    className="block h-full rounded-full bg-primary"
+                                    className="block h-full rounded-full"
                                     style={{
                                       width: `${Math.round((row.records / maxCheckIns) * 100)}%`,
+                                      backgroundColor: houseBrand(row.name)?.colorVar ?? "var(--primary)",
                                     }}
                                   />
                                 </span>

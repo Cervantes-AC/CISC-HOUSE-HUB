@@ -28,7 +28,7 @@ export function NotFoundPage() {
 
       <p
         aria-hidden="true"
-        className="mt-7 font-mono text-[4.5rem] font-extralight leading-[0.85] tracking-[-0.06em] text-foreground/10 sm:text-[6.5rem]"
+        className="mt-7 font-display text-[4.5rem] font-bold leading-[0.85] text-ink-subtle sm:text-[6.5rem]"
       >
         404
       </p>
@@ -40,7 +40,7 @@ export function NotFoundPage() {
         The address may have been mistyped, or the page may have moved. Nothing was lost — your
         account and records are unaffected.
       </p>
-      <p className="mt-4 inline-flex max-w-full rounded-full border border-border bg-surface-2 px-3 py-1 font-mono text-[11px] text-ink-subtle">
+      <p className="mt-4 inline-flex max-w-full rounded-lg border border-border bg-surface-2 px-3 py-1 font-mono text-[11px] text-ink-subtle">
         <span className="truncate">{location.pathname}</span>
       </p>
 
@@ -48,7 +48,7 @@ export function NotFoundPage() {
         {user ? (
           <Link
             to="/dashboard"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
           >
             <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
             Go to dashboard
@@ -56,7 +56,7 @@ export function NotFoundPage() {
         ) : (
           <Link
             to="/"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
           >
             <Compass className="h-4 w-4" aria-hidden="true" />
             Go to the public site
@@ -66,7 +66,7 @@ export function NotFoundPage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface-2 px-5 text-sm font-medium transition-colors duration-200 ease-quint hover:border-primary/45 hover:bg-accent"
+          className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface-2 px-5 text-sm font-medium transition-colors duration-200 ease-quint hover:border-primary/45 hover:bg-accent"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Go back
@@ -75,7 +75,7 @@ export function NotFoundPage() {
         {!user && (
           <Link
             to="/login"
-            className="inline-flex h-11 items-center rounded-full px-4 text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline"
+            className="inline-flex h-11 items-center rounded-lg px-4 text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline"
           >
             Sign in
           </Link>

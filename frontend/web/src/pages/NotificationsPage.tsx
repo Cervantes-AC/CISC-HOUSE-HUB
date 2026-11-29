@@ -133,7 +133,7 @@ export function NotificationsPage() {
   const unreadCount = query.data?.meta.unread_count ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         eyebrow="Inbox"
         title="Notifications"
@@ -146,7 +146,7 @@ export function NotificationsPage() {
               busy={query.isFetching}
               onClick={() => query.refetch()}
             />
-            <span className="inline-flex items-center rounded-full border border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex items-center rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="tabular font-medium text-foreground">{unreadCount}</span>
               &nbsp;unread
             </span>

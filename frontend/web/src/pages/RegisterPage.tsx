@@ -68,7 +68,7 @@ export function RegisterPage() {
       <AuthResult icon={CheckCircle2} title="Registration received" message={confirmation}>
         <Link
           to="/login"
-          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
+          className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_14px_38px_-18px_var(--primary)] transition-colors duration-200 ease-quint hover:bg-primary/92"
         >
           Go to sign in
         </Link>

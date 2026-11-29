@@ -470,7 +470,7 @@ export function AuditLogsPage() {
                       <Td>
                         <span
                           title={entry.action}
-                          className="inline-flex rounded-full border border-border bg-surface-2 px-2 py-0.5 font-mono text-[11px]"
+                          className="inline-flex rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[13px] font-semibold"
                         >
                           {describeAction(entry.action)}
                         </span>

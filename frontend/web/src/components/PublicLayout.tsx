@@ -80,7 +80,7 @@ export function PublicLayout() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground"
       >
         Skip to main content
       </a>
@@ -119,7 +119,7 @@ export function PublicLayout() {
               <a
                 key={link.href}
                 href={link.href}
-                className="rounded-full px-3.5 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-quint hover:bg-foreground/5 hover:text-foreground"
+                className="rounded-lg px-3.5 py-2 text-sm text-muted-foreground transition-colors duration-200 ease-quint hover:bg-foreground/5 hover:text-foreground"
               >
                 {link.label}
               </a>
@@ -129,13 +129,13 @@ export function PublicLayout() {
           <div className="hidden items-center gap-1.5 md:flex">
             <Link
               to="/login"
-              className="rounded-full px-4 py-2 text-sm font-medium text-foreground transition-colors duration-200 ease-quint hover:bg-foreground/5"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-foreground transition-colors duration-200 ease-quint hover:bg-foreground/5"
             >
               Sign in
             </Link>
             <Link
               to="/register"
-              className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-[0_10px_24px_-14px_rgb(27_107_58_/_0.9)] transition-colors duration-200 ease-quint hover:bg-primary/92"
+              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-[0_10px_24px_-14px_rgb(27_107_58_/_0.9)] transition-colors duration-200 ease-quint hover:bg-primary/92"
             >
               Create account
             </Link>
@@ -178,13 +178,13 @@ export function PublicLayout() {
               <div className="mt-3 flex flex-col gap-2">
                 <Link
                   to="/login"
-                  className="rounded-full border border-border bg-card px-4 py-2.5 text-center text-sm font-medium shadow-elev-1 transition-colors hover:bg-surface-2"
+                  className="rounded-lg border border-border bg-card px-4 py-2.5 text-center text-sm font-medium shadow-elev-1 transition-colors hover:bg-surface-2"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-full bg-primary px-4 py-2.5 text-center text-sm font-medium text-primary-foreground shadow-[0_10px_24px_-14px_rgb(27_107_58_/_0.9)] transition-colors hover:bg-primary/92"
+                  className="rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-medium text-primary-foreground shadow-[0_10px_24px_-14px_rgb(27_107_58_/_0.9)] transition-colors hover:bg-primary/92"
                 >
                   Create account
                 </Link>

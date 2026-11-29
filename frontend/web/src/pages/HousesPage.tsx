@@ -113,7 +113,7 @@ export function HousesPage() {
             />
             <Link
               to="/rankings"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-4 text-sm font-medium transition-colors hover:border-primary/45 hover:bg-accent"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium transition-colors hover:border-primary/45 hover:bg-accent"
             >
               View standings
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

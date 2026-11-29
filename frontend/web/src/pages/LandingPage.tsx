@@ -1,3 +1,4 @@
+import { HouseStandards } from "@/components/HouseStandards";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
@@ -24,14 +25,13 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Surface } from "@/components/ui/Surface";
 import { TiltPanel } from "@/components/ui/TiltPanel";
 import { formatRelative } from "@/lib/format";
-import { EASE_QUINT, listItem, stagger, VIEWPORT } from "@/lib/motion";
+import { listItem, stagger, VIEWPORT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** Fixed order: the hero reads left-to-right as Java, Python, Perl. */
 const HOUSE_ORDER: HouseSlug[] = ["java", "python", "perl"];
 
 /** Pillar heights are deliberately uneven — an editorial skyline, not a bar chart. */
-const PILLAR_HEIGHT = ["sm:h-52 lg:h-60", "sm:h-64 lg:h-72", "sm:h-56 lg:h-64"];
 
 const PRINCIPLES = [
   {
@@ -124,14 +124,7 @@ export function LandingPage() {
           sheet, and the house pillars supply the saturated colour above the
           fold. Everything else on the page stays neutral so those three
           banners are the loudest thing a visitor sees. */}
-      <section className="relative isolate overflow-hidden">
-        <div aria-hidden="true" className="tex-aurora pointer-events-none absolute inset-0" />
-        <div
-          aria-hidden="true"
-          className="tex-grid mask-fade-b pointer-events-none absolute inset-0 opacity-[0.07]"
-        />
-        <div aria-hidden="true" className="tex-grain pointer-events-none absolute inset-0" />
-        <span aria-hidden="true" className="rule-fade absolute inset-x-0 bottom-0 h-px" />
+      <section className="bg-field text-field-ink">
 
         <div className="relative mx-auto grid w-full max-w-6xl gap-14 px-5 pb-20 pt-14 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-12 lg:pb-24 lg:pt-20">
           <motion.div
@@ -142,7 +135,7 @@ export function LandingPage() {
           >
             <motion.p
               variants={listItem}
-              className="flex items-center gap-3 text-[13px] font-semibold text-primary"
+              className="flex items-center gap-3 text-sm font-semibold text-cisc-yellow"
             >
               <HouseRibbon size="h-1" className="w-8" />
               CISC college house system
@@ -150,15 +143,15 @@ export function LandingPage() {
 
             <motion.h1
               variants={listItem}
-              className="mt-7 text-[2.6rem] font-medium leading-[0.98] tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem]"
+              className="mt-6 text-[2.6rem] font-bold leading-[1.02] text-white sm:text-6xl lg:text-[4rem]"
             >
               Every house. Every event.
-              <span className="mt-2 block text-primary">One reliable record.</span>
+              <span className="mt-2 block text-cisc-yellow">One reliable record.</span>
             </motion.h1>
 
             <motion.p
               variants={listItem}
-              className="mt-7 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+              className="mt-7 max-w-xl text-base leading-relaxed text-field-dim sm:text-lg"
             >
               {SYSTEM_BRANDING.name} brings student records, house assignments, events, attendance,
               points and standings together in one auditable system for the CISC college houses —
@@ -168,7 +161,7 @@ export function LandingPage() {
             <motion.div variants={listItem} className="mt-9 flex flex-wrap items-center gap-3">
               <Link
                 to="/login"
-                className="group inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-[0_14px_32px_-16px_rgb(27_107_58_/_0.85)] transition-colors duration-200 ease-quint hover:bg-primary/92"
+                className="group inline-flex h-12 items-center gap-2 rounded-lg bg-cisc-yellow px-6 text-base font-semibold text-field transition-colors hover:bg-cisc-yellow/90 focus-visible:outline-white"
               >
                 Sign in
                 <ArrowRight
@@ -178,98 +171,24 @@ export function LandingPage() {
               </Link>
               <Link
                 to="/register"
-                className="inline-flex h-12 items-center rounded-full border border-border bg-card px-6 text-sm font-medium shadow-elev-1 transition-colors duration-200 ease-quint hover:bg-surface-2"
+                className="inline-flex h-12 items-center rounded-lg border border-field-dim px-6 text-base font-semibold text-white transition-colors hover:bg-field-2 focus-visible:outline-white"
               >
                 Create account
               </Link>
               <a
                 href="#houses"
-                className="inline-flex h-12 items-center rounded-full px-2 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors duration-200 ease-quint hover:text-foreground hover:underline"
+                className="inline-flex h-12 items-center rounded-lg px-2 text-base font-semibold text-field-ink underline-offset-4 hover:underline focus-visible:outline-white"
               >
                 Explore the houses
               </a>
             </motion.div>
 
-            <motion.p variants={listItem} className="mt-6 text-xs text-ink-subtle">
+            <motion.p variants={listItem} className="mt-6 text-sm text-field-dim">
               New accounts are reviewed by an administrator before first sign-in.
             </motion.p>
           </motion.div>
 
-          {/* Skyline of the three houses — the real crests on their own banners */}
-          <motion.div
-            initial={{ opacity: 0, y: 26 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: EASE_QUINT, delay: 0.18 }}
-            className="relative"
-          >
-            <ul
-              aria-label="The three CISC houses"
-              className="grid grid-cols-3 items-end gap-3 sm:gap-5"
-            >
-              {HOUSE_ORDER.map((slug, index) => {
-                const brand = HOUSE_BRANDING[slug];
-
-                return (
-                  <li key={slug} className="group relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-3 bottom-2 h-16 rounded-full opacity-0 blur-2xl transition-opacity duration-500 ease-quint group-hover:opacity-60"
-                      style={{ backgroundColor: brand.colorVar }}
-                    />
-                    <div
-                      className={cn(
-                        "relative flex items-center justify-center overflow-hidden rounded-xl border shadow-elev-3 transition-transform duration-500 ease-quint group-hover:-translate-y-2",
-                        PILLAR_HEIGHT[index],
-                      )}
-                      style={{
-                        borderColor: brand.colorVar,
-                        // A soft top-light plus a centred spotlight keep even the
-                        // darkest token (Python is near-black) reading as a lit
-                        // panel, and give the cut-out crest something to sit on.
-                        backgroundImage: `linear-gradient(160deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.03) 38%, transparent 62%), radial-gradient(circle at 50% 44%, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.08) 34%, transparent 64%), linear-gradient(158deg, ${brand.colorVar} 0%, color-mix(in oklab, ${brand.colorVar} 68%, var(--ink-deep)) 100%)`,
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-px bg-white/25"
-                      />
-                      {/* The crest is dark line-work, so it cannot sit directly
-                          on the banner's own primary (measured 1.4:1 on Java,
-                          worse on the near-black Python). logo-branding.md §2
-                          gives the treatment: on a dark surface the mark goes
-                          on a light rounded tile rather than being recoloured.
-                          The transparent cut-out (scripts/make-crest-cutouts.mjs)
-                          is still what renders, so only the tile reads — no
-                          white box edge. The name is printed underneath, so the
-                          image stays decorative. */}
-                      <span className="relative overflow-hidden rounded-2xl bg-tile-light shadow-elev-3 ring-1 ring-black/10 transition-transform duration-500 ease-quint group-hover:scale-[1.05]">
-                        <img
-                          src={brand.crestCutout}
-                          alt=""
-                          width={640}
-                          height={640}
-                          decoding="async"
-                          className="block h-16 w-16 object-contain p-1.5 sm:h-28 sm:w-28 sm:p-2"
-                        />
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-3 bottom-2 h-0.5 rounded-full opacity-80"
-                        style={{ backgroundColor: brand.accentVar }}
-                      />
-                    </div>
-                    <p className="mt-4 text-center text-[13px] font-semibold text-ink-subtle">
-                      {brand.name}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-            <div
-              aria-hidden="true"
-              className="mt-5 h-px bg-gradient-to-r from-transparent via-line-strong to-transparent"
-            />
-          </motion.div>
+          <HeroStandards />
         </div>
       </section>
 
@@ -350,7 +269,7 @@ export function LandingPage() {
               <button
                 type="button"
                 onClick={() => housesQuery.refetch()}
-                className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium shadow-elev-1 transition-colors hover:bg-surface-2"
+                className="rounded-lg border border-border bg-card px-4 py-1.5 text-xs font-medium shadow-elev-1 transition-colors hover:bg-surface-2"
               >
                 Try again
               </button>
@@ -516,13 +435,13 @@ export function LandingPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/login"
-              className="inline-flex h-12 items-center rounded-full bg-cisc-yellow px-6 text-sm font-medium text-ink-deep transition-colors duration-200 ease-quint hover:bg-cisc-yellow/90"
+              className="inline-flex h-12 items-center rounded-lg bg-cisc-yellow px-6 text-sm font-medium text-ink-deep transition-colors duration-200 ease-quint hover:bg-cisc-yellow/90"
             >
               Sign in
             </Link>
             <Link
               to="/register"
-              className="inline-flex h-12 items-center rounded-full border border-white/25 px-6 text-sm font-medium text-white transition-colors duration-200 ease-quint hover:border-white/50 hover:bg-white/10"
+              className="inline-flex h-12 items-center rounded-lg border border-white/25 px-6 text-sm font-medium text-white transition-colors duration-200 ease-quint hover:border-white/50 hover:bg-white/10"
             >
               Create account
             </Link>
@@ -530,6 +449,15 @@ export function LandingPage() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Real public standings in the hero; nothing is drawn until the API answers. */
+function HeroStandards() {
+  const { data } = usePublicRankings();
+
+  return (
+    <div className="min-h-[18rem]">{data && data.length > 0 && <HouseStandards rows={data} />}</div>
   );
 }
 
@@ -559,7 +487,7 @@ function StandingsPanel() {
         <button
           type="button"
           onClick={() => rankingsQuery.refetch()}
-          className="mt-3 rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium shadow-elev-1 transition-colors hover:bg-surface-2"
+          className="mt-3 rounded-lg border border-border bg-card px-4 py-1.5 text-xs font-medium shadow-elev-1 transition-colors hover:bg-surface-2"
         >
           Try again
         </button>

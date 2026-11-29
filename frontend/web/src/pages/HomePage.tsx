@@ -50,7 +50,7 @@ export function HomePage() {
             type="button"
             onClick={() => health.refetch()}
             disabled={health.isFetching}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-3.5 py-1.5 text-sm hover:border-primary/45 hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-3.5 py-1.5 text-sm hover:border-primary/45 hover:bg-accent disabled:opacity-50"
           >
             <RefreshCw className={cn("h-4 w-4", health.isFetching && "animate-spin")} />
             Check again

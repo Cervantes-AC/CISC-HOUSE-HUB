@@ -16,7 +16,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Segmented } from "@/components/ui/Segmented";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
 import { useAuth } from "@/features/auth/AuthContext";
-import { formatLongDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { invalidateAfterWrite } from "@/lib/invalidate";
 import { RANGE_OPTIONS, rangeFrom, type RangePreset } from "@/lib/ranges";
 import { cn } from "@/lib/utils";
@@ -214,7 +214,7 @@ export function PointsPage() {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              "rounded-full border px-4 py-1.5 text-sm font-medium capitalize transition-colors",
+              "rounded-lg border px-4 py-1.5 text-sm font-medium capitalize transition-colors",
               tab === key
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-surface-2 text-muted-foreground hover:bg-surface-3 hover:text-foreground",
@@ -335,9 +335,9 @@ export function PointsPage() {
                           const voided = award.voided_at !== null;
 
                           return (
-                            <Tr key={award.id} className={voided ? "opacity-60" : undefined}>
+                            <Tr key={award.id} className={voided ? "bg-surface-2" : undefined}>
                               <Td className="text-xs text-muted-foreground">
-                                {formatLongDate(award.awarded_at)}
+                                <span className="whitespace-nowrap">{formatDate(award.awarded_at)}</span>
                               </Td>
                               <Td>
                                 <HouseBadge

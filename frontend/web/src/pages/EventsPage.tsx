@@ -275,7 +275,7 @@ export function EventsPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="control rounded-full pl-9 pr-3"
+              className="control rounded-lg pl-9 pr-3"
             />
           </div>
 
@@ -719,7 +719,7 @@ function EventFormDialog({
                   disabled={locked}
                   onClick={() => toggleHouse(h.id)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-surface-2 text-muted-foreground hover:bg-surface-3 hover:text-foreground",

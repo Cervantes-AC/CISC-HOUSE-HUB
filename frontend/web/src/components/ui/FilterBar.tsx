@@ -53,7 +53,7 @@ export function FilterBar({
             onClick={onClear}
             disabled={clearDisabled}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-card px-3 text-xs font-medium shadow-elev-1",
+              "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-card px-3 text-xs font-medium shadow-elev-1",
               "transition-colors duration-200 ease-quint hover:border-primary/50 hover:bg-accent hover:text-foreground",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               "disabled:cursor-not-allowed disabled:opacity-45",

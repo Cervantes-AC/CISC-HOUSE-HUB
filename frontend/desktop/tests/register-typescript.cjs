@@ -18,3 +18,6 @@ function register(extension, jsx) {
 
 register(".ts", false);
 register(".tsx", true);
+
+// Role queries are slow in jsdom; the 1 s default wait times out on a busy machine.
+require("@testing-library/dom").configure({ asyncUtilTimeout: 10_000 });

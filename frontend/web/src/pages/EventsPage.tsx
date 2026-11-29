@@ -464,7 +464,7 @@ function EventCard({
           <h2 className="text-[1.05rem] font-medium tracking-[-0.01em]">{event.title}</h2>
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold",
+              "shrink-0 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold capitalize",
               statusStyle,
             )}
           >

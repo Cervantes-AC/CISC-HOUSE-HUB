@@ -19,7 +19,7 @@ export function HouseBadge({ name, colorHex, className }: HouseBadgeProps) {
   const color = colorHex ?? houseBrand(name)?.colorVar ?? "var(--primary)";
 
   return (
-    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold", className)}>
+    <span className={cn("mr-2 inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold last:mr-0", className)}>
       <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rotate-45" style={{ backgroundColor: color }} />
       {name}
     </span>

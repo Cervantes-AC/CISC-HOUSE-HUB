@@ -94,6 +94,18 @@ test.describe("Application shell", () => {
     await expect(nav).toBeVisible();
   });
 
+  test("dashboard fits a 360px phone without sideways scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await signIn(page);
+    await expect(page.getByRole("link", { name: "Open inbox" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+
   test("dashboard passes axe accessibility scan", async ({ page }) => {
     await signIn(page);
     await settleForScan(page);

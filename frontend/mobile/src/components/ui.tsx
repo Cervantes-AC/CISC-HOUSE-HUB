@@ -15,7 +15,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   return (
     <View style={styles.center}>
       <Text style={styles.errorText}>{message}</Text>
-      <Pressable style={styles.retry} onPress={onRetry}>
+      <Pressable accessibilityRole="button" style={styles.retry} onPress={onRetry}>
         <Text style={styles.retryText}>Try again</Text>
       </Pressable>
     </View>

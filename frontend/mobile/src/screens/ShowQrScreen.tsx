@@ -52,7 +52,7 @@ function EventPicker({ onPick, onClose }: { onPick: (e: EventItem) => void; onCl
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable onPress={onClose} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
           <Text style={styles.topLink}>Close</Text>
         </Pressable>
       </View>
@@ -76,7 +76,7 @@ function EventPicker({ onPick, onClose }: { onPick: (e: EventItem) => void; onCl
           }
           ListEmptyComponent={<EmptyState title="No upcoming events" hint="Pull down to refresh." />}
           renderItem={({ item }) => (
-            <Pressable onPress={() => onPick(item)}>
+            <Pressable accessibilityRole="button" onPress={() => onPick(item)}>
               <Card>
                 <Text style={styles.eventTitle}>{item.title}</Text>
                 <Text style={styles.muted}>{item.venue_name}</Text>
@@ -169,7 +169,7 @@ function QrDisplay({ event, onBack }: { event: EventItem; onBack: () => void }) 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable onPress={onBack} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={onBack} hitSlop={12}>
           <Text style={styles.topLink}>Change event</Text>
         </Pressable>
       </View>

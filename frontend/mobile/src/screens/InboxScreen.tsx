@@ -17,7 +17,8 @@ export default function InboxScreen() {
       <Text style={styles.heading}>Inbox</Text>
       <View style={styles.segment}>
         {(['notifications', 'announcements'] as const).map((t) => (
-          <Pressable
+          <Pressable accessibilityRole="tab"
+            accessibilityState={{ selected: tab === t }}
             key={t}
             style={[styles.segmentItem, tab === t && styles.segmentActive]}
             onPress={() => setTab(t)}
@@ -66,7 +67,7 @@ function Notifications() {
       renderItem={({ item }) => {
         const unread = !item.is_read && !readIds.has(item.id);
         return (
-          <Pressable onPress={() => void open(item)}>
+          <Pressable accessibilityRole="button" onPress={() => void open(item)}>
             <Card style={unread ? styles.unreadCard : undefined}>
               <View style={styles.row}>
                 {unread ? <View style={styles.dot} /> : null}

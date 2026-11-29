@@ -10,6 +10,9 @@ const MOBILE_ONLY_MESSAGE = 'Only students and house officers can use the mobile
 interface AuthState {
   user: User | null;
   loading: boolean;
+  /** Set when a saved session could not be checked (no network, server down). */
+  restoreError: string | null;
+  retryRestore: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -20,6 +23,13 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retryRestore = useCallback(() => {
+    setRestoreError(null);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  }, []);
 
   // Forget the session on this phone (does not contact the server).
   const dropSession = useCallback(async () => {
@@ -61,6 +71,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // The server refused this token outright (the role is not allowed on mobile).
         if (error instanceof ApiError && error.status === 403) {
           await clearToken().catch(() => undefined);
+        } else if (!(error instanceof ApiError && error.status === 401) && !cancelled) {
+          // The token may still be good: keep it and offer a retry, not a new sign-in.
+          setRestoreError(error instanceof Error ? error.message : 'Could not restore your session.');
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -70,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [dropSession]);
+  }, [dropSession, attempt]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const result = await api<TokenResponse>('/auth/token', {
@@ -103,8 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signOut, refreshUser }),
-    [user, loading, signIn, signOut, refreshUser],
+    () => ({ user, loading, restoreError, retryRestore, signIn, signOut, refreshUser }),
+    [user, loading, restoreError, retryRestore, signIn, signOut, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

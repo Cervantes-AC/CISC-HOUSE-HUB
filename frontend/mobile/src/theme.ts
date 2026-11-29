@@ -1,11 +1,12 @@
+// Core colours match the web tokens in frontend/web/src/index.css.
 export const colors = {
-  bg: '#f5f5f0',
+  bg: '#f6f3ec',
   card: '#ffffff',
-  text: '#1a1a1a',
+  text: '#14201b',
   muted: '#6b7280',
   border: '#e5e7eb',
-  primary: '#1d4ed8',
+  primary: '#1b6b3a',
   primaryText: '#ffffff',
-  danger: '#b91c1c',
+  danger: '#b3261e',
   success: '#15803d',
 };

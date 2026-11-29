@@ -74,7 +74,7 @@ export default function HomeScreen({
       )}
 
       {action ? (
-        <Pressable style={styles.checkIn} onPress={action.onPress}>
+        <Pressable accessibilityRole="button" style={styles.checkIn} onPress={action.onPress}>
           <Text style={styles.checkInText}>{action.label}</Text>
         </Pressable>
       ) : null}
@@ -109,7 +109,7 @@ export default function HomeScreen({
       <Text style={styles.account}>
         {user.email} · {user.role}
       </Text>
-      <Text style={styles.signOut} onPress={() => void signOut()}>
+      <Text accessibilityRole="button" style={styles.signOut} onPress={() => void signOut()}>
         Sign out
       </Text>
     </ScrollView>

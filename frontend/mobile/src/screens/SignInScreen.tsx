@@ -53,6 +53,7 @@ export default function SignInScreen() {
 
         <TextInput
           style={styles.input}
+          accessibilityLabel="Email"
           placeholder="Email"
           placeholderTextColor={colors.muted}
           autoCapitalize="none"
@@ -65,6 +66,7 @@ export default function SignInScreen() {
         />
         <TextInput
           style={styles.input}
+          accessibilityLabel="Password"
           placeholder="Password"
           placeholderTextColor={colors.muted}
           secureTextEntry
@@ -78,7 +80,7 @@ export default function SignInScreen() {
 
         {error && <Text style={styles.error}>{error}</Text>}
 
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={[styles.button, !canSubmit && styles.buttonDisabled]}
           onPress={submit}
           disabled={!canSubmit}

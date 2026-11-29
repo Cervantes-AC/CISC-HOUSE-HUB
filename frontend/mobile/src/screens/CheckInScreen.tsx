@@ -106,7 +106,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
         {distance !== null && !Number.isNaN(distance) ? (
           <Text style={styles.resultText}>{distance} m from the venue</Text>
         ) : null}
-        <Pressable style={styles.primaryButton} onPress={onClose}>
+        <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={onClose}>
           <Text style={styles.primaryText}>Done</Text>
         </Pressable>
       </SafeAreaView>
@@ -125,12 +125,12 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
         <Text style={styles.resultText}>{info.message}</Text>
         {info.detail ? <Text style={styles.detail}>Details: {info.detail}</Text> : null}
         {info.openSettings ? (
-          <Pressable style={styles.primaryButton} onPress={() => void Linking.openSettings()}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void Linking.openSettings()}>
             <Text style={styles.primaryText}>Open Settings</Text>
           </Pressable>
         ) : null}
         {info.canRetry ? (
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={info.openSettings ? styles.secondaryButton : styles.primaryButton}
             onPress={scanAgain}
           >
@@ -139,7 +139,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
             </Text>
           </Pressable>
         ) : null}
-        <Pressable style={styles.secondaryButton} onPress={onClose}>
+        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={onClose}>
           <Text style={styles.secondaryText}>Close</Text>
         </Pressable>
       </SafeAreaView>
@@ -158,16 +158,16 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
           The camera is only used to scan the check-in code shown at the event.
         </Text>
         {permission.canAskAgain ? (
-          <Pressable style={styles.primaryButton} onPress={() => void requestPermission()}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void requestPermission()}>
             <Text style={styles.primaryText}>Allow camera</Text>
           </Pressable>
         ) : (
-          <Pressable style={styles.primaryButton} onPress={() => void Linking.openSettings()}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void Linking.openSettings()}>
             <Text style={styles.primaryText}>Open Settings</Text>
           </Pressable>
         )}
         <ManualEntry onSubmit={startCheckIn} onDark={false} />
-        <Pressable style={styles.secondaryButton} onPress={onClose}>
+        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={onClose}>
           <Text style={styles.secondaryText}>Close</Text>
         </Pressable>
       </SafeAreaView>
@@ -184,7 +184,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
       />
 
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        <Pressable style={styles.closeButton} onPress={onClose}>
+        <Pressable accessibilityRole="button" style={styles.closeButton} onPress={onClose}>
           <Text style={styles.closeText}>Close</Text>
         </Pressable>
 
@@ -196,7 +196,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
           {typing ? (
             <ManualEntry onSubmit={startCheckIn} onDark />
           ) : (
-            <Pressable onPress={() => setTyping(true)}>
+            <Pressable accessibilityRole="button" onPress={() => setTyping(true)}>
               <Text style={styles.link}>Can&apos;t scan? Enter the code</Text>
             </Pressable>
           )}

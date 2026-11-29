@@ -54,7 +54,7 @@ export default function ManualEntry({
       {loading ? (
         <ActivityIndicator color={labelColor} />
       ) : error && !data ? (
-        <Pressable onPress={reload}>
+        <Pressable accessibilityRole="button" onPress={reload}>
           <Text style={[styles.note, { color: labelColor }]}>Could not load events. Tap to retry.</Text>
         </Pressable>
       ) : open.length === 0 ? (
@@ -66,7 +66,8 @@ export default function ManualEntry({
       ) : (
         <View style={styles.list}>
           {open.map((e) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
+              accessibilityState={{ selected: eventId === e.id }}
               key={e.id}
               style={[styles.option, eventId === e.id && styles.optionSelected]}
               onPress={() => setPicked(e.id)}
@@ -79,6 +80,7 @@ export default function ManualEntry({
       )}
 
       <TextInput
+        accessibilityLabel="6-digit check-in code"
         style={styles.input}
         placeholder="000 000"
         placeholderTextColor={colors.muted}
@@ -92,7 +94,7 @@ export default function ManualEntry({
         <Text style={[styles.problem, { color: onDark ? '#fecaca' : colors.danger }]}>{problem}</Text>
       ) : null}
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         style={[styles.button, text.trim() === '' && styles.disabled]}
         disabled={text.trim() === ''}
         onPress={submit}

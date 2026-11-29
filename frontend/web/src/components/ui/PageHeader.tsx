@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
-  title: string;
+  title: ReactNode;
   /** Mono eyebrow that names the module, e.g. "House records". */
   eyebrow?: string;
   description?: ReactNode;

@@ -528,3 +528,131 @@
     break-after: avoid;
   }
 }
+
+/* ─── House standards ─────────────────────────────────────────────────────
+   The product's signature. Banner length comes from --ratio (points relative
+   to the leader), so the shape is the data. */
+@layer components {
+  .standards-frame {
+    --standard-length: 25rem;
+    container-type: inline-size;
+  }
+
+  .standards-rail {
+    position: relative;
+    z-index: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(
+      var(--house-java-accent),
+      color-mix(in oklab, var(--house-python-accent) 70%, #000)
+    );
+  }
+
+  .standards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    align-items: start;
+    gap: clamp(0.5rem, 2cqw, 1.125rem);
+    margin-top: -2px;
+    padding-inline: clamp(0.25rem, 2cqw, 1.125rem);
+  }
+
+  .standard {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: calc(var(--standard-length) * var(--ratio));
+    flex-direction: column;
+    align-items: center;
+    padding: 1.375rem 0.5rem 2.25rem;
+    background: var(--cloth);
+    color: #fff;
+    text-align: center;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 1.625rem), 0 100%);
+    transform-origin: top;
+    animation: unfurl 620ms var(--ease-quint) both;
+  }
+
+  .standard:nth-child(2) {
+    animation-delay: 90ms;
+  }
+
+  .standard:nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  /* The stitched border. */
+  .standard::before {
+    position: absolute;
+    inset: 0 8px;
+    border-inline: 1px solid var(--trim);
+    content: "";
+    opacity: 0.75;
+    pointer-events: none;
+  }
+
+  /* The crest art needs a light plate to stay legible on its own cloth. */
+  .standard-plate {
+    display: grid;
+    width: clamp(3.5rem, 17cqw, 6.5rem);
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 999px;
+    background: #fbfaf6;
+    box-shadow: 0 0 0 3px var(--trim);
+  }
+
+  .standard-plate img {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+  }
+
+  .standard-name {
+    margin-top: 0.875rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .standard-points {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 11cqw, 4rem);
+    font-stretch: 85%;
+    font-weight: 750;
+    line-height: 1.05;
+  }
+
+  .standard-place {
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.88);
+  }
+
+  @container (max-width: 30rem) {
+    .standard {
+      min-height: calc(17rem * var(--ratio));
+    }
+
+    .standard-name {
+      font-size: 1rem;
+    }
+
+    .standard-place {
+      font-size: 0.8125rem;
+    }
+  }
+
+  @keyframes unfurl {
+    from {
+      opacity: 0;
+      transform: scaleY(0.35);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+  }
+}

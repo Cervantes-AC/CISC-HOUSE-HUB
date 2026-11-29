@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, ScrollText } from "lucide-react";
 import { client } from "@/api/client";
+import { HouseStandards } from "@/components/HouseStandards";
 import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { HouseMark } from "@/components/ui/HouseMark";
-import { HouseRibbon } from "@/components/ui/HouseRibbon";
 import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatValue } from "@/components/ui/StatValue";
@@ -14,6 +14,7 @@ import { Surface } from "@/components/ui/Surface";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
 import { HouseLedgerDialog } from "@/features/points/HouseLedgerDialog";
 import { houseBrand } from "@/lib/branding";
+import { standingsHeadline } from "@/lib/standings";
 import { cn } from "@/lib/utils";
 
 interface RankingRow {
@@ -37,12 +38,22 @@ export function RankingsPage() {
     },
   });
 
+  const headline = query.data?.length ? standingsHeadline(query.data) : null;
+
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Standings"
-        title="House Rankings"
-        description="Season standings calculated from awarded points. Rank, house and total points are read directly from the standings endpoint."
+        title={
+          headline ? (
+            <>
+              <span className="sr-only">House Rankings: </span>
+              {headline.title}
+            </>
+          ) : (
+            "House Rankings"
+          )
+        }
+        description={headline?.detail ?? "Standings calculated from awarded points."}
         actions={
           <IconButton
             label="Refresh standings"
@@ -58,40 +69,12 @@ export function RankingsPage() {
         empty={(d) => d.length === 0}
         emptyHint="Standings appear once points have been awarded to a house."
         render={(rankings) => {
-          const leader = rankings[0];
           const maxPoints = Math.max(1, ...rankings.map((row) => row.total_points));
           const totalPoints = rankings.reduce((sum, row) => sum + row.total_points, 0);
-          const leaderBrand = leader ? houseBrand(leader.name) : null;
 
           return (
             <div className="space-y-5">
-              {leader && (
-                <div
-                  className={cn(
-                    "relative isolate flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-panel border px-5 py-4 shadow-elev-1",
-                    leaderBrand
-                      ? `${leaderBrand.lineClass} ${leaderBrand.washClass}`
-                      : "border-border bg-card",
-                  )}
-                >
-                  <HouseRibbon className="absolute inset-x-0 top-0" />
-                  <div>
-                    <p className="text-[13px] font-semibold text-ink-subtle">
-                      Currently leading
-                    </p>
-                    <p className="mt-1.5 text-[1.9rem] font-medium leading-none tracking-[-0.03em]">
-                      {leader.name}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <StatValue
-                      value={leader.total_points}
-                      className="text-[2.1rem] font-medium tracking-[-0.03em]"
-                    />
-                    <p className="text-xs text-muted-foreground">points</p>
-                  </div>
-                </div>
-              )}
+              <HouseStandards rows={rankings} />
 
               <TableShell>
                 <Table>
@@ -114,7 +97,7 @@ export function RankingsPage() {
                       const share = Math.round((row.total_points / maxPoints) * 100);
 
                       return (
-                        <Tr key={row.house_id} className={cn(row.rank === 1 && brand?.washClass)}>
+                        <Tr key={row.house_id}>
                           <Td>
                             <span
                               className={cn(

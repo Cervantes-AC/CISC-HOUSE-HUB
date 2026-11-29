@@ -2,8 +2,11 @@
 
 use App\Http\Middleware\EnsureDesktopPermission;
 use App\Http\Middleware\EnsureDesktopToken;
+use App\Http\Middleware\RejectArrayQuery;
 use App\Support\ApiResponse;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,12 +27,14 @@ return Application::configure(basePath: dirname(__DIR__))
     // `schedule:run` cron entry; nothing is queued off this app).
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('notifications:event-reminders')->hourly()->withoutOverlapping();
+        $schedule->command('sanctum:prune-expired --hours=24')->daily();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // Sanctum SPA cookie authentication: makes first-party frontend
         // requests stateful (session + CSRF) while keeping token auth for
         // desktop/mobile clients. Stateful domains come from config/sanctum.
         $middleware->statefulApi();
+        $middleware->api(append: [RejectArrayQuery::class]);
 
         // D-06: revoke an established session the moment its account is
         // deactivated/suspended. Applied to the authenticated API group in
@@ -62,6 +67,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($e instanceof NotFoundHttpException) {
                 return ApiResponse::notFound('The requested resource does not exist.');
+            }
+
+            // A concurrent request won a race that validation could not see.
+            if ($e instanceof UniqueConstraintViolationException) {
+                return ApiResponse::conflict('That record already exists. Reload and try again.');
+            }
+
+            // SQLSTATE class 22 (data exception): an unparseable date or an
+            // out-of-range number reached the database.
+            if ($e instanceof QueryException && str_starts_with((string) ($e->errorInfo[0] ?? ''), '22')) {
+                return ApiResponse::error('One of the values sent is not valid.', 422);
             }
 
             if ($e instanceof HttpExceptionInterface) {

@@ -12,7 +12,7 @@ use App\Models\Event;
 use App\Models\Student;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -35,9 +35,6 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class AttendanceService
 {
-    /** PostgreSQL unique-violation SQLSTATE (duplicate attendance race). */
-    private const SQLSTATE_UNIQUE = '23505';
-
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly QrTokenService $qr,
@@ -228,14 +225,11 @@ class AttendanceService
 
                 return $attendance;
             });
-        } catch (QueryException $e) {
+        } catch (UniqueConstraintViolationException) {
             // Concurrent duplicate check-in slipped past the pre-check; the
-            // DB unique constraint is the final word.
-            if (($e->errorInfo[1] ?? null) === self::SQLSTATE_UNIQUE) {
-                throw new ConflictHttpException('This student already has attendance for the event.');
-            }
-
-            throw $e;
+            // DB unique constraint is the final word. Same message as the
+            // pre-check, which both clients translate for the student.
+            throw new ConflictHttpException('Check-in rejected: duplicate');
         }
     }
 

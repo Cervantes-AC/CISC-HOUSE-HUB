@@ -124,7 +124,9 @@ class AnnouncementService
             }
 
             $old = $this->snapshot($locked);
-            $locked->forceFill(['expires_at' => now()])->save();
+            // Timestamps are stored to the second and announcements_expiry needs
+            // expires_at > published_at, so a same-second archive lands one second later.
+            $locked->forceFill(['expires_at' => now()->max($locked->published_at->copy()->addSecond())])->save();
 
             $this->audit->record(
                 actor: $actor,

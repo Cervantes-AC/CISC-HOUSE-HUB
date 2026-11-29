@@ -312,7 +312,7 @@ class TokenLoginTest extends TestCase
     public function test_a_desktop_token_is_not_subject_to_the_mobile_rules(): void
     {
         $admin = User::factory()->admin()->create();
-        $token = $admin->createToken('desktop', ['desktop-admin'])->plainTextToken;
+        $token = $admin->createToken('desktop', ['desktop-admin', 'events.manage'])->plainTextToken;
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
         // Reaches validation instead of being refused as "read-only".

@@ -117,6 +117,8 @@ class AuthController extends Controller
                     'password_hash' => $password,
                     'failed_logins' => 0,
                 ])->save();
+                // Whoever held the old password loses every session and token.
+                $user->revokeAccess();
             },
         );
 
@@ -135,6 +137,11 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
+        // A Bearer request has no session to end: revoke its token instead.
+        if (! $request->hasSession()) {
+            return $this->revokeToken($request);
+        }
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

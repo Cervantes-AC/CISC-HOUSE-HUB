@@ -152,9 +152,7 @@ class UserController extends Controller
         // administrator — demoting the last admin or deactivating them.
         $leavesAdmin = $role === UserRole::Admin;
         $staysActive = ! array_key_exists('is_active', $data) || $data['is_active'] !== false;
-        if ($user->isAdmin() && $user->is_active && (! $leavesAdmin || ! $staysActive)) {
-            $this->guardLastActiveAdmin($user);
-        }
+        $removesAdmin = $user->isAdmin() && $user->is_active && (! $leavesAdmin || ! $staysActive);
 
         $old = [
             'role' => $user->role->value,
@@ -165,13 +163,17 @@ class UserController extends Controller
 
         $deactivating = array_key_exists('is_active', $data) && $data['is_active'] === false;
 
-        DB::transaction(function () use ($request, $user, $data, $old, $deactivating) {
+        DB::transaction(function () use ($request, $user, $data, $old, $deactivating, $removesAdmin) {
+            if ($removesAdmin) {
+                $this->guardLastActiveAdmin($user);
+            }
+
             if ($data !== []) {
                 $user->update($data);
             }
 
             if ($deactivating) {
-                $this->revokeSessions($user);
+                $user->revokeAccess();
             }
 
             $this->audit->record(
@@ -245,10 +247,14 @@ class UserController extends Controller
         }
 
         DB::transaction(function () use ($request, $user, $actor, $reason) {
+            if ($user->isAdmin() && $user->is_active) {
+                $this->guardLastActiveAdmin($user);
+            }
+
             $old = $user->account_status?->value;
             $user->markStatus(AccountStatus::Deactivated, $actor->id, $reason);
             $user->save();
-            $this->revokeSessions($user);
+            $user->revokeAccess();
 
             $this->audit->record(
                 actor: $actor,
@@ -281,17 +287,17 @@ class UserController extends Controller
             throw new ConflictHttpException('This account is already suspended.');
         }
 
-        // D-09: the last active administrator cannot be suspended, or nobody
-        // would be left able to lift the suspension.
-        if ($user->isAdmin() && $user->is_active) {
-            $this->guardLastActiveAdmin($user);
-        }
-
         DB::transaction(function () use ($request, $user, $actor, $reason) {
+            // D-09: the last active administrator cannot be suspended, or nobody
+            // would be left able to lift the suspension.
+            if ($user->isAdmin() && $user->is_active) {
+                $this->guardLastActiveAdmin($user);
+            }
+
             $old = $user->account_status?->value;
             $user->markStatus(AccountStatus::Suspended, $actor->id, $reason);
             $user->save();
-            $this->revokeSessions($user);
+            $user->revokeAccess();
 
             $this->audit->record(
                 actor: $actor,
@@ -412,23 +418,22 @@ class UserController extends Controller
         ]]);
     }
 
-    /** Throw 409 if deactivating/demoting $user would leave zero active admins. */
+    /**
+     * Throw 409 if deactivating/demoting $user would leave zero active admins.
+     * Call inside the transaction that makes the change: the row locks make a
+     * simultaneous removal wait, then see this one.
+     */
     private function guardLastActiveAdmin(User $user): void
     {
-        $otherActiveAdmins = User::query()
+        $activeAdminIds = User::query()
             ->where('role', UserRole::Admin->value)
             ->where('is_active', true)
-            ->whereKeyNot($user->id)
-            ->exists();
+            ->orderBy('id') // one lock order, so two removals cannot deadlock
+            ->lockForUpdate()
+            ->pluck('id');
 
-        if (! $otherActiveAdmins) {
+        if ($activeAdminIds->reject(fn ($id) => (int) $id === (int) $user->id)->isEmpty()) {
             throw new ConflictHttpException('This is the last active administrator; the system cannot be left without one.');
         }
-    }
-
-    /** Immediately terminate every live session for the account (D-06). */
-    private function revokeSessions(User $user): void
-    {
-        DB::table('sessions')->where('user_id', $user->id)->delete();
     }
 }

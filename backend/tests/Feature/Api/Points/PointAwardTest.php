@@ -157,9 +157,10 @@ class PointAwardTest extends TestCase
 
     public function test_void_needs_reason_scopes_by_house_and_is_audited(): void
     {
+        $officer = $this->officerOf($this->java);
         $award = PointAward::factory()->create([
             'house_id' => $this->java->id,
-            'awarded_by' => $this->admin->id,
+            'awarded_by' => $officer->id,
             'rule_id' => $this->rule->id,
             'event_id' => null,
         ]);
@@ -169,8 +170,8 @@ class PointAwardTest extends TestCase
         $this->postJson("/api/v1/point-awards/{$award->id}/void", ['void_reason' => 'Wrong house'])
             ->assertForbidden();
 
-        // Own-house officer: allowed.
-        Sanctum::actingAs($this->officerOf($this->java));
+        // The officer who made the award: allowed.
+        Sanctum::actingAs($officer);
         $this->postJson("/api/v1/point-awards/{$award->id}/void", [])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['void_reason']);
@@ -193,6 +194,43 @@ class PointAwardTest extends TestCase
 
         // The ledger row still exists — voided, never deleted.
         $this->assertDatabaseHas('point_awards', ['id' => $award->id]);
+    }
+
+    public function test_an_officer_cannot_void_an_award_someone_else_made(): void
+    {
+        $penalty = PointAward::factory()->create([
+            'house_id' => $this->java->id,
+            'awarded_by' => $this->admin->id,
+            'rule_id' => $this->rule->id,
+            'event_id' => null,
+            'points' => -10,
+        ]);
+
+        Sanctum::actingAs($this->officerOf($this->java));
+        $this->postJson("/api/v1/point-awards/{$penalty->id}/void", ['void_reason' => 'Disagree'])
+            ->assertForbidden();
+        $this->assertNull($penalty->refresh()->voided_at);
+
+        // An administrator can still void anything.
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/point-awards/{$penalty->id}/void", ['void_reason' => 'Appeal upheld'])
+            ->assertOk();
+    }
+
+    public function test_an_officer_cannot_void_their_old_award_after_moving_house(): void
+    {
+        $officer = $this->officerOf($this->java);
+        $award = PointAward::factory()->create([
+            'house_id' => $this->java->id,
+            'awarded_by' => $officer->id,
+            'rule_id' => $this->rule->id,
+            'event_id' => null,
+        ]);
+        $officer->update(['officer_house_id' => House::factory()->create()->id]);
+
+        Sanctum::actingAs($officer);
+        $this->postJson("/api/v1/point-awards/{$award->id}/void", ['void_reason' => 'Old'])
+            ->assertForbidden();
     }
 
     public function test_index_filters_and_pagination_cover_the_ledger(): void

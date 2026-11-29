@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -123,6 +124,13 @@ class User extends Authenticatable
     public function student(): HasMany
     {
         return $this->hasMany(Student::class);
+    }
+
+    /** End every web session and app token for this account (D-06). */
+    public function revokeAccess(): void
+    {
+        $this->tokens()->delete();
+        DB::table('sessions')->where('user_id', $this->id)->delete();
     }
 
     public function isAdmin(): bool

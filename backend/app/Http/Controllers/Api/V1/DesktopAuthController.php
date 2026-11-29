@@ -39,6 +39,8 @@ class DesktopAuthController extends Controller
             'failed_logins' => 0,
         ])->save();
 
+        $user->tokens()->where('name', self::TOKEN_NAME)->where('expires_at', '<', now())->delete();
+
         $token = $user->createToken(
             self::TOKEN_NAME,
             [self::TOKEN_ABILITY, ...$user->desktopPermissions()],

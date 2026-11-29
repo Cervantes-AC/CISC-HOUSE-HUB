@@ -70,7 +70,7 @@ class StudentController extends Controller
     public function store(StoreStudentRequest $request): JsonResponse
     {
         $student = DB::transaction(function () use ($request) {
-            $student = Student::create($request->validated());
+            $student = Student::create($request->validated())->refresh(); // pick up column defaults (is_active)
 
             $this->recordAudit($request, 'student.create', $student, null, [
                 'student_number' => $student->student_number,

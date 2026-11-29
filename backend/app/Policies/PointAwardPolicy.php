@@ -9,8 +9,9 @@ use App\Models\User;
  * Authorization for the point ledger (Module 5). backend.md §7.2:
  * "Award/reverse points — Administrator: Allow; House Officer: only if
  * authorized; Faculty/Student: Deny". Following the Phase 3/4 precedent,
- * "authorized" is read as: an officer may award and void only within the
- * house they manage; everything else is admin-only. Reading the ledger
+ * "authorized" is read as: an officer may award within the house they
+ * manage, and void only awards they made there, so an officer cannot cancel
+ * a penalty someone else gave their house; everything else is admin-only. Reading the ledger
  * is open to all authenticated roles (standings are house-level, not
  * personal, data — transparency is part of the house competition).
  */
@@ -41,7 +42,7 @@ class PointAwardPolicy
                 && $houseId === (int) $actor->officer_house_id);
     }
 
-    /** Voiding an existing ledger row: admin, or the row's house officer. */
+    /** Voiding a ledger row: admin, or the officer of that house who made it. */
     public function void(User $actor, PointAward $award): bool
     {
         if ($actor->isAdmin()) {
@@ -49,6 +50,7 @@ class PointAwardPolicy
         }
 
         return $actor->isHouseOfficer()
+            && (int) $award->awarded_by === (int) $actor->id
             && $award->house_id !== null
             && (int) $award->house_id === (int) $actor->officer_house_id;
     }

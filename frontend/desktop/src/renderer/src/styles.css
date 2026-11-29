@@ -1,18 +1,118 @@
+/*
+ * "House Banner" tokens, copied from frontend/web/src/index.css.
+ * tests/design-tokens.test.cjs fails if the two drift apart.
+ */
 :root {
-  font-family: "DM Sans", "Segoe UI", sans-serif;
-  color: #202b40;
-  background: #f4f6fa;
+  /* ── Base: warm paper, deep green-black ink ──────────────────────────── */
+  --background: #f6f3ec;
+  --foreground: #14201b;
+
+  /* Institutional green: dark enough to carry text on paper (≈7.6:1) */
+  --primary: #1b6b3a;
+  --primary-foreground: #ffffff;
+  --secondary: #eeece3;
+  --secondary-foreground: #1b2a24;
+
+  --muted: #f0ede5;
+  --muted-foreground: #5d6b63;
+
+  --card: #ffffff;
+  --card-foreground: #14201b;
+
+  --accent: #e9f0e8;
+  --accent-foreground: #14432a;
+
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+
+  /* CISC gold is a fill colour, not a text colour: at #F5B800 it scores about
+     1.8:1 on paper, so anything that must be *read* uses the same hue taken
+     down to ink strength. The raw gold is untouched and still paints bars,
+     badges and dark bands. */
+  --warning: #8a5a00;
+  --warning-foreground: #ffffff;
+  --warning-wash: #fdf4de;
+  --warning-line: #eed9a4;
+
+  --border: #e4dfd3;
+  --input: #d8d2c4;
+  --ring: #1b6b3a;
+
+  /* ── Brand primitives (logo-branding.md §4 — do not restyle) ─────────── */
+  --cisc-green: #1b6b3a;
+  --cisc-yellow: #f5b800;
+  --house-java: #4c2a72;
+  --house-java-accent: #c9a13b;
+  --house-python: #2e2a17;
+  --house-python-accent: #b8912f;
+  --house-perl: #6b1220;
+  --house-perl-accent: #d4a72c;
+
+  /* House washes: the identity colours at paper strength. These are what
+     make a card "belong" to a house without shouting the primary hue in
+     every corner — a tinted header, a badge, a one-pixel rule. */
+  --house-java-wash: #f3eef9;
+  --house-java-line: #ddd0ef;
+  --house-python-wash: #fbf4df;
+  --house-python-line: #ecdfb6;
+  --house-perl-wash: #fceef0;
+  --house-perl-line: #f0ced3;
+  --house-neutral-wash: #f0ede5;
+  --house-neutral-line: #e0dbcd;
+
+  /* The CISC mark is never recoloured; on white it sits on a plain plate. */
+  --tile-light: #ffffff;
+
+  /* ── Depth ladder ─────────────────────────────────────────────────────
+     White pane → warm recessed pane → well. Text sits on 1 and 2, so both
+     must keep AA contrast against --foreground and --muted-foreground. */
+  --surface-1: #ffffff;
+  --surface-2: #faf8f3;
+  --surface-3: #f2efe6;
+  --line-strong: #d9d3c4;
+  /* Micro-label ink: measured ≥ 4.7:1 on both --paper and --surface-2 at
+     9–12px mono, so the smallest labels in the app still clear WCAG AA. */
+  --ink-subtle: #626f66;
+  /* The one deliberately dark surface left: the landing hero band and the
+     dashboard leader banner, so a "printed cover" moment still exists. */
+  --ink-deep: #10201a;
+
+  /* ── Elevation: paper casts a short, soft shadow ───────────────────────
+     On a warm ground, a coloured hairline plus a low, wide shadow is what
+     makes a white pane read as lifted; a black drop shadow alone reads as
+     dirt. */
+  --elev-1: 0 1px 2px rgb(20 32 27 / 0.05), 0 1px 1px rgb(20 32 27 / 0.03);
+  --elev-2: 0 1px 2px rgb(20 32 27 / 0.05), 0 12px 26px -20px rgb(20 32 27 / 0.3);
+  --elev-3: 0 2px 4px rgb(20 32 27 / 0.06), 0 32px 64px -34px rgb(20 32 27 / 0.34);
+  --glow-primary: 0 0 0 1px rgb(27 107 58 / 0.16), 0 20px 44px -26px rgb(27 107 58 / 0.5);
+  --glow-warm: 0 0 0 1px rgb(245 184 0 / 0.4), 0 20px 44px -26px rgb(245 184 0 / 0.45);
+
+  /* ── Type: system stacks only (no webfont request, no layout shift) ──── */
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* ── Motion: one timing system for CSS and JS ───────────────────────── */
+  --ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+
+  --radius: 0.75rem;
+  color-scheme: light;
+
+  /* Shapes the web sets through Tailwind (--radius-panel) and .control. */
+  --radius-panel: 1.125rem;
+  --radius-control: 0.75rem;
+
+  font-family: var(--font-sans);
+  color: var(--foreground);
+  background: var(--background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-optical-sizing: auto;
-  font-weight: 400;
-
-  --ink: #202b40;
-  --muted: #788399;
-  --navy: #293d68;
-  --line: #e8ebf1;
 }
 
 * {
@@ -80,7 +180,7 @@ a {
 .brand-mark,
 .welcome-icon {
   display: grid;
-  color: var(--navy);
+  color: var(--primary);
   place-items: center;
 }
 
@@ -99,7 +199,7 @@ a {
 
 .brand-name {
   color: #263248;
-  font-family: Manrope, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -196,7 +296,7 @@ a {
   border-radius: 9px;
   outline: none;
   background: #fff;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
   font-size: 14px;
   transition:
@@ -233,7 +333,7 @@ a {
   transform: translateY(-50%);
   border: 0;
   background: transparent;
-  color: var(--navy);
+  color: var(--primary);
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
@@ -317,7 +417,7 @@ a {
   margin-top: 3px;
   border: 0;
   border-radius: 9px;
-  background: var(--navy);
+  background: var(--primary);
   box-shadow: 0 5px 13px rgb(41 61 104 / 18%);
   color: white;
   cursor: pointer;
@@ -353,7 +453,7 @@ a {
   height: 24px;
   margin-top: 24px;
   border-color: rgb(41 61 104 / 20%);
-  border-top-color: var(--navy);
+  border-top-color: var(--primary);
 }
 
 .login-api-status {
@@ -362,7 +462,7 @@ a {
   justify-content: center;
   gap: 8px;
   margin-top: 24px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
 }
 
@@ -390,7 +490,7 @@ a {
 
 .logout-button:hover {
   border-color: #b7c1d3;
-  color: var(--navy);
+  color: var(--primary);
 }
 
 .welcome-icon {
@@ -419,8 +519,8 @@ a {
 h1 {
   max-width: 570px;
   margin: 0 auto;
-  color: var(--ink);
-  font-family: Manrope, "Segoe UI", sans-serif;
+  color: var(--foreground);
+  font-family: var(--font-sans);
   font-size: clamp(29px, 3.4vw, 39px);
   font-weight: 700;
   letter-spacing: -0.055em;
@@ -453,7 +553,7 @@ h1 {
 
 .welcome-note {
   margin: 9px 0 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -492,7 +592,7 @@ h1 {
 
 .connection-status-message {
   flex-basis: 100%;
-  color: var(--muted);
+  color: var(--muted-foreground);
   line-height: 1.5;
 }
 
@@ -596,7 +696,7 @@ h1 {
   min-width: 0;
   flex-direction: column;
   padding: 24px 14px;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--border);
   background: #fff;
 }
 
@@ -609,7 +709,7 @@ h1 {
 
 .workspace-user {
   overflow: hidden;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 13px;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -618,7 +718,7 @@ h1 {
 
 .workspace-email {
   overflow: hidden;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -649,7 +749,7 @@ h1 {
 .workspace-nav-item:hover,
 .workspace-nav-item.is-active {
   background: #eef2f8;
-  color: var(--navy);
+  color: var(--primary);
   font-weight: 700;
 }
 
@@ -695,7 +795,7 @@ h1 {
 
 .module-description {
   margin: 9px 0 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -716,8 +816,8 @@ h1 {
 }
 
 .primary-button {
-  border-color: var(--navy);
-  background: var(--navy);
+  border-color: var(--primary);
+  background: var(--primary);
   color: #fff;
 }
 
@@ -773,7 +873,7 @@ h1 {
 
 .module-state {
   padding: 28px 14px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 13px;
   text-align: center;
 }
@@ -781,7 +881,7 @@ h1 {
 .student-form {
   margin-bottom: 22px;
   padding: 20px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
 }
@@ -828,7 +928,7 @@ h1 {
   border-radius: 7px;
   outline: none;
   background: #fff;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
   font-size: 12px;
 }
@@ -871,7 +971,7 @@ h1 {
 
 .student-table-wrap {
   overflow: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 9px;
   background: #fff;
 }
@@ -949,7 +1049,7 @@ h1 {
 .house-card {
   min-width: 0;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-top: 4px solid;
   border-radius: 9px;
   background: #fff;
@@ -970,13 +1070,13 @@ h1 {
 
 .house-card-heading h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 17px;
 }
 
 .house-hex {
   margin-left: auto;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -991,7 +1091,7 @@ h1 {
 .house-description {
   min-height: 36px;
   margin: 8px 0 16px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1018,7 +1118,7 @@ h1 {
   padding: 9px 10px;
   border: 1px solid #dfe4ed;
   border-radius: 7px;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
   font-size: 12px;
   resize: vertical;
@@ -1030,7 +1130,7 @@ h1 {
   gap: 12px;
   margin: 16px 0 0;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 7px;
 }
 
@@ -1065,7 +1165,7 @@ h1 {
   padding: 8px 12px;
   border-radius: 999px;
   background: #eef2f8;
-  color: var(--navy);
+  color: var(--primary);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1084,7 +1184,7 @@ h1 {
   justify-content: space-between;
   gap: 18px;
   padding: 11px 13px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
   color: #53627d;
@@ -1092,13 +1192,13 @@ h1 {
 }
 
 .attendance-summary strong {
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 16px;
 }
 
 .attendance-form h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 15px;
 }
 
@@ -1106,7 +1206,7 @@ h1 {
   display: flex;
   gap: 7px;
   margin-bottom: 18px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
 }
 
 .module-tabs button {
@@ -1114,15 +1214,15 @@ h1 {
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--muted);
+  color: var(--muted-foreground);
   cursor: pointer;
   font-size: 12px;
   font-weight: 650;
 }
 
 .module-tabs button.is-active {
-  border-bottom-color: var(--navy);
-  color: var(--navy);
+  border-bottom-color: var(--primary);
+  color: var(--primary);
 }
 
 .ranking-grid {
@@ -1133,13 +1233,13 @@ h1 {
 
 .ranking-card {
   padding: 20px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 9px;
   background: #fff;
 }
 
 .ranking-card > span {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1147,12 +1247,12 @@ h1 {
 
 .ranking-card h2 {
   margin: 12px 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 20px;
 }
 
 .ranking-card strong {
-  color: var(--navy);
+  color: var(--primary);
   font-size: 15px;
 }
 
@@ -1163,7 +1263,7 @@ h1 {
 .module-subheading h2,
 .point-award-form h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 15px;
 }
 
@@ -1174,7 +1274,7 @@ h1 {
   gap: 12px;
   margin-bottom: 20px;
   padding: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 9px;
   background: #fff;
 }
@@ -1183,7 +1283,7 @@ h1 {
 .module-confirm label {
   display: grid;
   gap: 6px;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 11px;
   font-weight: 650;
 }
@@ -1194,16 +1294,16 @@ h1 {
   min-width: 0;
   min-height: 36px;
   padding: 7px 9px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: #fff;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
 }
 
 .report-generated {
   margin: 0 0 12px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
 }
 
@@ -1218,19 +1318,19 @@ h1 {
   display: grid;
   gap: 5px;
   padding: 15px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
 }
 
 .report-summary-card span,
 .report-summary-card small {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
 }
 
 .report-summary-card strong {
-  color: var(--navy);
+  color: var(--primary);
   font-size: 23px;
 }
 
@@ -1241,7 +1341,7 @@ h1 {
 .report-event-card {
   margin-bottom: 12px;
   padding: 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
 }
@@ -1256,13 +1356,13 @@ h1 {
 
 .report-event-heading h3 {
   margin: 0 0 4px;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 14px;
 }
 
 .report-event-heading span,
 .report-event-heading strong {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 
@@ -1273,7 +1373,7 @@ h1 {
   gap: 12px;
   margin-bottom: 16px;
   padding: 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
 }
@@ -1281,7 +1381,7 @@ h1 {
 .user-filters label {
   display: grid;
   gap: 6px;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 11px;
   font-weight: 650;
 }
@@ -1293,10 +1393,10 @@ h1 {
   min-width: 0;
   min-height: 36px;
   padding: 7px 9px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: #fff;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
 }
 
@@ -1309,7 +1409,7 @@ h1 {
 .user-table td:first-child small,
 .user-status-reason {
   margin-top: 4px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 
@@ -1318,7 +1418,7 @@ h1 {
   padding: 4px 7px;
   border-radius: 99px;
   background: #eef1f4;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 10px;
   font-weight: 700;
 }
@@ -1351,7 +1451,7 @@ h1 {
 .user-edit-identity {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 12px;
 }
 
@@ -1367,9 +1467,9 @@ h1 {
   width: 100%;
   min-height: 140px;
   padding: 9px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
   resize: vertical;
 }
@@ -1385,7 +1485,7 @@ h1 {
   display: grid;
   gap: 6px;
   min-width: 180px;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 11px;
   font-weight: 650;
 }
@@ -1393,10 +1493,10 @@ h1 {
 .announcement-filters select {
   min-height: 36px;
   padding: 7px 9px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: #fff;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
 }
 
@@ -1407,7 +1507,7 @@ h1 {
 
 .announcement-card {
   padding: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 9px;
   background: #fff;
 }
@@ -1422,14 +1522,14 @@ h1 {
 
 .announcement-card-heading h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 15px;
 }
 
 .announcement-card-heading p,
 .announcement-card-footer > span {
   margin: 5px 0 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 
@@ -1445,7 +1545,7 @@ h1 {
 
 .announcement-preview {
   margin: 14px 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -1455,7 +1555,7 @@ h1 {
 .announcement-card-footer {
   align-items: center;
   padding-top: 10px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 
 .announcement-actions {
@@ -1471,7 +1571,7 @@ h1 {
   gap: 10px;
   margin-bottom: 16px;
   padding: 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
 }
@@ -1479,7 +1579,7 @@ h1 {
 .audit-filters label {
   display: grid;
   gap: 6px;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 11px;
   font-weight: 650;
 }
@@ -1488,21 +1588,21 @@ h1 {
   min-width: 0;
   min-height: 36px;
   padding: 7px 9px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
 }
 
 .audit-table code {
-  color: var(--navy);
+  color: var(--primary);
   font-size: 10px;
 }
 
 .audit-secondary {
   display: block;
   margin-top: 4px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 
@@ -1521,7 +1621,7 @@ h1 {
   max-height: min(85vh, 900px);
   overflow: auto;
   padding: 20px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
   box-shadow: 0 16px 50px rgb(18 27 43 / 20%);
@@ -1532,13 +1632,13 @@ h1 {
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
 }
 
 .audit-detail h2,
 .audit-values h3 {
   margin: 0;
-  color: var(--ink);
+  color: var(--foreground);
 }
 
 .audit-detail h2 {
@@ -1557,7 +1657,7 @@ h1 {
 }
 
 .audit-detail-meta dt {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1565,7 +1665,7 @@ h1 {
 
 .audit-detail-meta dd {
   margin: 4px 0 0;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -1592,8 +1692,8 @@ h1 {
   padding: 12px;
   border-radius: 7px;
   background: #f5f7fa;
-  color: var(--ink);
-  font-family: Consolas, "Courier New", monospace;
+  color: var(--foreground);
+  font-family: var(--font-mono);
   font-size: 10px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -1614,7 +1714,7 @@ h1 {
   max-width: 380px;
   margin-top: 4px;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1630,7 +1730,7 @@ h1 {
 
 .assignment-layout h2 {
   margin: 0 0 16px;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 15px;
 }
 
@@ -1653,7 +1753,7 @@ h1 {
   border: 1px solid #dfe4ed;
   border-radius: 7px;
   background: #fff;
-  color: var(--ink);
+  color: var(--foreground);
   font: inherit;
   font-size: 12px;
 }
@@ -1686,7 +1786,7 @@ h1 {
 }
 
 .assignment-timeline li.is-current {
-  border-left-color: var(--navy);
+  border-left-color: var(--primary);
   background: #f0f3f9;
 }
 
@@ -1695,13 +1795,13 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 12px;
 }
 
 .assignment-entry-heading span,
 .assignment-timeline li p {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 
@@ -1718,7 +1818,7 @@ h1 {
   justify-content: space-between;
   gap: 12px;
   margin-top: 14px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
 }
 
@@ -1763,7 +1863,7 @@ h1 {
   .workspace-sidebar {
     padding: 12px;
     border-right: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--border);
   }
 
   .workspace-identity {

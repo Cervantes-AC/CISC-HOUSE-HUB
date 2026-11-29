@@ -1,5 +1,12 @@
 import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
+import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
+import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
+import { SourceSans3_700Bold } from '@expo-google-fonts/source-sans-3/700Bold';
+import { Bell, Calendar, House, QrCode } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
@@ -10,7 +17,7 @@ import HomeScreen from './src/screens/HomeScreen';
 import InboxScreen from './src/screens/InboxScreen';
 import ShowQrScreen from './src/screens/ShowQrScreen';
 import SignInScreen from './src/screens/SignInScreen';
-import { colors } from './src/theme';
+import { colors, fonts } from './src/theme';
 
 type TabKey = 'home' | 'events' | 'inbox';
 
@@ -40,11 +47,11 @@ function Root() {
     ? { label: 'Show QR', home: 'Show check-in QR' }
     : { label: 'Check in', home: 'Scan to check in' };
 
-  const tabs: { key: TabKey | 'scan'; label: string }[] = [
-    { key: 'home', label: 'Home' },
-    { key: 'events', label: 'Events' },
-    { key: 'scan', label: action.label },
-    { key: 'inbox', label: 'Inbox' },
+  const tabs: { key: TabKey | 'scan'; label: string; Icon: typeof House }[] = [
+    { key: 'home', label: 'Home', Icon: House },
+    { key: 'events', label: 'Events', Icon: Calendar },
+    { key: 'scan', label: action.label, Icon: QrCode },
+    { key: 'inbox', label: 'Inbox', Icon: Bell },
   ];
 
   return (
@@ -62,14 +69,18 @@ function Root() {
           if (t.key === 'scan') {
             return (
               <Pressable accessibilityRole="button" key={t.key} style={styles.tab} onPress={() => setScanning(true)}>
+                <t.Icon size={22} color={colors.primary} />
                 <Text style={styles.scanText}>{t.label}</Text>
               </Pressable>
             );
           }
           const key = t.key;
+          const selected = tab === key;
           return (
-            <Pressable accessibilityRole="tab" accessibilityState={{ selected: tab === key }} key={key} style={styles.tab} onPress={() => setTab(key)}>
-              <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{t.label}</Text>
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected }} key={key} style={styles.tab} onPress={() => setTab(key)}>
+              {selected ? <View style={styles.marker} /> : null}
+              <t.Icon size={22} color={selected ? colors.primary : colors.mutedForeground} />
+              <Text style={[styles.tabText, selected && styles.tabTextActive]}>{t.label}</Text>
             </Pressable>
           );
         })}
@@ -79,6 +90,16 @@ function Root() {
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_600SemiBold,
+    BricolageGrotesque_700Bold,
+    SourceSans3_400Regular,
+    SourceSans3_600SemiBold,
+    SourceSans3_700Bold,
+  });
+  // A font that fails to load falls back to the system face; it must not block sign-in.
+  if (!fontsLoaded && !fontError) return <Loading />;
+
   return (
     <SafeAreaProvider>
       <AuthProvider>
@@ -90,7 +111,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1 },
   tabBar: {
     flexDirection: 'row',
@@ -98,8 +119,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.card,
   },
-  tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
-  tabText: { fontSize: 14, color: colors.muted, fontWeight: '600' },
+  tab: { flex: 1, minHeight: 56, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  marker: { position: 'absolute', top: 0, width: 32, height: 3, backgroundColor: colors.ciscYellow },
+  tabText: { fontSize: 13, color: colors.mutedForeground, fontFamily: fonts.semibold, textAlign: 'center' },
   tabTextActive: { color: colors.primary },
-  scanText: { fontSize: 14, color: colors.primary, fontWeight: '700' },
+  scanText: { fontSize: 13, color: colors.primary, fontFamily: fonts.bold, textAlign: 'center' },
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
-import { Badge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
+import { StatusBadge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
 import { formatDate, formatDateTime } from '../format';
 import { colors } from '../theme';
 import type { Announcement, NotificationItem } from '../types';
@@ -100,7 +100,7 @@ function Announcements() {
       ListEmptyComponent={<EmptyState title="No announcements" hint="Pull down to refresh." />}
       renderItem={({ item }) => (
         <Card>
-          {item.is_pinned ? <Badge label="Pinned" color={colors.primary} /> : null}
+          {item.is_pinned ? <StatusBadge label="Pinned" tone="warn" /> : null}
           <Text style={styles.title}>{item.title}</Text>
           <Text style={styles.body}>{item.body}</Text>
           <Text style={styles.muted}>
@@ -114,7 +114,7 @@ function Announcements() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  heading: { fontSize: 26, fontWeight: '700', color: colors.text, padding: 16, paddingBottom: 8 },
+  heading: { fontSize: 26, fontWeight: '700', color: colors.foreground, padding: 16, paddingBottom: 8 },
   segment: {
     flexDirection: 'row',
     marginHorizontal: 16,
@@ -124,14 +124,14 @@ const styles = StyleSheet.create({
   },
   segmentItem: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
   segmentActive: { backgroundColor: colors.card },
-  segmentText: { color: colors.muted, fontWeight: '600' },
-  segmentTextActive: { color: colors.text },
+  segmentText: { color: colors.mutedForeground, fontWeight: '600' },
+  segmentTextActive: { color: colors.foreground },
   list: { padding: 16, gap: 12, flexGrow: 1 },
   unreadCard: { borderColor: colors.primary },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  title: { fontSize: 16, fontWeight: '600', color: colors.text },
-  body: { fontSize: 14, color: colors.text },
-  muted: { fontSize: 12, color: colors.muted },
+  title: { fontSize: 16, fontWeight: '600', color: colors.foreground },
+  body: { fontSize: 14, color: colors.foreground },
+  muted: { fontSize: 12, color: colors.mutedForeground },
 });

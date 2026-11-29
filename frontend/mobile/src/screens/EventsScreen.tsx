@@ -1,6 +1,6 @@
 import { FlatList, RefreshControl, StyleSheet, Text } from 'react-native';
 import { useAuth } from '../auth';
-import { Badge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
+import { StatusBadge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
 import { loadUpcomingEvents } from '../events';
 import { formatDateTime, formatTimeRange } from '../format';
 import { colors } from '../theme';
@@ -34,9 +34,9 @@ export default function EventsScreen() {
           <Text style={styles.muted}>{formatDateTime(item.starts_at)}</Text>
           <Text style={styles.muted}>{formatTimeRange(item.starts_at, item.ends_at)}</Text>
           {item.status === 'ongoing' ? (
-            <Badge label="Happening now" color={colors.success} />
+            <StatusBadge label="Happening now" tone="warn" />
           ) : (
-            <Badge label="Upcoming" color={colors.primary} />
+            <StatusBadge label="Upcoming" tone="neutral" />
           )}
         </Card>
       )}
@@ -46,8 +46,8 @@ export default function EventsScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, flexGrow: 1 },
-  heading: { fontSize: 26, fontWeight: '700', color: colors.text, marginBottom: 4 },
+  heading: { fontSize: 26, fontWeight: '700', color: colors.foreground, marginBottom: 4 },
   card: { gap: 4 },
-  title: { fontSize: 17, fontWeight: '600', color: colors.text },
-  muted: { fontSize: 14, color: colors.muted },
+  title: { fontSize: 17, fontWeight: '600', color: colors.foreground },
+  muted: { fontSize: 14, color: colors.mutedForeground },
 });

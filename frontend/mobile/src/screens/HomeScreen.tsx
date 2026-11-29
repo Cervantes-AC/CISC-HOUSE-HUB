@@ -1,7 +1,7 @@
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { Badge, Card, ErrorState, Loading } from '../components/ui';
+import { StatusBadge, Card, ErrorState, Loading } from '../components/ui';
 import { loadUpcomingEvents } from '../events';
 import { formatDateTime } from '../format';
 import { colors } from '../theme';
@@ -85,7 +85,7 @@ export default function HomeScreen({
           <Text style={styles.eventTitle}>{next.title}</Text>
           <Text style={styles.muted}>{next.venue_name}</Text>
           <Text style={styles.muted}>{formatDateTime(next.starts_at)}</Text>
-          {next.status === 'ongoing' ? <Badge label="Happening now" color={colors.success} /> : null}
+          {next.status === 'ongoing' ? <StatusBadge label="Happening now" tone="warn" /> : null}
         </Card>
       ) : (
         <Card>
@@ -118,23 +118,23 @@ export default function HomeScreen({
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
-  greeting: { fontSize: 26, fontWeight: '700', color: colors.text },
-  label: { fontSize: 12, color: colors.muted, textTransform: 'uppercase' },
-  houseName: { fontSize: 24, fontWeight: '700', color: colors.text },
-  muted: { fontSize: 14, color: colors.muted },
+  greeting: { fontSize: 26, fontWeight: '700', color: colors.foreground },
+  label: { fontSize: 12, color: colors.mutedForeground, textTransform: 'uppercase' },
+  houseName: { fontSize: 24, fontWeight: '700', color: colors.foreground },
+  muted: { fontSize: 14, color: colors.mutedForeground },
   statsRow: { flexDirection: 'row', gap: 32, marginTop: 8 },
-  statValue: { fontSize: 28, fontWeight: '700', color: colors.text },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 8 },
-  eventTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
+  statValue: { fontSize: 28, fontWeight: '700', color: colors.foreground },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.foreground, marginTop: 8 },
+  eventTitle: { fontSize: 17, fontWeight: '600', color: colors.foreground },
   rankRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: 12 },
-  rankNo: { width: 36, fontSize: 15, color: colors.muted },
-  rankName: { flex: 1, fontSize: 15, color: colors.text },
-  rankPoints: { fontSize: 15, color: colors.text },
+  rankNo: { width: 36, fontSize: 15, color: colors.mutedForeground },
+  rankName: { flex: 1, fontSize: 15, color: colors.foreground },
+  rankPoints: { fontSize: 15, color: colors.foreground },
   bold: { fontWeight: '700' },
-  account: { textAlign: 'center', color: colors.muted, fontSize: 12, marginTop: 16 },
+  account: { textAlign: 'center', color: colors.mutedForeground, fontSize: 12, marginTop: 16 },
   signOut: {
     textAlign: 'center',
-    color: colors.danger,
+    color: colors.destructive,
     fontWeight: '600',
     fontSize: 15,
     padding: 8,
@@ -145,5 +145,5 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
   },
-  checkInText: { color: colors.primaryText, fontSize: 17, fontWeight: '700' },
+  checkInText: { color: colors.primaryForeground, fontSize: 17, fontWeight: '700' },
 });

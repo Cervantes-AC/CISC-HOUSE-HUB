@@ -55,7 +55,7 @@ export default function SignInScreen() {
           style={styles.input}
           accessibilityLabel="Email"
           placeholder="Email"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.mutedForeground}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
@@ -68,7 +68,7 @@ export default function SignInScreen() {
           style={styles.input}
           accessibilityLabel="Password"
           placeholder="Password"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.mutedForeground}
           secureTextEntry
           autoCapitalize="none"
           textContentType="password"
@@ -86,7 +86,7 @@ export default function SignInScreen() {
           disabled={!canSubmit}
         >
           {busy ? (
-            <ActivityIndicator color={colors.primaryText} />
+            <ActivityIndicator color={colors.primaryForeground} />
           ) : (
             <Text style={styles.buttonText}>Sign in</Text>
           )}
@@ -101,11 +101,11 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.background },
   body: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 15, color: colors.muted, marginBottom: 12 },
-  warning: { color: colors.danger, fontSize: 13 },
+  title: { fontSize: 28, fontWeight: '700', color: colors.foreground },
+  subtitle: { fontSize: 15, color: colors.mutedForeground, marginBottom: 12 },
+  warning: { color: colors.destructive, fontSize: 13 },
   input: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -114,9 +114,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
-    color: colors.text,
+    color: colors.foreground,
   },
-  error: { color: colors.danger, fontSize: 14 },
+  error: { color: colors.destructive, fontSize: 14 },
   button: {
     backgroundColor: colors.primary,
     borderRadius: 10,
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: colors.primaryText, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' },
   footer: { marginTop: 16, alignItems: 'center' },
-  footerText: { color: colors.muted, fontSize: 12 },
+  footerText: { color: colors.mutedForeground, fontSize: 12 },
 });

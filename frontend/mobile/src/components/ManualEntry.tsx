@@ -31,7 +31,7 @@ export default function ManualEntry({
 
   const open = data ?? [];
   const eventId = picked ?? (open.length === 1 ? open[0].id : null);
-  const labelColor = onDark ? '#ffffff' : colors.muted;
+  const labelColor = onDark ? '#ffffff' : colors.mutedForeground;
 
   function submit() {
     const code = parseShortCode(text);
@@ -83,7 +83,7 @@ export default function ManualEntry({
         accessibilityLabel="6-digit check-in code"
         style={styles.input}
         placeholder="000 000"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.mutedForeground}
         keyboardType="number-pad"
         maxLength={7}
         value={text}
@@ -91,7 +91,7 @@ export default function ManualEntry({
         onSubmitEditing={submit}
       />
       {problem ? (
-        <Text style={[styles.problem, { color: onDark ? '#fecaca' : colors.danger }]}>{problem}</Text>
+        <Text style={[styles.problem, { color: onDark ? '#fecaca' : colors.destructive }]}>{problem}</Text>
       ) : null}
 
       <Pressable accessibilityRole="button"
@@ -119,8 +119,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   optionSelected: { borderColor: colors.primary },
-  optionTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  optionTime: { fontSize: 12, color: colors.muted },
+  optionTitle: { fontSize: 15, fontWeight: '600', color: colors.foreground },
+  optionTime: { fontSize: 12, color: colors.mutedForeground },
   input: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     letterSpacing: 4,
     textAlign: 'center',
-    color: colors.text,
+    color: colors.foreground,
   },
   problem: { fontSize: 13, textAlign: 'center' },
   button: {
@@ -140,6 +140,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  buttonText: { color: colors.primaryText, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' },
   disabled: { opacity: 0.5 },
 });

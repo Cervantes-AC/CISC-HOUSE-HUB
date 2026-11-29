@@ -14,7 +14,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
-import { Badge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
+import { StatusBadge, Card, EmptyState, ErrorState, Loading } from '../components/ui';
 import { isOpenNow, loadQrToken, loadUpcomingEvents } from '../events';
 import { formatDateTime, formatTimeRange } from '../format';
 import { formatCheckinQr, formatShortCode } from '../qr';
@@ -83,9 +83,9 @@ function EventPicker({ onPick, onClose }: { onPick: (e: EventItem) => void; onCl
                 <Text style={styles.muted}>{formatDateTime(item.starts_at)}</Text>
                 <Text style={styles.muted}>{formatTimeRange(item.starts_at, item.ends_at)}</Text>
                 {isOpenNow(item) ? (
-                  <Badge label="Check-in open" color={colors.success} />
+                  <StatusBadge label="Check-in open" tone="ok" />
                 ) : (
-                  <Badge label="Check-in not open" color={colors.muted} />
+                  <StatusBadge label="Check-in not open" tone="neutral" />
                 )}
               </Card>
             </Pressable>
@@ -213,14 +213,14 @@ function QrDisplay({ event, onBack }: { event: EventItem; onBack: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.background },
   topBar: { paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row' },
   topLink: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   list: { padding: 16, gap: 12, flexGrow: 1 },
   header: { gap: 4, marginBottom: 4 },
-  heading: { fontSize: 26, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  eventTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
-  muted: { fontSize: 14, color: colors.muted, textAlign: 'center' },
+  heading: { fontSize: 26, fontWeight: '700', color: colors.foreground, textAlign: 'center' },
+  eventTitle: { fontSize: 17, fontWeight: '600', color: colors.foreground },
+  muted: { fontSize: 14, color: colors.mutedForeground, textAlign: 'center' },
   display: { padding: 16, gap: 12, alignItems: 'center' },
   notice: {
     alignSelf: 'stretch',
@@ -232,14 +232,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   qrBox: { backgroundColor: '#ffffff', padding: 16, borderRadius: 16, marginTop: 8 },
-  codeLabel: { fontSize: 14, color: colors.muted, marginTop: 8 },
+  codeLabel: { fontSize: 14, color: colors.mutedForeground, marginTop: 8 },
   shortCode: {
     fontSize: 48,
     fontWeight: '700',
-    color: colors.text,
+    color: colors.foreground,
     letterSpacing: 6,
     fontVariant: ['tabular-nums'],
   },
-  error: { color: colors.danger, fontSize: 14, textAlign: 'center' },
+  error: { color: colors.destructive, fontSize: 14, textAlign: 'center' },
   dim: { opacity: 0.3 },
 });

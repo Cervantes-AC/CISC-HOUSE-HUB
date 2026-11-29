@@ -97,7 +97,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
       phase.attendance.distance_m === null ? null : Math.round(Number(phase.attendance.distance_m));
     return (
       <SafeAreaView style={styles.plain}>
-        <View style={[styles.badge, { backgroundColor: colors.success }]}>
+        <View style={[styles.badge, { backgroundColor: colors.primary }]}>
           <Text style={styles.badgeText}>✓</Text>
         </View>
         <Text style={styles.resultTitle}>You are checked in</Text>
@@ -115,7 +115,7 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
 
   if (phase.name === 'failed') {
     const { info } = phase;
-    const color = info.tone === 'info' ? colors.primary : colors.danger;
+    const color = info.tone === 'info' ? colors.primary : colors.destructive;
     return (
       <SafeAreaView style={styles.plain}>
         <View style={[styles.badge, { backgroundColor: color }]}>
@@ -209,19 +209,19 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   plain: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
     gap: 12,
   },
-  workingText: { fontSize: 16, color: colors.text },
+  workingText: { fontSize: 16, color: colors.foreground },
   badge: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#ffffff', fontSize: 36, fontWeight: '700' },
-  resultTitle: { fontSize: 24, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  eventName: { fontSize: 18, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  resultText: { fontSize: 15, color: colors.muted, textAlign: 'center' },
-  detail: { fontSize: 12, color: colors.muted, textAlign: 'center' },
+  resultTitle: { fontSize: 24, fontWeight: '700', color: colors.foreground, textAlign: 'center' },
+  eventName: { fontSize: 18, fontWeight: '600', color: colors.foreground, textAlign: 'center' },
+  resultText: { fontSize: 15, color: colors.mutedForeground, textAlign: 'center' },
+  detail: { fontSize: 12, color: colors.mutedForeground, textAlign: 'center' },
   primaryButton: {
     alignSelf: 'stretch',
     backgroundColor: colors.primary,
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
-  primaryText: { color: colors.primaryText, fontSize: 16, fontWeight: '600' },
+  primaryText: { color: colors.primaryForeground, fontSize: 16, fontWeight: '600' },
   secondaryButton: { alignSelf: 'stretch', paddingVertical: 12, alignItems: 'center' },
   secondaryText: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   disabled: { opacity: 0.5 },

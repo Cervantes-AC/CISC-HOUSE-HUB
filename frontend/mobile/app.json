@@ -23,8 +23,19 @@
     },
     "plugins": [
       "expo-secure-store",
-      ["expo-camera", { "cameraPermission": "House Hub uses the camera to scan event check-in codes." }],
-      ["expo-location", { "locationWhenInUsePermission": "House Hub uses your location once to confirm you are at the event venue." }]
-]    
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "House Hub uses the camera to scan event check-in codes."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "House Hub uses your location once to confirm you are at the event venue."
+        }
+      ],
+      "expo-font"
+    ]
   }
 }

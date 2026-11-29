@@ -23,7 +23,8 @@ interface OpenEvent {
   title: string;
   status: string;
   venue_name: string | null;
-  starts_at: string | null;
+  starts_at: string;
+  ends_at: string;
   checkin_opens_at: string | null;
   checkin_closes_at: string | null;
 }
@@ -33,12 +34,9 @@ type Feedback = { tone: "ok" | "err" | "info"; text: string } | null;
 /** An event is scannable when it is live and its check-in window includes now. */
 function isOpenNow(event: OpenEvent, now: number): boolean {
   if (event.status !== "scheduled" && event.status !== "ongoing") return false;
-  const opens = event.checkin_opens_at
-    ? Date.parse(event.checkin_opens_at)
-    : Number.NEGATIVE_INFINITY;
-  const closes = event.checkin_closes_at
-    ? Date.parse(event.checkin_closes_at)
-    : Number.POSITIVE_INFINITY;
+  // Same fallback as the server (Event::checkinOpensAt / checkinClosesAt) and mobile.
+  const opens = Date.parse(event.checkin_opens_at ?? event.starts_at);
+  const closes = Date.parse(event.checkin_closes_at ?? event.ends_at);
   return now >= opens && now <= closes;
 }
 
@@ -80,7 +78,8 @@ export function CheckInPage() {
     [eventsQuery.data, eventId],
   );
 
-  const tokenValidShape = /^[0-9a-f]{8,64}$/.test(token);
+  // The venue QR carries a hex token; officers' phones and the desktop app show a six-digit code.
+  const tokenValidShape = /^(\d{6}|[0-9a-f]{8,64})$/.test(token);
 
   /**
    * Venue codes are copied between devices often enough that typing 16 hex
@@ -90,7 +89,7 @@ export function CheckInPage() {
   async function pasteCode() {
     try {
       const text = (await navigator.clipboard.readText()).trim().toLowerCase();
-      const match = text.match(/[0-9a-f]{8,64}/);
+      const match = text.match(/[0-9a-f]{8,64}/) ?? text.replace(/[\s-]/g, "").match(/^\d{6}$/);
       if (!match) {
         setFeedback({ tone: "err", text: "The clipboard doesn't hold a check-in code." });
         return;
@@ -129,7 +128,9 @@ export function CheckInPage() {
         token,
         latitude: geo.position.latitude,
         longitude: geo.position.longitude,
-        gps_accuracy: geo.position.accuracy,
+        // The API rejects values above 1000 m as malformed; clamped, it answers "poor accuracy".
+        gps_accuracy:
+          geo.position.accuracy === null ? null : Math.min(geo.position.accuracy, 1000),
       },
       {
         onSuccess: () => {
@@ -241,15 +242,15 @@ export function CheckInPage() {
             <Field
               label="Check-in code"
               value={token}
-              onChange={(e) => setToken(e.target.value.trim().toLowerCase())}
-              placeholder="16-character code"
+              onChange={(e) => setToken(e.target.value.replace(/[\s-]/g, "").toLowerCase())}
+              placeholder="6-digit or 16-character code"
               inputMode="text"
               autoCapitalize="off"
               autoComplete="off"
               spellCheck={false}
               error={
                 token.length > 0 && !tokenValidShape
-                  ? "Codes are 8–64 hexadecimal characters."
+                  ? "Enter the 6-digit code, or the longer code from the QR."
                   : undefined
               }
             />

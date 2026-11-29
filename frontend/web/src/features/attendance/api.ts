@@ -10,10 +10,11 @@ import { client } from "@/api/client";
  * never fabricates a token the backend would trust (master prompt §6E).
  */
 
-/** EventController::qrToken → { event_id, token, window, expires_at, rotation_secs }. */
+/** EventController::qrToken → { event_id, token, short_code, window, expires_at, rotation_secs }. */
 export interface QrToken {
   event_id: number;
   token: string;
+  short_code: string;
   window: number;
   expires_at: string;
   rotation_secs: number;

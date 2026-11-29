@@ -783,6 +783,12 @@ function QrDialog({ event, onClose }: { event: EventItem; onClose: () => void })
                 title={`Check-in QR for ${event.title}`}
               />
             </div>
+            <p className="text-sm text-muted-foreground">
+              Can't scan? Type{" "}
+              <strong className="font-mono text-lg tracking-[0.2em] text-foreground">
+                {qrQuery.data.short_code}
+              </strong>
+            </p>
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
               Rotates every {qrQuery.data.rotation_secs}s ·{" "}
               <QrCountdown

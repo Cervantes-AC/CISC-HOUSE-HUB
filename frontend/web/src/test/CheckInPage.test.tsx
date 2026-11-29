@@ -157,4 +157,42 @@ describe("CheckInPage", () => {
     expect(alert).toHaveTextContent(/already checked in/i);
     expect(screen.getByLabelText(/check-in code/i)).toHaveValue("");
   });
+
+  it("accepts the six-digit code shown on a house officer's phone or the desktop app", async () => {
+    vi.mocked(client.POST).mockResolvedValue(
+      ok({ data: { id: 1, event_id: 42, method: "qr_geofence" } }),
+    );
+
+    renderCheckIn();
+    await userEvent.selectOptions(await screen.findByLabelText(/event/i), String(OPEN_EVENT.id));
+    await userEvent.type(screen.getByLabelText(/check-in code/i), "483920");
+    await userEvent.click(screen.getByRole("button", { name: /share my location/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^check in$/i }));
+
+    await waitFor(() => {
+      expect(client.POST).toHaveBeenCalledWith(
+        "/v1/attendance/verify",
+        expect.objectContaining({ body: expect.objectContaining({ token: "483920" }) }),
+      );
+    });
+  });
+
+  it("does not list an event before it starts when it has no explicit check-in window", async () => {
+    const later = {
+      ...OPEN_EVENT,
+      id: 43,
+      title: "Tomorrow Rally",
+      status: "scheduled",
+      starts_at: new Date(Date.now() + 86_400_000).toISOString(),
+      ends_at: new Date(Date.now() + 90_000_000).toISOString(),
+      checkin_opens_at: null,
+      checkin_closes_at: null,
+    };
+    vi.mocked(client.GET).mockResolvedValue(ok({ data: [OPEN_EVENT, later] }));
+
+    renderCheckIn();
+
+    expect(await screen.findByRole("option", { name: /house relay/i })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /tomorrow rally/i })).not.toBeInTheDocument();
+  });
 });

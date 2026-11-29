@@ -46,6 +46,7 @@ interface PointAward {
   rule_id: number | null;
   points: number;
   remarks: string;
+  awarded_by: number;
   awarded_at: string | null;
   voided_at: string | null;
   void_reason: string | null;
@@ -71,6 +72,13 @@ export function PointsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const canAward = isAdmin || user?.role === "house_officer";
+
+  // Mirrors PointAwardPolicy::void; the API enforces it.
+  const canVoid = (award: PointAward) =>
+    isAdmin ||
+    (user?.role === "house_officer" &&
+      award.awarded_by === user.id &&
+      award.house_id === user.officer_house_id);
 
   const [tab, setTab] = useState<"awards" | "rules">("awards");
   const [page, setPage] = useState(1);
@@ -357,7 +365,7 @@ export function PointsPage() {
                                 {award.event?.title ?? award.rule?.name ?? "Manual"}
                               </Td>
                               <Td className="text-right">
-                                {!voided && canAward && (
+                                {!voided && canVoid(award) && (
                                   <Button
                                     variant="ghost"
                                     size="sm"

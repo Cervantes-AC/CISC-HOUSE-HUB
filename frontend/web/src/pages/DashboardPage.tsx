@@ -133,7 +133,7 @@ export function DashboardPage() {
 
   const upcomingQuery = useQuery({
     queryKey: ["events", "upcoming"],
-    // The API returns events in no set order, so ask for a full page and sort here.
+    // The API lists the latest start first, so ask for a full page to reach the soonest.
     queryFn: async () =>
       (await fetchEvents({ from: new Date().toISOString(), per_page: 100 }))
         .filter((event) => event.status === "scheduled")

@@ -21,7 +21,7 @@ Open items from the audit. "Code review" means it was read in the code and not r
 | 8 | Web "Record attendance" loads only the first 100 students, and the attendance list only the first 100 rows. Anything past that cannot be picked or seen. | Code review |
 | 9 | The administrator dashboard lists draft announcements without marking them as drafts. This predates the redesign. | Code review |
 | 10 | No mobile screen has been viewed since the redesign. Check it on a phone, including large text. | Not run |
-| 11 | `GET /events` returns events in no set order: `EventController` calls `latest('starts_at')->reorder()`, and `reorder()` removes the sorting. The apps sort what they receive, but with more events than one page holds (100 on web, 50 on mobile), the next event can be left out. Removing `->reorder()` is the likely fix. This predates the redesign. | Code review |
+| 11 | Event lists read one page, latest start first (100 events on web, 50 on mobile). With more upcoming events than that, the soonest ones are left out. Web's upcoming list also shows the furthest ones on page 1 when there is more than one page. | Code review |
 
 ## Gaps and consistency
 

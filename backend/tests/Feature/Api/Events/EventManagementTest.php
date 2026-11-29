@@ -46,6 +46,23 @@ class EventManagementTest extends TestCase
         $this->getJson('/api/v1/events/1')->assertUnauthorized();
     }
 
+    public function test_events_are_listed_latest_start_first_across_pages(): void
+    {
+        // Created out of date order, so insertion order cannot pass by luck.
+        $middle = Event::factory()->create(['starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(2)->addHour()]);
+        $latest = Event::factory()->create(['starts_at' => now()->addDays(3), 'ends_at' => now()->addDays(3)->addHour()]);
+        $oldest = Event::factory()->create(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour()]);
+        // Same start as the middle one: the newer record comes first, so no row can repeat across pages.
+        $twin = Event::factory()->create(['starts_at' => $middle->starts_at, 'ends_at' => $middle->ends_at]);
+
+        Sanctum::actingAs($this->admin);
+
+        $this->getJson('/api/v1/events')->assertOk()
+            ->assertJsonPath('data.*.id', [$latest->id, $twin->id, $middle->id, $oldest->id]);
+        $this->getJson('/api/v1/events?per_page=2&page=2')->assertOk()
+            ->assertJsonPath('data.*.id', [$middle->id, $oldest->id]);
+    }
+
     public function test_all_roles_see_published_events_but_not_others_drafts(): void
     {
         $published = Event::factory()->create(['status' => 'scheduled']);

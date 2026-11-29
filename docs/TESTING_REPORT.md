@@ -20,7 +20,7 @@ The 46 desktop tests passed while no administrator could sign in, because their 
 
 | Suite | Result |
 |---|---|
-| Backend `php artisan test` | 281 passed (backend code unchanged) |
+| Backend `php artisan test` | 282 passed. The redesign did not change the backend; the event-order fix that followed added one test |
 | Web unit, typecheck, lint, build | 86 passed; all pass |
 | Web Playwright, including axe scans | 10 passed |
 | Desktop tests, typecheck, build | 73 passed; both pass |

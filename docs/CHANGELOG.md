@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30: event order
+
+`GET /events` now returns events latest start first. Before, it set that order and then removed it, so the order was undefined and a long list could leave out the next event. The response shape is unchanged.
+
 ## 2026-11-30: House Standards redesign (web, desktop, mobile)
 
 No change to the backend, API, database, permissions or routes.

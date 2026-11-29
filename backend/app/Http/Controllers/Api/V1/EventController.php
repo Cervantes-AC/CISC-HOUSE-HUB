@@ -39,7 +39,8 @@ class EventController extends Controller
         $this->authorize('viewAny', Event::class);
 
         $actor = $request->user();
-        $query = Event::query()->with('houses')->latest('starts_at')->reorder();
+        // Latest start first; the id breaks ties so pages never repeat or skip a row.
+        $query = Event::query()->with('houses')->latest('starts_at')->latest('id');
 
         if (! $actor->isAdmin()) {
             $query->where(function ($w) use ($actor) {

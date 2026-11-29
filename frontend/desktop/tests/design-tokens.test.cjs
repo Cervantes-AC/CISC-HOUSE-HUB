@@ -41,6 +41,8 @@ test("desktop tokens match the web tokens", () => {
 test("font stacks match", () => {
   assert.equal(desktop["--font-sans"], web["--font-sans"]);
   assert.equal(desktop["--font-mono"], web["--font-mono"]);
+  assert.equal(desktop["--font-display"], web["--font-display"]);
+  assert.match(desktop["--font-sans"], /^"Source Sans 3 Variable"/);
   assert.doesNotMatch(css, /DM Sans|Manrope/);
 });
 
@@ -53,6 +55,8 @@ test("text colour pairs meet WCAG AA", () => {
     ["--accent-foreground", "--accent"],
     ["--warning", "--warning-wash"],
     ["--destructive", "--card"],
+    ["--field-ink", "--field"],
+    ["--field-dim", "--field-2"],
     ["--ink-subtle", "--surface-2"],
   ]) {
     assert.ok(desktop[text] && desktop[ground], `${text} or ${ground} is missing`);

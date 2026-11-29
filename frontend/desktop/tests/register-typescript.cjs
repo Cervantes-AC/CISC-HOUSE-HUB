@@ -20,4 +20,5 @@ register(".ts", false);
 register(".tsx", true);
 
 // Role queries are slow in jsdom; the 1 s default wait times out on a busy machine.
-require("@testing-library/dom").configure({ asyncUtilTimeout: 10_000 });
+// Import the config module only: the package entry binds `screen` before jsdom exists.
+require("@testing-library/dom/dist/config").configure({ asyncUtilTimeout: 10_000 });

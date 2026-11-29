@@ -1,0 +1,57 @@
+# Cross-Platform Integration
+
+## Contracts that span more than one codebase
+
+Change both sides together. The "Guard" column names what fails if they drift.
+
+| Contract | Sides | Guard |
+|---|---|---|
+| Desktop permission names | `Enums/DesktopPermission.php` and `DESKTOP_PERMISSIONS` in `desktop/src/shared/api.ts` | `desktop/tests/permission-parity.test.cjs` |
+| Web venue QR `…/check-in?event=<id>&token=<hex>` | web `QrDialog` and mobile `src/qr.ts` | `mobile/tests/qr.test.cjs`. It uses a copy of the format and does not read the web source |
+| Officer phone QR `chub:v1:<id>:<hex>` | mobile `src/qr.ts` (writes and reads) | same test |
+| 6-digit short code | `QrTokenService`, web, mobile, desktop | backend `ShortCodeCheckInTest`, web `CheckInPage.test.tsx` |
+| Check-in window fallback to start and end time | `Event::checkinOpensAt`, web `isOpenNow`, mobile `isOpenNow` | web test; no mobile test |
+| `Check-in rejected: <reason>` text | backend, web and mobile error mapping | backend and web tests |
+| Response shapes | backend Resources and desktop validators | none automated (see Testing report) |
+
+## Check-in paths
+
+| Code shown by | Student uses | Works through |
+|---|---|---|
+| Web venue QR | Mobile camera | URL parsed by `qr.ts` |
+| Web venue QR | Phone camera app | Opens the web check-in page |
+| Web, officer phone or desktop 6-digit code | Mobile or web typed entry | Short code |
+| Officer phone QR | Mobile camera | `chub:v1:` format |
+| Officer phone QR | Web | Camera cannot open it; type the 6-digit code |
+
+The event must have a geofence, be `scheduled` or `ongoing`, and be inside its check-in window.
+
+## Keeping data in step
+
+All clients read and write the same database through the API. There is no real-time channel or push notification. A change made on one platform appears on another at that client's next fetch: a page load, a refetch or pull-to-refresh. Concurrent edits to one record are last-write-wins. Unique constraints and row locks protect duplicates, assignment transfers, point voids and announcement publishing.
+
+## Feature coverage
+
+"Yes" means the screen or call exists in the code. How each was verified is in [TESTING_REPORT.md](TESTING_REPORT.md).
+
+| Feature | Web | Mobile | Desktop |
+|---|---|---|---|
+| Sign in and out | Yes | Students and house officers | Administrators |
+| Self-registration, password recovery | Yes | No | No |
+| Dashboard or home | Yes | Home | Welcome and connection status |
+| Students | Yes | No | Yes |
+| Houses and assignments | Houses page | Own house | Yes |
+| Events management | Yes | Read only | Yes, including geofence |
+| Show check-in code | QR and short code | Officers: QR and short code | Short code and token as text, manual refresh, no QR image |
+| Student check-in | Typed or pasted code | Camera or typed code | No |
+| Manual attendance | Yes | No | Yes |
+| Points and rules | Yes | Rankings only | Yes |
+| Reports | Yes, with CSV export | No | Yes |
+| User administration | Yes | No | Yes, except linking a student record |
+| Announcements | Yes | Read | Yes |
+| Notification inbox | Yes | Yes | No |
+| Audit log | Yes | No | Yes |
+
+## Shared design
+
+Each client styles itself separately; there is no shared design-token package. Mobile core colours (`mobile/src/theme.ts`) now match the web tokens. Some mobile screens still hardcode a few colours, and desktop keeps its own slate palette. No visual review was done. Automated accessibility scans cover only the web pages in the Playwright tests.

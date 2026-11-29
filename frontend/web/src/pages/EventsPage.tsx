@@ -21,6 +21,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { QRCodeSVG } from "qrcode.react";
 import { formatDate, formatDay, formatMonth, formatTime } from "@/lib/format";
 import { rangeTo } from "@/lib/ranges";
+import { groupEvents } from "@/lib/eventGroups";
 import { cn } from "@/lib/utils";
 
 interface EventHouse {
@@ -233,7 +234,7 @@ export function EventsPage() {
       <PageHeader
         eyebrow="Calendar"
         title="Events"
-        description="Every college and house event with its venue, schedule and participating houses. Drafts are visible only to the roles allowed to see them."
+        description="College and house events. Live events come first."
         actions={
           <>
             <IconButton
@@ -353,21 +354,31 @@ export function EventsPage() {
               />
             </div>
 
-            <ul className="space-y-3">
-              {result.data.map((event) => (
-                <li key={event.id}>
-                  <EventCard
-                    event={event}
-                    canManage={isStaff && canManage(event)}
-                    canQr={isStaff && canDisplayQr(event)}
-                    busy={statusMutation.isPending}
-                    onEdit={() => setEditing(event)}
-                    onQr={() => setQrEvent(event)}
-                    onTransition={(to) => setConfirmMove({ event, to })}
-                  />
-                </li>
-              ))}
-            </ul>
+            {groupEvents(result.data, { soonestFirst: dateWindow === "upcoming" }).map((group) => (
+              <section key={group.label} aria-label={group.label} className="space-y-2">
+                <h2 className="text-xl">{group.label}</h2>
+                <ul
+                  className={cn(
+                    "divide-y divide-border overflow-hidden rounded-panel border border-border bg-card",
+                    group.live && "border-l-4 border-l-cisc-yellow",
+                  )}
+                >
+                  {group.events.map((event) => (
+                    <li key={event.id}>
+                      <EventRow
+                        event={event}
+                        canManage={isStaff && canManage(event)}
+                        canQr={isStaff && canDisplayQr(event)}
+                        busy={statusMutation.isPending}
+                        onEdit={() => setEditing(event)}
+                        onQr={() => setQrEvent(event)}
+                        onTransition={(to) => setConfirmMove({ event, to })}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
 
             <Pagination
               page={page}
@@ -420,7 +431,7 @@ export function EventsPage() {
   );
 }
 
-function EventCard({
+function EventRow({
   event,
   canManage,
   canQr,
@@ -446,22 +457,15 @@ function EventCard({
   const transitions = TRANSITIONS[event.status] ?? [];
 
   return (
-    <article className="flex gap-4 rounded-panel border border-border bg-card p-4 shadow-elev-1 transition-shadow duration-300 ease-quint hover:shadow-elev-2 sm:p-5">
-      <div
-        aria-hidden="true"
-        className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-border bg-surface-2"
-      >
-        <span className="text-[13px] font-semibold text-ink-subtle">
-          {formatMonth(event.starts_at)}
-        </span>
-        <span className="tabular text-xl font-medium leading-none">
-          {formatDay(event.starts_at)}
-        </span>
+    <article className="flex gap-4 p-4 transition-colors hover:bg-surface-2">
+      <div aria-hidden="true" className="agenda-date w-12 shrink-0 pt-0.5">
+        {formatDay(event.starts_at)}
+        <span>{formatMonth(event.starts_at)}</span>
       </div>
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-[1.05rem] font-medium tracking-[-0.01em]">{event.title}</h2>
+          <h3 className="text-[1.125rem]">{event.title}</h3>
           <span
             className={cn(
               "shrink-0 rounded-full border px-2.5 py-0.5 text-[13px] font-semibold capitalize",
@@ -477,8 +481,7 @@ function EventCard({
             <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {event.venue_name}
           </span>
-          <span aria-hidden="true">·</span>
-          <time dateTime={event.starts_at ?? undefined} title={formatDate(event.starts_at)}>
+                    <time dateTime={event.starts_at ?? undefined} title={formatDate(event.starts_at)}>
             {formatTime(event.starts_at)} –{" "}
             {sameDay ? formatTime(event.ends_at) : formatDate(event.ends_at)}
           </time>

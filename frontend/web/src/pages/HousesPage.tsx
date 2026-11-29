@@ -7,16 +7,13 @@ import { client } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { HouseMark } from "@/components/ui/HouseMark";
 import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Surface } from "@/components/ui/Surface";
 import { useAuth } from "@/features/auth/AuthContext";
 import { HouseLedgerDialog } from "@/features/points/HouseLedgerDialog";
 import { houseBrand } from "@/lib/branding";
 import { canViewReports, canViewStudents } from "@/lib/roles";
 import { listItem, stagger } from "@/lib/motion";
-import { cn } from "@/lib/utils";
 
 interface House {
   id: number;
@@ -101,7 +98,7 @@ export function HousesPage() {
       <PageHeader
         eyebrow="House records"
         title="Houses"
-        description="Identity, roster size and standing for each competing house. House colors are supplied by the records themselves, never hardcoded here."
+        description="Members and standing for each house."
         actions={
           <>
             <IconButton
@@ -156,7 +153,7 @@ export function HousesPage() {
               variants={stagger(0.06)}
               initial="hidden"
               animate="visible"
-              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 gap-5"
             >
               {result.data.map((house) => (
                 <HouseCard
@@ -197,70 +194,50 @@ function HouseCard({
   const brand = houseBrand(house.name);
 
   return (
-    <motion.li variants={listItem} className="h-full">
-      <Surface
-        padding="md"
-        className={cn(
-          "relative flex h-full flex-col gap-4 overflow-hidden transition-shadow duration-300 ease-quint hover:shadow-elev-3",
-          // The card is the house: its identity colour fills the panel at
-          // paper strength, so a page of three cards reads as Java, Python and
-          // Perl from across the room.
-          brand ? `${brand.lineClass} ${brand.washClass}` : "border-border bg-card",
-        )}
+    <motion.li
+      variants={listItem}
+      className="grid overflow-hidden rounded-panel border border-border bg-card md:grid-cols-[17rem_minmax(0,1fr)]"
+    >
+      {/* The house side: its cloth, crest, name and motto. */}
+      <div
+        className="flex flex-col items-center justify-center gap-3 px-6 py-6 text-center text-white"
+        style={{ backgroundColor: brand?.colorVar ?? house.color_hex ?? "var(--primary)" }}
       >
-        {/* House colour is the only house-scoped accent allowed, and it is
-            always paired with the house name below — never colour alone. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-1"
-          style={{ backgroundColor: brand?.colorVar ?? "var(--line-strong)" }}
-        />
-        <div className="flex items-start gap-4 pt-1">
-          {brand ? (
-            <HouseMark slug={brand.slug} className="h-16 w-16" />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="h-14 w-14 shrink-0 rounded-xl"
-              style={{ backgroundColor: house.color_hex ?? "var(--primary)" }}
-            />
-          )}
-          <div className="min-w-0 pt-0.5">
-            <h2 className="text-[1.35rem] font-medium leading-tight tracking-[-0.02em]">
-              {house.name}
-            </h2>
-            {house.motto && (
-              <p className="mt-0.5 text-sm italic leading-snug text-muted-foreground">
-                “{house.motto}”
-              </p>
-            )}
-          </div>
-        </div>
+        {brand && (
+          <span
+            className="grid h-24 w-24 place-items-center rounded-full bg-[#fbfaf6]"
+            style={{ boxShadow: `0 0 0 3px ${brand.accentVar}` }}
+          >
+            <img src={brand.crestCutout} alt={brand.crestAlt} className="h-20 w-20 object-contain" />
+          </span>
+        )}
+        <h2 className="text-[1.75rem]">{house.name}</h2>
+        {house.motto && <p className="text-[0.9375rem] text-white/90">{house.motto}</p>}
+      </div>
 
+      <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
         {house.description && (
-          <p className="text-sm leading-relaxed text-muted-foreground">{house.description}</p>
+          <p className="max-w-[68ch] leading-relaxed text-muted-foreground">{house.description}</p>
         )}
 
-        <dl className="mt-auto grid grid-cols-2 gap-3 border-t border-border pt-3">
+        <dl className="mt-auto flex flex-wrap gap-x-12 gap-y-3 border-t border-border pt-4">
           <div>
-            <dt className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-subtle">
+            <dt className="flex items-center gap-1.5 text-sm font-semibold text-ink-subtle">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               Members
             </dt>
-            <dd className="tabular mt-1 text-xl font-medium tracking-[-0.02em]">
-              {figures.members ?? "—"}
-            </dd>
+            <dd className="mt-1 font-display text-3xl font-bold">{figures.members ?? "—"}</dd>
           </div>
           <div>
-            <dt className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-subtle">
+            <dt className="flex items-center gap-1.5 text-sm font-semibold text-ink-subtle">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
               {figures.standing ? `Rank ${figures.standing.rank}` : "Standing"}
             </dt>
-            <dd className="tabular mt-1 text-xl font-medium tracking-[-0.02em]">
+            <dd className="mt-1 font-display text-3xl font-bold">
               {figures.standing ? (
                 <>
                   {figures.standing.total_points}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">pts</span>
+                  <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">pts</span>
                 </>
               ) : (
                 "—"
@@ -269,29 +246,29 @@ function HouseCard({
           </div>
         </dl>
 
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           {canBrowseMembers && (
             <Link
               to={`/students?house=${house.id}`}
-              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
             >
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               Members
             </Link>
           )}
-          <Button variant="ghost" size="sm" onClick={onOpenLedger}>
+          <Button variant="secondary" size="sm" onClick={onOpenLedger}>
             <ScrollText className="h-3.5 w-3.5" aria-hidden="true" />
             Ledger
           </Button>
           <Link
             to="/rankings"
-            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
           >
             Standings
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
-      </Surface>
+      </div>
     </motion.li>
   );
 }

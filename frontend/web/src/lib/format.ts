@@ -23,6 +23,7 @@ const longDateFormatter = makeFormatter({
 const timeFormatter = makeFormatter({ hour: "numeric", minute: "2-digit" });
 const monthFormatter = makeFormatter({ month: "short" });
 const dayFormatter = makeFormatter({ day: "2-digit" });
+const monthYearFormatter = makeFormatter({ month: "long", year: "numeric" });
 const relativeFormatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 function parse(iso: string | null | undefined): Date | null {
@@ -77,4 +78,10 @@ export function formatRelative(iso: string | null | undefined): string {
 
   const months = Math.round(days / 30);
   return relativeFormatter.format(months, "month");
+}
+
+/** `December 2026` */
+export function formatMonthYear(iso: string | null | undefined): string {
+  const date = parse(iso);
+  return date ? monthYearFormatter.format(date) : "—";
 }

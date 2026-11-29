@@ -15,10 +15,12 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatValue } from "@/components/ui/StatValue";
-import { Surface } from "@/components/ui/Surface";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
 import { useAuth } from "@/features/auth/AuthContext";
-import { formatLongDate } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
+import { groupEvents } from "@/lib/eventGroups";
+import { houseBrand } from "@/lib/branding";
+import { cn } from "@/lib/utils";
 import { invalidateAfterWrite } from "@/lib/invalidate";
 
 /** Mirrors AttendanceMethod in the backend enum. */
@@ -50,6 +52,8 @@ interface EventOption {
   id: number;
   title: string;
   status: string;
+  starts_at: string | null;
+  venue_name: string | null;
 }
 
 interface StudentOption {
@@ -118,8 +122,8 @@ export function AttendancePage() {
         params: { path: { event: eventId! } },
       });
       if (error) throw new Error(errMessage(error, "The attendance summary could not be loaded."));
-      const body = data as unknown as { by_house?: HouseSummary[] };
-      return body?.by_house ?? [];
+      const body = data as unknown as { data?: { by_house?: HouseSummary[] } };
+      return body?.data?.by_house ?? [];
     },
   });
 
@@ -179,7 +183,7 @@ export function AttendancePage() {
       <PageHeader
         eyebrow="Records"
         title="Attendance"
-        description="Check-in totals per house, the full attendance list for an event, and manual records for eligible students. Choose an event to load it."
+        description="Who attended each event, by house, with manual records for students who could not scan."
         actions={
           <IconButton
             label="Refresh attendance"
@@ -200,42 +204,77 @@ export function AttendancePage() {
         </Banner>
       )}
 
-      <Surface tone="sunken" padding="sm" className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <label htmlFor="attendance-event" className="block text-sm font-medium">
-            Event
-          </label>
-          <DataState
-            query={eventsQuery}
-            empty={(events) => events.length === 0}
-            emptyHint="Attendance becomes available once events exist."
-            skeleton={<Skeleton className="h-10 w-full" />}
-            render={(events) => (
-              <select
-                id="attendance-event"
-                value={eventId ?? ""}
-                onChange={(e) => setEventId(e.target.value ? Number(e.target.value) : null)}
-                className="control"
-              >
-                <option value="">Select an event…</option>
-                {events.map((event) => (
-                  <option key={event.id} value={event.id}>
-                    {event.title}
-                    {event.status === "completed" ? " (completed)" : ""}
-                  </option>
-                ))}
-              </select>
-            )}
-          />
-        </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+        <DataState
+          query={eventsQuery}
+          empty={(events) => events.length === 0}
+          emptyHint="Attendance becomes available once events exist."
+          skeleton={<Skeleton className="h-72 w-full" />}
+          render={(events) => (
+            <nav
+              aria-label="Events"
+              className="max-h-72 overflow-y-auto rounded-panel border border-border bg-card lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)]"
+            >
+              {groupEvents(events).map((group) => (
+                <div key={group.label}>
+                  <p className="sticky top-0 border-b border-border bg-surface-2 px-4 py-1.5 text-sm font-semibold text-ink-subtle">
+                    {group.label}
+                  </p>
+                  <ul className="divide-y divide-border border-b border-border">
+                    {group.events.map((event) => (
+                      <li key={event.id}>
+                        <button
+                          type="button"
+                          aria-pressed={eventId === event.id}
+                          onClick={() => setEventId(event.id)}
+                          className={cn(
+                            "block w-full border-l-[3px] px-3.5 py-2.5 text-left transition-colors focus-visible:-outline-offset-2",
+                            eventId === event.id
+                              ? "border-primary bg-accent"
+                              : "border-transparent hover:bg-surface-2",
+                          )}
+                        >
+                          <span className="block font-semibold">{event.title}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {formatDate(event.starts_at)}
+                            {event.venue_name ? `, ${event.venue_name}` : ""}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-[13px] font-semibold capitalize",
+                              group.live ? "text-warning" : "text-ink-subtle",
+                            )}
+                          >
+                            {group.live ? "Live now" : event.status}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          )}
+        />
 
-        {isStaff && eventId !== null && (
-          <Button onClick={() => setRecordOpen(true)}>
-            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-            Record attendance
-          </Button>
-        )}
-      </Surface>
+        <div className="min-w-0 space-y-4">
+          {eventId === null && (
+            <p className="rounded-panel border border-dashed border-line-strong px-6 py-14 text-center text-muted-foreground">
+              Choose an event to see who attended.
+            </p>
+          )}
+
+          {eventId !== null && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl">{selectedEvent?.title ?? "Selected event"}</h2>
+              {isStaff && (
+                <Button onClick={() => setRecordOpen(true)}>
+                  <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                  Record attendance
+                </Button>
+              )}
+            </div>
+          )}
 
       {eventId !== null && (
         <FilterBar
@@ -281,16 +320,8 @@ export function AttendancePage() {
 
             return (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex justify-start">
                   <div>
-                    <p className="text-[13px] font-semibold text-ink-subtle">
-                      Recorded for
-                    </p>
-                    <p className="mt-1.5 text-[1.25rem] font-medium leading-tight tracking-[-0.02em]">
-                      {selectedEvent?.title ?? "Selected event"}
-                    </p>
-                  </div>
-                  <div className="text-right">
                     <StatValue
                       value={totalPresent}
                       className="text-[2rem] font-medium tracking-[-0.03em]"
@@ -327,8 +358,11 @@ export function AttendancePage() {
                                   className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-surface-3 sm:block"
                                 >
                                   <span
-                                    className="block h-full rounded-full bg-primary"
-                                    style={{ width: `${share}%` }}
+                                    className="block h-full rounded-full"
+                                    style={{
+                                      width: `${share}%`,
+                                      backgroundColor: houseBrand(name)?.colorVar ?? "var(--primary)",
+                                    }}
                                   />
                                 </span>
                               </div>
@@ -407,7 +441,7 @@ export function AttendancePage() {
                             <Td className="font-medium">
                               {row.student?.name ?? `Student #${row.student_id}`}
                               {row.student?.student_number && (
-                                <span className="ml-2 font-mono text-xs text-muted-foreground">
+                                <span className="block font-mono text-xs font-normal text-muted-foreground">
                                   {row.student.student_number}
                                 </span>
                               )}
@@ -422,7 +456,9 @@ export function AttendancePage() {
                               )}
                             </Td>
                             <Td className="text-xs text-muted-foreground">
-                              {formatLongDate(row.checked_in_at)}
+                              <span className="whitespace-nowrap">
+                                {formatDate(row.checked_in_at)}, {formatTime(row.checked_in_at)}
+                              </span>
                             </Td>
                             {isStaff && (
                               <Td className="text-right">
@@ -447,6 +483,9 @@ export function AttendancePage() {
           }}
         />
       )}
+
+        </div>
+      </div>
 
       {recordOpen && eventId !== null && (
         <RecordDialog

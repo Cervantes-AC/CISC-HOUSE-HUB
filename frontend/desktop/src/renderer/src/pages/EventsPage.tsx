@@ -1,3 +1,4 @@
+import { HouseBadge } from "../components/HouseBadge";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   DesktopEvent,
@@ -298,7 +299,7 @@ export function EventsPage({ canManage }: EventsPageProps) {
                   <td>{item.title}</td>
                   <td>{item.venue_name}</td>
                   <td>{new Date(item.starts_at).toLocaleString()} – {new Date(item.ends_at).toLocaleString()}</td>
-                  <td>{item.houses?.map((house) => house.name).join(", ") || "—"}</td>
+                  <td>{item.houses?.length ? <span className="house-list">{item.houses.map((house) => <HouseBadge key={house.id} name={house.name} colorHex={house.color_hex} />)}</span> : "—"}</td>
                   <td>{item.status}</td>
                   <td className="student-row-actions">
                     {canManage && <button className="quiet-button" type="button" onClick={() => openEdit(item)}>Edit</button>}

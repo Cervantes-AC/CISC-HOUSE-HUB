@@ -1,3 +1,4 @@
+import { HouseBadge } from "../components/HouseBadge";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   DesktopStudent,
@@ -305,7 +306,7 @@ export function StudentsPage({
                     <td>{student.student_number}</td>
                     <td>{student.full_name}</td>
                     <td>{student.course} · Year {student.year_level}</td>
-                    <td>{student.house?.house_name ?? "Unassigned"}</td>
+                    <td>{student.house?.house_name ? <HouseBadge name={student.house.house_name} /> : "Unassigned"}</td>
                     <td>{student.is_active ? "Active" : "Inactive"}</td>
                     <td className="student-row-actions">
                       {canUpdate && <button className="quiet-button" type="button" onClick={() => startEdit(student)}>Edit</button>}

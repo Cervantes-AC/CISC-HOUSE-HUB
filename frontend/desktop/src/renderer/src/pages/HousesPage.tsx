@@ -1,3 +1,4 @@
+import { houseBrand } from "../components/branding";
 import { useEffect, useState, type FormEvent } from "react";
 import type { DesktopHouse, DesktopHouseInput } from "../../../shared/api";
 
@@ -206,9 +207,18 @@ export function HousesPage({
         <>
           <div className="house-grid">
             {houses.map((house) => (
-              <article className="house-card" key={house.id} style={{ borderTopColor: house.color_hex }}>
-                <div className="house-card-heading">
-                  <span className="house-color-chip" style={{ backgroundColor: house.color_hex }} aria-hidden="true" />
+              <article className="house-card" key={house.id}>
+                <div
+                  className="house-card-cloth"
+                  style={{ backgroundColor: houseBrand(house.name)?.color ?? house.color_hex }}
+                >
+                  {houseBrand(house.name) && (
+                    <img
+                      className="house-crest"
+                      src={houseBrand(house.name)!.crest}
+                      alt={houseBrand(house.name)!.crestAlt}
+                    />
+                  )}
                   <h2>{house.name}</h2>
                   <span className="house-hex">{house.color_hex}</span>
                 </div>

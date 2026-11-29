@@ -1,3 +1,5 @@
+import { HouseBadge } from "../components/HouseBadge";
+import { houseBrand } from "../components/branding";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   DesktopAttendanceReport,
@@ -148,12 +150,12 @@ export function ReportsPage() {
             <>
               <p className="report-generated">Generated {new Date(membership.meta.generated_at).toLocaleString()} · {membership.meta.total} active assigned students</p>
               <div className="report-summary-grid">
-                {membership.meta.houses.map((house) => <article className="report-summary-card" key={house.house_id}><span>{house.name}</span><strong>{house.members}</strong><small>active members</small></article>)}
+                {membership.meta.houses.map((house) => <article className="report-summary-card house-edge" key={house.house_id} style={{ borderTopColor: houseBrand(house.name)?.color }}><span>{house.name}</span><strong>{house.members}</strong><small>active members</small></article>)}
               </div>
               <div className="student-table-wrap">
                 <table className="student-table">
                   <thead><tr><th>Student</th><th>Student number</th><th>Course</th><th>Year</th><th>House</th></tr></thead>
-                  <tbody>{membership.data.map((student) => <tr key={student.id}><td>{student.full_name}</td><td>{student.student_number}</td><td>{student.course}</td><td>{student.year_level}</td><td>{student.house?.house_name ?? "Unassigned"}</td></tr>)}</tbody>
+                  <tbody>{membership.data.map((student) => <tr key={student.id}><td>{student.full_name}</td><td>{student.student_number}</td><td>{student.course}</td><td>{student.year_level}</td><td>{student.house?.house_name ? <HouseBadge name={student.house.house_name} /> : "Unassigned"}</td></tr>)}</tbody>
                 </table>
               </div>
               {membership.data.length === 0 && <p className="module-state">No active assigned students match these filters.</p>}
@@ -188,12 +190,12 @@ export function ReportsPage() {
                 <article className="report-summary-card"><span>Attendance records</span><strong>{attendance.summary.records}</strong></article>
               </div>
               <div className="module-subheading"><h2>Check-ins by house</h2></div>
-              {attendance.per_house.length === 0 ? <p className="module-state">No attendance records match this range and filters.</p> : <div className="student-table-wrap"><table className="student-table"><thead><tr><th>House</th><th>Check-ins</th></tr></thead><tbody>{attendance.per_house.map((house) => <tr key={house.house_id}><td>{house.name}</td><td>{house.records}</td></tr>)}</tbody></table></div>}
+              {attendance.per_house.length === 0 ? <p className="module-state">No attendance records match this range and filters.</p> : <div className="student-table-wrap"><table className="student-table"><thead><tr><th>House</th><th>Check-ins</th></tr></thead><tbody>{attendance.per_house.map((house) => <tr key={house.house_id}><td><HouseBadge name={house.name} /></td><td>{house.records}</td></tr>)}</tbody></table></div>}
               <div className="module-subheading report-events-heading"><h2>Event details</h2></div>
               {attendance.events.map((item) => (
                 <article className="report-event-card" key={item.event_id}>
                   <div className="report-event-heading"><div><h3>{item.title}</h3><span>{new Date(item.starts_at).toLocaleString()} · {item.status}</span></div><strong>{item.records} records · {item.distinct_students} students</strong></div>
-                  {item.houses.length > 0 && <div className="student-table-wrap"><table className="student-table"><thead><tr><th>House</th><th>Present</th><th>Expected at event</th><th>Rate</th></tr></thead><tbody>{item.houses.map((house) => <tr key={house.house_id}><td>{house.name}</td><td>{house.present}</td><td>{house.expected_members}</td><td>{house.attendance_rate_pct === null ? "—" : `${house.attendance_rate_pct}%`}</td></tr>)}</tbody></table></div>}
+                  {item.houses.length > 0 && <div className="student-table-wrap"><table className="student-table"><thead><tr><th>House</th><th>Present</th><th>Expected at event</th><th>Rate</th></tr></thead><tbody>{item.houses.map((house) => <tr key={house.house_id}><td><HouseBadge name={house.name} /></td><td>{house.present}</td><td>{house.expected_members}</td><td>{house.attendance_rate_pct === null ? "—" : `${house.attendance_rate_pct}%`}</td></tr>)}</tbody></table></div>}
                 </article>
               ))}
             </>

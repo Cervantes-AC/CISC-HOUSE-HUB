@@ -1,3 +1,4 @@
+import { HouseBadge } from "../components/HouseBadge";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   DesktopHouse,
@@ -219,7 +220,7 @@ export function AssignmentsPage({ canCreate }: AssignmentsPageProps) {
               {history.map((assignment) => (
                 <li key={assignment.id} className={assignment.is_current ? "is-current" : ""}>
                   <div className="assignment-entry-heading">
-                    <strong>{assignment.house_name ?? `House ${assignment.house_id}`}</strong>
+                    <strong><HouseBadge name={assignment.house_name ?? `House ${assignment.house_id}`} /></strong>
                     <span>{assignment.is_current ? "Current" : "Previous"}</span>
                   </div>
                   <p>{assignment.assigned_at ? new Date(assignment.assigned_at).toLocaleDateString() : "Date unavailable"}</p>

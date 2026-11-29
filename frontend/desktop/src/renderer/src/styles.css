@@ -272,6 +272,7 @@ h3 {
 
 .app-main--wide {
   display: block;
+  place-items: stretch;
   min-height: 0;
   padding: 0;
 }
@@ -1634,6 +1635,15 @@ input[type="radio"] {
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.house-list {
+  display: inline-flex;
+  gap: 12px;
+}
+
+.house-edge {
+  border-top-width: 4px;
 }
 
 /* ─── House standards (as on web) ─── */

@@ -1,3 +1,5 @@
+import { HouseBadge } from "../components/HouseBadge";
+import { houseBrand } from "../components/branding";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   DesktopAttendanceRecord,
@@ -142,7 +144,7 @@ export function AttendancePage({ canManage }: AttendancePageProps) {
         <div className="attendance-summary" aria-label="Attendance by house">
           {selectedEvent?.houses?.map((house) => {
             const count = summary.by_house.find((row) => row.house_id === house.id)?.present ?? 0;
-            return <div key={house.id}><span>{house.name}</span><strong>{count}</strong></div>;
+            return <div key={house.id} style={{ borderLeftColor: houseBrand(house.name)?.color ?? house.color_hex }}><span>{house.name}</span><strong>{count}</strong></div>;
           })}
         </div>
       )}
@@ -185,7 +187,7 @@ export function AttendancePage({ canManage }: AttendancePageProps) {
             <tbody>{records.map((record) => (
               <tr key={record.id}>
                 <td>{record.student?.name ?? `Student ${record.student_id}`} · {record.student?.student_number ?? "—"}</td>
-                <td>{record.house?.name ?? `House ${record.house_id}`}</td>
+                <td><HouseBadge name={record.house?.name ?? `House ${record.house_id}`} colorHex={record.house?.color_hex} /></td>
                 <td>{record.method ?? "—"}</td>
                 <td>{record.checked_in_at ? new Date(record.checked_in_at).toLocaleString() : "—"}</td>
                 <td>{record.manual_reason ?? "—"}</td>

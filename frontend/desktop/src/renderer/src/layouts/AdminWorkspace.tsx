@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { LogOut } from "lucide-react";
 import type { DesktopPermission, DesktopUser } from "../../../shared/api";
-import { getVisibleAdminNavigation } from "../components/adminNavigation";
+import { getVisibleAdminNavigation, NAVIGATION_GROUPS } from "../components/adminNavigation";
+import { CiscLogo } from "../components/CiscLogo";
+import { HouseRibbon } from "../components/HouseRibbon";
 import { AssignmentsPage } from "../pages/AssignmentsPage";
 import { AnnouncementsPage } from "../pages/AnnouncementsPage";
 import { AuditLogsPage } from "../pages/AuditLogsPage";
@@ -43,31 +46,50 @@ export function AdminWorkspace({
   return (
     <div className="admin-workspace">
       <aside className="workspace-sidebar">
-        <div className="workspace-identity">
-          <span className="workspace-user">{user.full_name}</span>
-          <span className="workspace-email">{user.email}</span>
+        <HouseRibbon />
+        <div className="workspace-brand">
+          <CiscLogo size={36} />
+          <span className="brand-name">CISC House Hub</span>
         </div>
         <nav aria-label="Administrator sections">
-          <ul>
-            {navigation.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className={`workspace-nav-item${item.id === activeItem.id ? " is-active" : ""}`}
-                  aria-current={item.id === activeItem.id ? "page" : undefined}
-                  onClick={() => setActiveSection(item.id)}
-                >
-                  {item.label}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {NAVIGATION_GROUPS.map((group) => {
+            const items = navigation.filter((item) => item.group === group);
+            if (items.length === 0) return null;
+            return (
+              <div key={group}>
+                <p className="workspace-nav-group">{group}</p>
+                <ul>
+                  {items.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={`workspace-nav-item${item.id === activeItem.id ? " is-active" : ""}`}
+                        aria-current={item.id === activeItem.id ? "page" : undefined}
+                        onClick={() => setActiveSection(item.id)}
+                      >
+                        <item.icon className="workspace-nav-icon" aria-hidden="true" />
+                        {item.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
-        <button className="workspace-signout" type="button" onClick={onLogout}>
-          Sign out
-        </button>
+        <div className="workspace-account">
+          <div className="workspace-identity">
+            <span className="workspace-user" title={user.full_name}>{user.full_name}</span>
+            <span className="workspace-email" title={user.email}>{user.email}</span>
+          </div>
+          <button className="workspace-signout" type="button" onClick={onLogout}>
+            <LogOut className="workspace-nav-icon" aria-hidden="true" />
+            Sign out
+          </button>
+        </div>
       </aside>
       <div className="workspace-content">
+        <p className="workspace-topbar">{activeItem.label}</p>
         {activeItem.id === "students" ? (
           <StudentsPage
             canCreate={permissions.includes("students.create")}

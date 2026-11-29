@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HouseMark } from "../components/HouseMark";
+import { CiscLogo } from "../components/CiscLogo";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -9,19 +9,20 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, version, wide = false }: AppLayoutProps) {
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="brand">
-          <div className="brand-mark">
-            <HouseMark />
+    <div className={`app-shell${wide ? " app-shell--wide" : ""}`}>
+      {/* The signed-in workspace carries the brand in its sidebar. */}
+      {!wide && (
+        <header className="app-header">
+          <div className="brand">
+            <CiscLogo size={32} decorative />
+            <span className="brand-name">CISC House Hub</span>
           </div>
-          <span className="brand-name">CISC House Hub</span>
-        </div>
-        <div className="header-label">
-          <span className="status-dot" />
-          ADMIN DESKTOP
-        </div>
-      </header>
+          <div className="header-label">
+            <span className="status-dot" />
+            ADMIN DESKTOP
+          </div>
+        </header>
+      )}
 
       <main className={`app-main${wide ? " app-main--wide" : ""}`}>{children}</main>
 

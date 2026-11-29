@@ -3,7 +3,8 @@ import type {
   ApiConnectionStatus,
   DesktopLoginResult,
 } from "../../../shared/api";
-import { HouseMark } from "../components/HouseMark";
+import { CiscLogo } from "../components/CiscLogo";
+import { HouseRibbon } from "../components/HouseRibbon";
 
 interface LoginPageProps {
   apiStatus: ApiConnectionStatus;
@@ -82,8 +83,9 @@ export function LoginPage({
 
   return (
     <section className="login-card" aria-labelledby="login-title">
+      <HouseRibbon />
       <div className="welcome-icon">
-        <HouseMark />
+        <CiscLogo size={72} />
       </div>
       <p className="eyebrow">COLLEGE HOUSE MANAGEMENT SYSTEM</p>
       <h1 id="login-title">Administrator Portal</h1>

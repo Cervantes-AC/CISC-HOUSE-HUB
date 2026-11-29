@@ -1,4 +1,5 @@
-import { HouseMark } from "../components/HouseMark";
+import { CiscLogo } from "../components/CiscLogo";
+import { HouseRibbon } from "../components/HouseRibbon";
 import {
   getVisibleAdminNavigation,
 } from "../components/adminNavigation";
@@ -27,8 +28,9 @@ export function WelcomePage({
 
   return (
     <section className="welcome-card" aria-labelledby="welcome-title">
+      <HouseRibbon />
       <div className="welcome-icon">
-        <HouseMark />
+        <CiscLogo size={72} />
       </div>
       <p className="eyebrow">ADMINISTRATOR WORKSPACE</p>
       <h1 id="welcome-title">Welcome, {user.full_name}</h1>

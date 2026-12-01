@@ -18,16 +18,16 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: announcements.store
@@ -40,17 +40,17 @@ paths:
             schema:
               $ref: '#/components/schemas/StoreAnnouncementRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/announcements/{announcement}':
     get:
@@ -66,17 +66,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     put:
       operationId: announcements.update
@@ -96,19 +96,19 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateAnnouncementRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/announcements/{announcement}/publish':
     post:
@@ -124,17 +124,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/announcements/{announcement}/archive':
     post:
@@ -150,17 +150,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/events/{event}/attendance':
     get:
@@ -176,22 +176,21 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: attendance.store
-      summary: 'Manual attendance record by an admin or officer'
       tags:
         - Attendance
       parameters:
@@ -209,13 +208,13 @@ paths:
             schema:
               $ref: '#/components/schemas/RecordAttendanceRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -227,13 +226,13 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/events/{event}/attendance/summary':
     get:
@@ -250,17 +249,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/attendance/verify:
     post:
@@ -275,18 +274,48 @@ paths:
             schema:
               $ref: '#/components/schemas/QrCheckInRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
+  /v1/attendance/mine:
+    get:
+      operationId: attendance.mine
+      summary: 'Manual attendance record by an admin or officer'
+      tags:
+        - Attendance
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          description: 'An error'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                    examples:
+                      - 'Only students have attendance of their own.'
+                required:
+                  - message
+        401:
+          $ref: '#/components/responses/AuthenticationException'
   '/v1/attendance/{attendance}':
     delete:
       operationId: attendance.destroy
@@ -309,15 +338,15 @@ paths:
             type: string
             maxLength: 300
       responses:
-        '204':
+        204:
           description: 'No content'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/audit-logs:
     get:
@@ -325,16 +354,16 @@ paths:
       tags:
         - AuditLog
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/audit-logs/{auditLog}':
     get:
@@ -350,17 +379,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/auth/login:
     post:
@@ -375,13 +404,28 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        403:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'Student accounts cannot sign in to the web app. Please use the mobile app.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        401:
           description: ''
           content:
             application/json:
@@ -396,7 +440,7 @@ paths:
                 required:
                   - message
                   - errors
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
   /v1/auth/token:
     post:
@@ -411,13 +455,13 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           description: ''
           content:
             application/json:
@@ -432,7 +476,7 @@ paths:
                 required:
                   - message
                   - errors
-        '401':
+        401:
           description: ''
           content:
             application/json:
@@ -447,7 +491,7 @@ paths:
                 required:
                   - message
                   - errors
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
     delete:
       operationId: auth.revokeToken
@@ -455,9 +499,9 @@ paths:
       tags:
         - Auth
       responses:
-        '204':
+        204:
           description: 'No content'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/auth/register:
     post:
@@ -473,13 +517,13 @@ paths:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
   /v1/auth/forgot-password:
     post:
@@ -494,13 +538,13 @@ paths:
             schema:
               $ref: '#/components/schemas/ForgotPasswordRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
   /v1/auth/reset-password:
     post:
@@ -515,13 +559,13 @@ paths:
             schema:
               $ref: '#/components/schemas/ResetPasswordRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
   /v1/auth/logout:
     post:
@@ -530,9 +574,9 @@ paths:
       tags:
         - Auth
       responses:
-        '204':
+        204:
           description: 'No content'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/auth/me:
     get:
@@ -541,14 +585,60 @@ paths:
       tags:
         - Auth
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
+  /v1/auth/profile:
+    patch:
+      operationId: auth.updateProfile
+      summary: "PATCH /api/v1/auth/profile — change the signed-in user's own display name"
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/auth/change-password:
+    post:
+      operationId: auth.changePassword
+      summary: 'POST /api/v1/auth/change-password — needs the current password; signs out other devices'
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
   /v1/desktop/auth/login:
     post:
       operationId: desktopAuth.login
@@ -561,13 +651,13 @@ paths:
             schema:
               $ref: '#/components/schemas/DesktopLoginRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           description: ''
           content:
             application/json:
@@ -582,7 +672,7 @@ paths:
                 required:
                   - message
                   - errors
-        '401':
+        401:
           description: ''
           content:
             application/json:
@@ -597,7 +687,7 @@ paths:
                 required:
                   - message
                   - errors
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
   /v1/desktop/auth/me:
     get:
@@ -605,13 +695,13 @@ paths:
       tags:
         - DesktopAuth
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           description: ''
           content:
             application/json:
@@ -626,7 +716,7 @@ paths:
                 required:
                   - message
                   - errors
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/desktop/auth/logout:
     post:
@@ -634,9 +724,9 @@ paths:
       tags:
         - DesktopAuth
       responses:
-        '204':
+        204:
           description: 'No content'
-        '403':
+        403:
           description: ''
           content:
             application/json:
@@ -651,7 +741,7 @@ paths:
                 required:
                   - message
                   - errors
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/events:
     get:
@@ -659,16 +749,16 @@ paths:
       tags:
         - Event
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: events.store
@@ -681,17 +771,17 @@ paths:
             schema:
               $ref: '#/components/schemas/StoreEventRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/events/{event}':
     get:
@@ -707,17 +797,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     put:
       operationId: events.update
@@ -737,19 +827,19 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateEventRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
     delete:
       operationId: events.destroy
@@ -764,9 +854,9 @@ paths:
           schema:
             type: integer
       responses:
-        '204':
+        204:
           description: 'No content'
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -778,11 +868,11 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/events/{event}/status':
     patch:
@@ -805,13 +895,13 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateEventStatusRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -823,13 +913,13 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/events/{event}/qr-token':
     get:
@@ -846,17 +936,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/health:
     get:
@@ -864,7 +954,7 @@ paths:
       tags:
         - Health
       responses:
-        '200':
+        200:
           description: '`HealthResource`'
           content:
             application/json:
@@ -877,11 +967,11 @@ paths:
                   - data
   /health:
     get:
-      operationId: v1.health_71
+      operationId: v1.health_74
       tags:
         - Health
       responses:
-        '200':
+        200:
           description: '`HealthResource`'
           content:
             application/json:
@@ -898,16 +988,16 @@ paths:
       tags:
         - House
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: houses.store
@@ -920,17 +1010,17 @@ paths:
             schema:
               $ref: '#/components/schemas/StoreHouseRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/houses/{house}':
     get:
@@ -946,17 +1036,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     put:
       operationId: houses.update
@@ -976,19 +1066,19 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateHouseRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
     delete:
       operationId: houses.destroy
@@ -1003,9 +1093,9 @@ paths:
           schema:
             type: integer
       responses:
-        '204':
+        204:
           description: 'No content'
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -1017,11 +1107,11 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/house-assignments:
     post:
@@ -1036,13 +1126,13 @@ paths:
             schema:
               $ref: '#/components/schemas/AssignHouseRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -1054,11 +1144,11 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/house-assignments/{houseAssignment}':
     get:
@@ -1074,17 +1164,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/students/{student}/house-assignments':
     get:
@@ -1101,18 +1191,18 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/notifications:
     get:
@@ -1126,15 +1216,15 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: string
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/notifications/mark-all-read:
     post:
@@ -1143,13 +1233,13 @@ paths:
       tags:
         - Notification
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/notifications/{notification}':
     get:
@@ -1165,17 +1255,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     patch:
       operationId: notification.markRead
@@ -1197,19 +1287,19 @@ paths:
             schema:
               $ref: '#/components/schemas/MarkNotificationReadRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   /v1/point-awards:
     get:
@@ -1223,16 +1313,16 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: pointAward.store
@@ -1245,17 +1335,17 @@ paths:
             schema:
               $ref: '#/components/schemas/StorePointAwardRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/point-awards/{pointAward}/void':
     post:
@@ -1278,19 +1368,19 @@ paths:
             schema:
               $ref: '#/components/schemas/VoidPointAwardRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/houses/{house}/points':
     get:
@@ -1312,15 +1402,15 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: string
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/point-rules:
     get:
@@ -1335,15 +1425,15 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: pointRule.store
@@ -1356,17 +1446,17 @@ paths:
             schema:
               $ref: '#/components/schemas/StorePointRuleRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/point-rules/{pointRule}':
     patch:
@@ -1387,19 +1477,19 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdatePointRuleRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   /v1/public/houses:
     get:
@@ -1408,7 +1498,7 @@ paths:
       tags:
         - Public
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
@@ -1421,7 +1511,7 @@ paths:
       tags:
         - Public
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
@@ -1433,13 +1523,13 @@ paths:
       tags:
         - Ranking
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/reports/membership:
     get:
@@ -1491,17 +1581,17 @@ paths:
             minimum: 1
             maximum: 100
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: string
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   /v1/reports/attendance:
     get:
@@ -1553,17 +1643,17 @@ paths:
               - manual
               - null
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   /v1/students:
     get:
@@ -1577,16 +1667,16 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: students.store
@@ -1599,17 +1689,17 @@ paths:
             schema:
               $ref: '#/components/schemas/StoreStudentRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/students/{student}':
     get:
@@ -1625,17 +1715,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     put:
       operationId: students.update
@@ -1655,19 +1745,19 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateStudentRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
     delete:
       operationId: students.destroy
@@ -1683,17 +1773,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   /v1/users:
     get:
@@ -1707,16 +1797,16 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: array
-                items: {  }
-        '403':
+                items: []
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     post:
       operationId: user.store
@@ -1730,17 +1820,17 @@ paths:
             schema:
               $ref: '#/components/schemas/StoreUserRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/users/{user}':
     get:
@@ -1756,17 +1846,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
     patch:
       operationId: user.update
@@ -1787,13 +1877,13 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdateUserRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -1805,13 +1895,13 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/users/{user}/approve':
     post:
@@ -1828,13 +1918,13 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -1846,11 +1936,11 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/users/{user}/reject':
     post:
@@ -1873,13 +1963,13 @@ paths:
             schema:
               $ref: '#/components/schemas/RejectUserRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -1891,13 +1981,13 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/users/{user}/suspend':
     post:
@@ -1920,13 +2010,13 @@ paths:
             schema:
               $ref: '#/components/schemas/SuspendUserRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -1938,13 +2028,13 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
   '/v1/users/{user}/reactivate':
     post:
@@ -1961,13 +2051,13 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -1979,11 +2069,11 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/users/{user}/send-password-reset':
     post:
@@ -2000,17 +2090,17 @@ paths:
           schema:
             type: integer
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
   '/v1/users/{user}/link-student-record':
     post:
@@ -2033,13 +2123,13 @@ paths:
             schema:
               $ref: '#/components/schemas/LinkStudentRecordRequest'
       responses:
-        '200':
+        200:
           description: ''
           content:
             application/json:
               schema:
                 type: object
-        '409':
+        409:
           description: Conflict
           content:
             application/json:
@@ -2051,13 +2141,13 @@ paths:
                     description: 'Error overview.'
                 required:
                   - message
-        '404':
+        404:
           $ref: '#/components/responses/ModelNotFoundException'
-        '401':
+        401:
           $ref: '#/components/responses/AuthenticationException'
-        '422':
+        422:
           $ref: '#/components/responses/ValidationException'
-        '403':
+        403:
           $ref: '#/components/responses/AuthorizationException'
 components:
   schemas:
@@ -2078,6 +2168,21 @@ components:
         - student_id
         - house_id
       title: AssignHouseRequest
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          maxLength: 4096
+        password:
+          type: string
+        password_confirmation:
+          type: string
+      required:
+        - current_password
+        - password
+        - password_confirmation
+      title: ChangePasswordRequest
     DesktopLoginRequest:
       type: object
       properties:
@@ -2219,11 +2324,15 @@ components:
           minLength: 6
           maxLength: 64
         latitude:
-          type: number
+          type:
+            - number
+            - 'null'
           minimum: -90
           maximum: 90
         longitude:
-          type: number
+          type:
+            - number
+            - 'null'
           minimum: -180
           maximum: 180
         gps_accuracy:
@@ -2235,8 +2344,6 @@ components:
       required:
         - event_id
         - token
-        - latitude
-        - longitude
       title: QrCheckInRequest
     RecordAttendanceRequest:
       type: object
@@ -2678,6 +2785,17 @@ components:
         is_active:
           type: boolean
       title: UpdatePointRuleRequest
+    UpdateProfileRequest:
+      type: object
+      description: "A signed-in person's own editable details. The email and role are not among them."
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+      required:
+        - full_name
+      title: UpdateProfileRequest
     UpdateStudentRequest:
       type: object
       description: "Validates updates to a student record (PATCH/PUT /api/v1/students/{student}).\nFields are optional; the controller reconciles is_active with deactivated_at\nso the students_deactivation_consistent CHECK is never violated."

@@ -1,0 +1,4 @@
+# Entry point so `docker compose up -d --build` works from the repository root.
+# The real stack is infra/docker-compose.yml; CI and deploys keep using that file directly.
+include:
+  - path: infra/docker-compose.yml

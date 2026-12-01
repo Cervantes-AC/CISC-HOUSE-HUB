@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { ConfirmPrompt, Notice, Page, ReasonPrompt, Row, TextField, useAction } from '../components/form';
+import { ConfirmPrompt, Notice, Page, ReasonPrompt, Row, TextField, DateTimeField, useAction } from '../components/form';
 import { Button, Card, EmptyState, ErrorState, Loading, StatusBadge } from '../components/ui';
 import { buildAnnouncement, buildAward, buildEventBody, checkReason, formatManilaInput } from '../forms';
 import { formatDateTime } from '../format';
@@ -55,9 +55,6 @@ function EventForm({ houseId, event, onDone, onBack }: { houseId: number; event:
     venue: event?.venue_name ?? '',
     startsAt: event ? formatManilaInput(event.starts_at) : '',
     endsAt: event ? formatManilaInput(event.ends_at) : '',
-    latitude: event?.venue_latitude != null ? String(event.venue_latitude) : '',
-    longitude: event?.venue_longitude != null ? String(event.venue_longitude) : '',
-    radius: event?.geofence_radius_m != null ? String(event.geofence_radius_m) : '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const act = useAction();
@@ -75,13 +72,8 @@ function EventForm({ houseId, event, onDone, onBack }: { houseId: number; event:
     <Page title={event ? 'Edit event' : 'New event'} onBack={onBack}>
       <TextField label="Title" value={f.title} onChangeText={set('title')} error={errors.title} />
       <TextField label="Venue" value={f.venue} onChangeText={set('venue')} error={errors.venue} />
-      <TextField label="Starts (Manila time)" value={f.startsAt} onChangeText={set('startsAt')} error={errors.startsAt} hint="2026-12-05 14:30" autoCapitalize="none" />
-      <TextField label="Ends (Manila time)" value={f.endsAt} onChangeText={set('endsAt')} error={errors.endsAt} hint="2026-12-05 16:00" autoCapitalize="none" />
-      <Text style={{ fontFamily: fonts.semibold, color: colors.mutedForeground }}>Location check (optional, all three or none)</Text>
-      <TextField label="Latitude" value={f.latitude} onChangeText={set('latitude')} error={errors.latitude} keyboardType="numbers-and-punctuation" />
-      <TextField label="Longitude" value={f.longitude} onChangeText={set('longitude')} error={errors.longitude} keyboardType="numbers-and-punctuation" />
-      <TextField label="Radius (metres)" value={f.radius} onChangeText={set('radius')} error={errors.radius} keyboardType="number-pad" />
-      {errors.geofence ? <Notice tone="err" text={errors.geofence} /> : null}
+      <DateTimeField label="Starts (Manila time)" value={f.startsAt} onChange={set('startsAt')} error={errors.startsAt} />
+      <DateTimeField label="Ends (Manila time)" value={f.endsAt} onChange={set('endsAt')} error={errors.endsAt} />
       {act.error ? <Notice tone="err" text={act.error} /> : null}
       <Button label={event ? 'Save changes' : 'Create event'} busy={act.busy} onPress={submit} />
     </Page>

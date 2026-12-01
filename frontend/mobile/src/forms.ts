@@ -30,9 +30,6 @@ export interface EventForm {
   venue: string;
   startsAt: string;
   endsAt: string;
-  latitude: string;
-  longitude: string;
-  radius: string;
 }
 
 export interface EventBody {
@@ -41,9 +38,6 @@ export interface EventBody {
   house_ids: number[];
   starts_at: string;
   ends_at: string;
-  venue_latitude?: number;
-  venue_longitude?: number;
-  geofence_radius_m?: number;
 }
 
 export function buildEventBody(form: EventForm, houseId: number): Built<EventBody> {
@@ -55,26 +49,11 @@ export function buildEventBody(form: EventForm, houseId: number): Built<EventBod
 
   const starts = parseManilaDateTime(form.startsAt);
   const ends = parseManilaDateTime(form.endsAt);
-  if (!starts) errors.startsAt = 'Write the start as 2026-12-05 14:30.';
-  if (!ends) errors.endsAt = 'Write the end as 2026-12-05 16:00.';
+  if (!starts) errors.startsAt = 'Pick the start date and time.';
+  if (!ends) errors.endsAt = 'Pick the end date and time.';
   if (starts && ends && Date.parse(ends) <= Date.parse(starts)) errors.endsAt = 'The end must be after the start.';
 
   const body: EventBody = { title, venue_name: venue, house_ids: [houseId], starts_at: starts ?? '', ends_at: ends ?? '' };
-
-  const filled = [form.latitude, form.longitude, form.radius].filter((v) => v.trim() !== '');
-  if (filled.length > 0 && filled.length < 3) {
-    errors.geofence = 'Give all three: latitude, longitude and radius, or leave all three empty.';
-  } else if (filled.length === 3) {
-    const [lat, lon, radius] = [Number(form.latitude), Number(form.longitude), Number(form.radius)];
-    if (!Number.isFinite(lat) || lat < -90 || lat > 90) errors.latitude = 'Latitude is between -90 and 90.';
-    if (!Number.isFinite(lon) || lon < -180 || lon > 180) errors.longitude = 'Longitude is between -180 and 180.';
-    if (!Number.isInteger(radius) || radius < 10 || radius > 5000) errors.radius = 'The radius is a whole number between 10 and 5000 metres.';
-    if (!errors.latitude && !errors.longitude && !errors.radius) {
-      body.venue_latitude = lat;
-      body.venue_longitude = lon;
-      body.geofence_radius_m = radius;
-    }
-  }
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, body };
 }

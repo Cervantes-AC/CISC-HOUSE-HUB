@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import type { KeyboardTypeOptions } from 'react-native';
 import { Button } from './ui';
 import { colors, fonts, radius } from '../theme';
@@ -42,6 +43,33 @@ export function TextField({
         style={[styles.input, multiline && styles.multiline, error ? styles.inputError : null]}
       />
       {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+/** Value is "YYYY-MM-DD HH:mm" (the Manila wall-clock the forms already use); the picker edits it as plain local fields. */
+export function DateTimeField({ label, value, onChange, error }: { label: string; value: string; onChange: (v: string) => void; error?: string }) {
+  const [iosOpen, setIosOpen] = useState(false);
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(value);
+  const date = m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : new Date();
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  const emit = (d: Date) => onChange(`${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`);
+  const open = () => {
+    if (Platform.OS !== 'android') return setIosOpen((o) => !o);
+    // Android has no combined picker: date first, then time.
+    DateTimePickerAndroid.open({ value: date, mode: 'date', onChange: (_, d) => {
+      if (!d) return;
+      DateTimePickerAndroid.open({ value: d, mode: 'time', is24Hour: true, onChange: (__, t) => t && emit(t) });
+    } });
+  };
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={open} style={[styles.input, error ? styles.inputError : null]}>
+        <Text style={{ fontFamily: fonts.text, color: m ? colors.foreground : colors.mutedForeground }}>{m ? value : 'Pick date and time'}</Text>
+      </Pressable>
+      {iosOpen ? <DateTimePicker value={date} mode="datetime" display="inline" onChange={(_, d) => d && emit(d)} /> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
 }

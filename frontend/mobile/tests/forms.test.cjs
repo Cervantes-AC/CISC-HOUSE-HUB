@@ -49,7 +49,7 @@ test('an instant is shown back in the same form the person types', () => {
 });
 
 // ---------------------------------------------------------------- events
-const goodEvent = { title: 'House Quiz', venue: 'Commons', startsAt: '2026-12-05 14:00', endsAt: '2026-12-05 16:00', latitude: '', longitude: '', radius: '' };
+const goodEvent = { title: 'House Quiz', venue: 'Commons', startsAt: '2026-12-05 14:00', endsAt: '2026-12-05 16:00' };
 
 test('an event without a location builds a body for the officer\'s own house', () => {
   const result = forms.buildEventBody(goodEvent, 3);
@@ -58,18 +58,6 @@ test('an event without a location builds a body for the officer\'s own house', (
     title: 'House Quiz', venue_name: 'Commons', house_ids: [3],
     starts_at: '2026-12-05T06:00:00.000Z', ends_at: '2026-12-05T08:00:00.000Z',
   });
-});
-
-test('an event with a geofence needs all three location values, in range', () => {
-  const full = forms.buildEventBody({ ...goodEvent, latitude: '8.0', longitude: '125.0', radius: '60' }, 3);
-  assert.deepEqual([full.body.venue_latitude, full.body.venue_longitude, full.body.geofence_radius_m], [8, 125, 60]);
-
-  const partial = forms.buildEventBody({ ...goodEvent, latitude: '8.0' }, 3);
-  assert.equal(partial.ok, false);
-  assert.match(partial.errors.geofence, /all three/i);
-
-  assert.match(forms.buildEventBody({ ...goodEvent, latitude: '95', longitude: '125', radius: '60' }, 3).errors.latitude, /-90 and 90/);
-  assert.match(forms.buildEventBody({ ...goodEvent, latitude: '8', longitude: '125', radius: '5' }, 3).errors.radius, /10 and 5000/);
 });
 
 test('an event must have a title, a venue and an end after its start', () => {

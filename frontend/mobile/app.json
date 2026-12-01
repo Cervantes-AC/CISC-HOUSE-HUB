@@ -44,7 +44,8 @@
           "locationWhenInUsePermission": "House Hub uses your location once to confirm you are at the event venue."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "eas": {

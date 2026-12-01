@@ -149,6 +149,16 @@ export function explainFailure(error: unknown): FailureInfo {
     if (error.status === 0) {
       return { title: 'No connection', message: error.message, canRetry: true, tone: 'error' };
     }
+    // Success status but an unreadable reply: the check-in may well have been saved.
+    if (error.status >= 200 && error.status < 300) {
+      return {
+        title: 'Check-in not confirmed',
+        message:
+          'The reply arrived incomplete, so your check-in may have gone through. Try again: if you are already checked in, the app will say so.',
+        canRetry: true,
+        tone: 'info',
+      };
+    }
     if (error.status === 403) {
       return {
         title: 'Students only',

@@ -10,6 +10,7 @@ import type {
   DesktopMembershipReportQuery,
 } from "../../../shared/api";
 import { allPages } from "../../../shared/allPages";
+import { AiSummaryPanel } from "../components/AiSummaryPanel";
 
 type ReportTab = "membership" | "attendance";
 
@@ -131,6 +132,7 @@ export function ReportsPage() {
         </div>
       </header>
       {error && <p className="module-error" role="alert">{error}</p>}
+      <AiSummaryPanel key={tab} kind={tab} />
       <nav className="module-tabs" aria-label="Report types">
         <button type="button" className={tab === "membership" ? "is-active" : ""} aria-current={tab === "membership" ? "page" : undefined} onClick={() => setTab("membership")}>Membership</button>
         <button type="button" className={tab === "attendance" ? "is-active" : ""} aria-current={tab === "attendance" ? "page" : undefined} onClick={() => setTab("attendance")}>Attendance</button>

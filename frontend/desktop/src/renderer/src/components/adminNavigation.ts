@@ -9,6 +9,7 @@ import {
   Megaphone,
   Plus,
   ScrollText,
+  TrendingUp,
   UserCog,
   UserRound,
   Users,
@@ -22,6 +23,7 @@ export interface AdminNavigationItem {
   id:
     | "dashboard"
     | "notifications"
+    | "analytics"
     | "profile"
     | "students"
     | "houses"
@@ -52,6 +54,7 @@ export const ADMIN_NAVIGATION_ITEMS: readonly AdminNavigationItem[] = [
   { id: "attendance", label: "Attendance", permission: "attendance.view", group: "Records", icon: ClipboardList },
   { id: "announcements", label: "Announcements", permission: "announcements.view", group: "Communication", icon: Megaphone },
   { id: "reports", label: "Reports", permission: "reports.view", group: "Administration", icon: BarChart3 },
+  { id: "analytics", label: "Analytics", permission: "reports.view", group: "Administration", icon: TrendingUp },
   { id: "audit-logs", label: "Audit Logs", permission: "audit_logs.view", group: "Administration", icon: ScrollText },
   { id: "users", label: "User Accounts", permission: "users.view", group: "Administration", icon: UserCog },
   { id: "profile", label: "Profile", permission: null, group: "Account", icon: UserRound },

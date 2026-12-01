@@ -48,6 +48,10 @@ import type {
   DesktopLoginResult,
   DesktopNotification,
   DesktopNotificationListResponse,
+  DesktopAiSummary,
+  DesktopAnalytics,
+  DesktopAnalyticsRequest,
+  DesktopSummaryRequest,
   DesktopNotificationQuery,
   DesktopPasswordChange,
   DesktopStudentLinkInput,
@@ -646,6 +650,37 @@ ipcMain.handle(
       }
       return response.data;
     });
+  },
+);
+
+ipcMain.handle(
+  "analytics:overview",
+  (event, ...args: unknown[]): Promise<DesktopAnalytics> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isAnalyticsRequest(args[0])) throw new Error("Invalid analytics request.");
+    return getApiClient().get<unknown>(`/analytics?days=${args[0].days}`).then((response) => {
+      if (typeof response !== "object" || response === null || !("data" in response) || !isAnalytics(response.data)) {
+        throw new ApiResponseError("The API returned invalid analytics.");
+      }
+      return response.data;
+    }).catch(explain);
+  },
+);
+
+// A model on a small server can take a while; the normal request limit would cut it off.
+const AI_SUMMARY_TIMEOUT_MS = 90_000;
+
+ipcMain.handle(
+  "reports:summary",
+  (event, ...args: unknown[]): Promise<DesktopAiSummary> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isSummaryRequest(args[0])) throw new Error("Invalid summary request.");
+    return getApiClient().postSlow<unknown>("/reports/summary", args[0], AI_SUMMARY_TIMEOUT_MS).then((response) => {
+      if (typeof response !== "object" || response === null || !("data" in response) || !isAiSummary(response.data)) {
+        throw new ApiResponseError("The API returned an invalid summary.");
+      }
+      return response.data;
+    }).catch(explain);
   },
 );
 
@@ -1328,6 +1363,46 @@ function isNotificationList(value: unknown): value is DesktopNotificationListRes
     "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
     "total" in value.meta && Number.isSafeInteger(value.meta.total) &&
     "unread_count" in value.meta && Number.isSafeInteger(value.meta.unread_count)
+  );
+}
+
+function isAnalyticsRequest(value: unknown): value is DesktopAnalyticsRequest {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return Object.keys(input).join() === "days" && Number.isSafeInteger(input.days) && Number(input.days) >= 7 && Number(input.days) <= 365;
+}
+
+function isSummaryRequest(value: unknown): value is DesktopSummaryRequest {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).sort().join() === "days,kind" &&
+    ["attendance", "membership", "analytics"].includes(String(input.kind)) &&
+    Number.isSafeInteger(input.days) && Number(input.days) >= 7 && Number(input.days) <= 365
+  );
+}
+
+function isAnalytics(value: unknown): value is DesktopAnalytics {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  const totals = v.totals as Record<string, unknown> | undefined;
+  return (
+    typeof totals === "object" && totals !== null &&
+    ["members", "events", "check_ins", "points", "check_in_attempts", "rejected_attempts"].every((k) => Number.isSafeInteger(totals[k])) &&
+    Array.isArray(v.houses) && v.houses.every((h) => typeof h === "object" && h !== null && typeof (h as { name?: unknown }).name === "string") &&
+    Array.isArray(v.weekly_check_ins) && Array.isArray(v.top_events) && Array.isArray(v.rejections) &&
+    typeof v.methods === "object" && v.methods !== null
+  );
+}
+
+function isAiSummary(value: unknown): value is DesktopAiSummary {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.ai_available === "boolean" && typeof v.notice === "string" &&
+    (v.summary === null || typeof v.summary === "string") &&
+    (v.model === null || typeof v.model === "string") &&
+    Array.isArray(v.insights) && v.insights.every((line) => typeof line === "string")
   );
 }
 

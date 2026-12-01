@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuditLogController;
@@ -218,6 +219,11 @@ Route::middleware(['auth:sanctum', 'active', 'mobile.access'])->group(function (
         ->middleware('desktop.permission:reports.view');
     Route::get('reports/attendance', [ReportController::class, 'attendance'])
         ->middleware('desktop.permission:reports.view');
+    // Administrators only (checked in the controller): analytics and AI summaries.
+    Route::get('analytics', [AnalyticsController::class, 'overview'])
+        ->middleware('desktop.permission:reports.view');
+    Route::post('reports/summary', [AnalyticsController::class, 'summary'])
+        ->middleware(['desktop.permission:reports.view', 'throttle:ai-summary']);
     Route::get('audit-logs', [AuditLogController::class, 'index'])
         ->middleware('desktop.permission:audit_logs.view');
     Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show'])

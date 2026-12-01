@@ -28,6 +28,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // AI report summaries run on a free open-weight model in our own Ollama container.
+    'ollama' => [
+        'enabled' => (bool) env('OLLAMA_ENABLED', true),
+        'url' => env('OLLAMA_URL', 'http://ollama:11434'),
+        'model' => env('OLLAMA_MODEL', 'llama3.2:1b'),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 60),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

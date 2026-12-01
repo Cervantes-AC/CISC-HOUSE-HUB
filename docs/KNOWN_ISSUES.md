@@ -37,3 +37,5 @@ Open items from the audit. "Code review" means it was read in the code and not r
 
 - Web attendance list and manual-entry student picker load every page, not only the first 100 (was issue 8).
 - Deleting an event with check-in attempts or point awards, or a house with an officer, events, points or announcements, returns 409 instead of failing in the database.
+- AI summaries were tested with a faked model only. They have not been run against a real Ollama container, so the wording quality and the response time on the host laptop are unknown. The model can still misread the figures; the page labels its text as machine-written and shows the calculated findings beside it.
+- The AI summary has no measured accuracy yet (course requirement T5 asks for a metric and test set).

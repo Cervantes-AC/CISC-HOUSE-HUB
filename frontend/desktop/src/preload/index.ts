@@ -33,6 +33,10 @@ import type {
   DesktopLinkedStudent,
   DesktopNotification,
   DesktopNotificationListResponse,
+  DesktopAiSummary,
+  DesktopAnalytics,
+  DesktopAnalyticsRequest,
+  DesktopSummaryRequest,
   DesktopNotificationQuery,
   DesktopPasswordChange,
   DesktopStudentLinkInput,
@@ -149,6 +153,10 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("audit-logs:list", query) as Promise<DesktopAuditLogListResponse>,
     getAuditLog: (id: number) =>
       ipcRenderer.invoke("audit-logs:show", id) as Promise<DesktopAuditLog>,
+    getAnalytics: (request: DesktopAnalyticsRequest) =>
+      ipcRenderer.invoke("analytics:overview", request) as Promise<DesktopAnalytics>,
+    summarizeReport: (request: DesktopSummaryRequest) =>
+      ipcRenderer.invoke("reports:summary", request) as Promise<DesktopAiSummary>,
     listNotifications: (query: DesktopNotificationQuery) =>
       ipcRenderer.invoke("notifications:list", query) as Promise<DesktopNotificationListResponse>,
     markNotificationRead: (id: number) =>

@@ -47,6 +47,8 @@ All clients read and write the same database through the API. There is no real-t
 | Manual attendance | Yes | Officers record and correct; students see their own history | Yes |
 | Points and rules | Yes | Rankings; officers award and void for their house; house ledger for all | Yes |
 | Reports | Yes, with CSV export | No | Yes |
+| Analytics (administrators) | Yes | No | Yes |
+| AI report summary (administrators) | Yes | No | Yes |
 | User administration | Yes | No | Yes, including linking a student record |
 | Announcements | Yes | Read; officers write, publish and archive | Yes |
 | Notification inbox | Yes | Yes | Yes |

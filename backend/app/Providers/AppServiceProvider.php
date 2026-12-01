@@ -67,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
         // Changing a password proves the old one, so guessing it is limited per account.
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by((string) ($request->user()?->id ?? $request->ip())));
 
+        RateLimiter::for('ai-summary', fn (Request $request) => Limit::perMinute(6)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(5)->by($emailKey($request)));

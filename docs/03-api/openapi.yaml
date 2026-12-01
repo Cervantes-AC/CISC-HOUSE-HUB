@@ -6,6 +6,81 @@ servers:
   -
     url: 'http://localhost:8090/api'
 paths:
+  /v1/analytics:
+    get:
+      operationId: analytics.overview
+      summary: 'GET /api/v1/analytics?days=30 — house comparison, weekly trend, top events, rejections'
+      tags:
+        - Analytics
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: 'An error'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                    examples:
+                      - 'Only administrators can view analytics.'
+                required:
+                  - message
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/reports/summary:
+    post:
+      operationId: analytics.summary
+      summary: 'POST /api/v1/reports/summary — an AI-written summary of one report, with a rule-based fallback'
+      tags:
+        - Analytics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - attendance
+                    - membership
+                    - analytics
+              required:
+                - kind
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: 'An error'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                    examples:
+                      - 'Only administrators can generate report summaries.'
+                required:
+                  - message
+        422:
+          $ref: '#/components/responses/ValidationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
   /v1/announcements:
     get:
       operationId: announcements.index
@@ -967,7 +1042,7 @@ paths:
                   - data
   /health:
     get:
-      operationId: v1.health_74
+      operationId: v1.health_76
       tags:
         - Health
       responses:

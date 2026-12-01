@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02: analytics and AI report summaries (administrators)
+
+| Area | Change |
+|---|---|
+| API | `GET /analytics?days=` (house comparison, weekly check-ins, best attended events, check-in methods, rejection reasons) and `POST /reports/summary` (an AI-written summary of the attendance, membership or analytics figures). Both are for administrators only. The server rebuilds the figures itself and sends only those to the model. New table `ai_generations` records every request (who, model, status, input hash, output, time). New limiter `ai-summary` (6 a minute). |
+| AI engine | A free open-weight model (`llama3.2:1b` by default) in a new `ollama` container, reached only by the API. Settings: `OLLAMA_ENABLED`, `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT`. After the first start run `docker compose exec ollama ollama pull llama3.2:1b`. If the model is off or fails, the response says so and still carries findings calculated from the data. |
+| Web | New Analytics page; AI summary panel on Reports (administrators). |
+| Desktop | New Analytics page; AI summary panel on Reports. The request limit is 90 seconds for summaries. |
+
 ## 2026-12-02: mobile and desktop reach the web's features
 
 | Area | Change |

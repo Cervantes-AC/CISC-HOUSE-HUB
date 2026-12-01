@@ -481,3 +481,49 @@ export interface DesktopPointAwardInput {
   points: number;
   remarks: string;
 }
+
+export type DesktopSummaryKind = "attendance" | "membership" | "analytics";
+
+export interface DesktopAnalyticsRequest {
+  days: number;
+}
+
+export interface DesktopAnalytics {
+  totals: {
+    members: number;
+    events: number;
+    check_ins: number;
+    points: number;
+    check_in_attempts: number;
+    rejected_attempts: number;
+  };
+  houses: {
+    house_id: number;
+    name: string;
+    members: number;
+    check_ins: number;
+    active_members: number;
+    participation_pct: number | null;
+    points: number;
+  }[];
+  weekly_check_ins: { week: string; check_ins: number }[];
+  top_events: { event_id: number; title: string; check_ins: number }[];
+  methods: Record<string, number>;
+  rejections: { reason: string; count: number }[];
+}
+
+export interface DesktopSummaryRequest {
+  kind: DesktopSummaryKind;
+  days: number;
+}
+
+export interface DesktopAiSummary {
+  kind: DesktopSummaryKind;
+  generated_at: string;
+  machine_generated: boolean;
+  ai_available: boolean;
+  model: string | null;
+  summary: string | null;
+  notice: string;
+  insights: string[];
+}

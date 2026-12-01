@@ -89,6 +89,8 @@ The "Desktop permission" column is enforced only for desktop tokens. For every c
 | GET | `/api/v1/public/rankings` | public |  |  |
 | GET | `/api/v1/rankings` | session or token | points.view |  |
 | GET | `/api/v1/reports/attendance` | session or token | reports.view |  |
+| GET | `/api/v1/analytics?days=30` | session or token, administrators only | reports.view | House comparison, weekly check-ins, top events, rejected check-in reasons. `days` is 7 to 365. |
+| POST | `/api/v1/reports/summary` | session or token, administrators only | reports.view | Body `{kind: attendance\|membership\|analytics, days}`. AI summary plus findings calculated from the data. Limited to 6 a minute. |
 | GET | `/api/v1/reports/membership` | session or token | reports.view |  |
 | GET | `/api/v1/students` | session or token | students.view |  |
 | POST | `/api/v1/students` | session or token | students.create |  |

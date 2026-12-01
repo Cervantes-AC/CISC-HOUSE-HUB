@@ -15,6 +15,7 @@ import { StatValue } from "@/components/ui/StatValue";
 import { Surface } from "@/components/ui/Surface";
 import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
 import { useAuth } from "@/features/auth/AuthContext";
+import { AiSummaryPanel } from "@/features/reports/AiSummaryPanel";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -249,6 +250,8 @@ export function ReportsPage() {
           </button>
         ))}
       </div>
+
+      {user?.role === "admin" && <AiSummaryPanel key={tab} kind={tab} />}
 
       {/* ── Filters ───────────────────────────────────────────────────── */}
       <div className="space-y-3 print:hidden">

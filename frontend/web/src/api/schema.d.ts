@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/v1/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET /api/v1/analytics?days=30 — house comparison, weekly trend, top events, rejections */
+        get: operations["analytics.overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST /api/v1/reports/summary — an AI-written summary of one report, with a rule-based fallback */
+        post: operations["analytics.summary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/announcements": {
         parameters: {
             query?: never;
@@ -77,7 +111,6 @@ export interface paths {
         };
         get: operations["attendance.index"];
         put?: never;
-        /** Manual attendance record by an admin or officer */
         post: operations["attendance.store"];
         delete?: never;
         options?: never;
@@ -117,6 +150,23 @@ export interface paths {
          *     attendance_attempts whether accepted or rejected
          */
         post: operations["attendance.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendance/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manual attendance record by an admin or officer */
+        get: operations["attendance.mine"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -198,6 +248,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * POST /api/v1/auth/token — Bearer-token sign-in for native clients.
+         *     Same credential rules as login(), but no session is started
+         */
         post: operations["auth.issueToken"];
         /** DELETE /api/v1/auth/token — sign out this device only */
         delete: operations["auth.revokeToken"];
@@ -313,10 +367,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * POST /api/v1/auth/token — Bearer-token sign-in for native clients.
-         *     Same credential rules as login(), but no session is started
-         */
+        /** PATCH /api/v1/auth/profile — change the signed-in user's own display name */
         patch: operations["auth.updateProfile"];
         trace?: never;
     };
@@ -329,6 +380,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** POST /api/v1/auth/change-password — needs the current password; signs out other devices */
         post: operations["auth.changePassword"];
         delete?: never;
         options?: never;
@@ -476,7 +528,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["v1.health_73"];
+        get: operations["v1.health_76"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1081,8 +1133,8 @@ export interface components {
         QrCheckInRequest: {
             event_id: number;
             token: string;
-            latitude: number;
-            longitude: number;
+            latitude?: number | null;
+            longitude?: number | null;
             gps_accuracy?: number | null;
         };
         /**
@@ -1434,6 +1486,84 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "analytics.overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Only administrators can view analytics.
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "analytics.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "attendance" | "membership" | "analytics";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Only administrators can generate report summaries.
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "announcements.index": {
         parameters: {
             query?: {
@@ -1706,6 +1836,41 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "attendance.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Only students have attendance of their own.
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "attendance.destroy": {
         parameters: {
             query: {
@@ -1808,6 +1973,18 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "The provided credentials are incorrect.";
+                        errors: null;
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Student accounts cannot sign in to the web app. Please use the mobile app.";
                         errors: null;
                     };
                 };
@@ -2381,7 +2558,7 @@ export interface operations {
             };
         };
     };
-    "v1.health_73": {
+    "v1.health_76": {
         parameters: {
             query?: never;
             header?: never;

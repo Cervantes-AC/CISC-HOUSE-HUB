@@ -73,6 +73,15 @@ services:
       db:
         condition: service_healthy
 
+  # Free open-weight model for AI report summaries. Only the API talks to it.
+  # First time: docker compose exec ollama ollama pull llama3.2:1b
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    # No published port: reachable only from the API over the Compose network.
+
   web:
     # Nginx with the built React app; also the reverse proxy for /api.
     build:
@@ -90,3 +99,4 @@ volumes:
   pgdata:
   storage:
   backups:
+  ollama-data:

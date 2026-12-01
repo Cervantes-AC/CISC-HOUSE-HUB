@@ -38,7 +38,7 @@ test("sidebar groups sections like the web", (t) => {
   assert.deepEqual(texts(container, ".workspace-nav-group"), ["Overview", "Records", "Communication", "Administration", "Account"]);
   assert.deepEqual(texts(container, ".workspace-sidebar nav li"), [
     "Dashboard", "Notifications", "Points", "Students", "Houses", "House assignments", "Events", "Attendance",
-    "Announcements", "Reports", "Audit Logs", "User Accounts", "Profile",
+    "Announcements", "Reports", "Analytics", "Audit Logs", "User Accounts", "Profile",
   ]);
 });
 

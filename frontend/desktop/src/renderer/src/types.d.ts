@@ -32,6 +32,10 @@ import type {
   DesktopLinkedStudent,
   DesktopNotification,
   DesktopNotificationListResponse,
+  DesktopAiSummary,
+  DesktopAnalytics,
+  DesktopAnalyticsRequest,
+  DesktopSummaryRequest,
   DesktopNotificationQuery,
   DesktopPasswordChange,
   DesktopStudentLinkInput,
@@ -102,6 +106,8 @@ declare global {
       archiveAnnouncement: (id: number) => Promise<DesktopAnnouncement>;
       listAuditLogs: (query: DesktopAuditLogQuery) => Promise<DesktopAuditLogListResponse>;
       getAuditLog: (id: number) => Promise<DesktopAuditLog>;
+      getAnalytics: (request: DesktopAnalyticsRequest) => Promise<DesktopAnalytics>;
+      summarizeReport: (request: DesktopSummaryRequest) => Promise<DesktopAiSummary>;
       listNotifications: (query: DesktopNotificationQuery) => Promise<DesktopNotificationListResponse>;
       markNotificationRead: (id: number) => Promise<DesktopNotification>;
       markAllNotificationsRead: () => Promise<void>;

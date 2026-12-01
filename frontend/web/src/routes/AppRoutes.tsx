@@ -46,6 +46,9 @@ const AnnouncementsPage = lazy(() =>
 const NotificationsPage = lazy(() =>
   import("@/pages/NotificationsPage").then((module) => ({ default: module.NotificationsPage })),
 );
+const AnalyticsPage = lazy(() =>
+  import("@/pages/AnalyticsPage").then((module) => ({ default: module.AnalyticsPage })),
+);
 const ReportsPage = lazy(() =>
   import("@/pages/ReportsPage").then((module) => ({ default: module.ReportsPage })),
 );
@@ -125,6 +128,7 @@ export function AppRoutes() {
 
             {/* Admin-only audit trail and user management */}
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+              <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="audit-logs" element={<AuditLogsPage />} />
               <Route path="users" element={<UsersPage />} />
             </Route>

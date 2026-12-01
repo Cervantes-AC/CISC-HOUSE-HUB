@@ -13,6 +13,7 @@ import { AuditLogsPage } from "../pages/AuditLogsPage";
 import { AttendancePage } from "../pages/AttendancePage";
 import { EventsPage } from "../pages/EventsPage";
 import { PointsPage } from "../pages/PointsPage";
+import { AnalyticsPage } from "../pages/AnalyticsPage";
 import { ReportsPage } from "../pages/ReportsPage";
 import { UsersPage } from "../pages/UsersPage";
 import { HousesPage } from "../pages/HousesPage";
@@ -124,6 +125,8 @@ export function AdminWorkspace({
           <AttendancePage canManage={permissions.includes("attendance.manage")} />
         ) : activeItem.id === "points" ? (
           <PointsPage canManage={permissions.includes("points.manage")} />
+        ) : activeItem.id === "analytics" ? (
+          <AnalyticsPage />
         ) : activeItem.id === "reports" ? (
           <ReportsPage />
         ) : activeItem.id === "users" ? (

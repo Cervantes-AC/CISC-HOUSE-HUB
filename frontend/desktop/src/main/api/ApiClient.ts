@@ -63,6 +63,11 @@ export class ApiClient {
     return this.request<T>("POST", path, data);
   }
 
+  /** For a request the server legitimately takes a long time to answer, such as an AI summary. */
+  postSlow<T>(path: string, data: unknown, timeoutMs: number): Promise<T> {
+    return this.request<T>("POST", path, data, undefined, true, timeoutMs);
+  }
+
   postPublic<T>(path: string, data?: unknown): Promise<T> {
     return this.request<T>("POST", path, data, undefined, false);
   }
@@ -93,6 +98,7 @@ export class ApiClient {
     data?: unknown,
     token?: string,
     useCurrentAuth = true,
+    timeoutMs = this.config.timeoutMs,
   ): Promise<T> {
     const url = this.resolvePath(path);
     let body: string | undefined;
@@ -116,7 +122,7 @@ export class ApiClient {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.config.timeoutMs);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     let response: Response;
     let responseText: string;
     try {
@@ -129,7 +135,7 @@ export class ApiClient {
       responseText = response.status === 204 ? "" : await response.text();
     } catch (error) {
       if (controller.signal.aborted) {
-        throw new ApiTimeoutError(this.config.timeoutMs);
+        throw new ApiTimeoutError(timeoutMs);
       }
 
       throw new ApiNetworkError();

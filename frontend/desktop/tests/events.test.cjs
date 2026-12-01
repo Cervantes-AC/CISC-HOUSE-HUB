@@ -106,50 +106,21 @@ test("event management actions are hidden without manage permission", async (t) 
   assert.equal(screen.queryByRole("button", { name: "Edit" }), null);
 });
 
-test("editing keeps an event's geofence and can set one, so QR check-in works", async (t) => {
-  eventRecord = {
-    ...eventRecord,
-    status: "draft",
-    venue_latitude: "7.080000",
-    venue_longitude: "125.600000",
-    geofence_radius_m: 100,
-  };
+test("an event is saved with no location fields, because check-in is proved by the rotating code", async (t) => {
+  eventRecord = { ...eventRecord, status: "draft" };
   let saved;
-  installDesktop({
-    updateEvent: async (_id, input) => {
-      saved = input;
-      return eventRecord;
-    },
-  });
+  installDesktop({ updateEvent: async (_id, input) => { saved = input; return eventRecord; } });
   render(React.createElement(EventsPage, { canManage: true }));
   t.after(() => cleanup());
 
   await screen.findByText("Spring Gathering");
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-  assert.equal(screen.getByLabelText("Venue latitude").value, "7.080000");
-  fireEvent.change(screen.getByLabelText("Geofence radius (m)"), { target: { value: "150" } });
+  assert.equal(screen.queryByLabelText("Venue latitude"), null);
+  assert.equal(screen.queryByLabelText("Geofence radius (m)"), null);
   fireEvent.click(screen.getByRole("button", { name: "Save event" }));
 
   await waitFor(() => assert.ok(saved));
-  assert.equal(saved.venue_latitude, 7.08);
-  assert.equal(saved.venue_longitude, 125.6);
-  assert.equal(saved.geofence_radius_m, 150);
-});
-
-test("a partly filled geofence is refused before it reaches the API", async (t) => {
-  eventRecord = { ...eventRecord, venue_latitude: null, venue_longitude: null, geofence_radius_m: null };
-  let calls = 0;
-  installDesktop({ updateEvent: async () => { calls += 1; return eventRecord; } });
-  render(React.createElement(EventsPage, { canManage: true }));
-  t.after(() => cleanup());
-
-  await screen.findByText("Spring Gathering");
-  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-  fireEvent.change(screen.getByLabelText("Venue latitude"), { target: { value: "7.08" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save event" }));
-
-  assert.match((await screen.findByRole("alert")).textContent, /latitude, longitude and radius/i);
-  assert.equal(calls, 0);
+  assert.deepEqual(Object.keys(saved).sort(), ["description", "ends_at", "house_ids", "starts_at", "title", "venue_name"]);
 });
 
 test("the check-in code is shown as a QR image that the mobile app can read, with the typed code beside it", async (t) => {

@@ -181,9 +181,6 @@ export interface DesktopEventInput {
   venue_name: string;
   starts_at: string;
   ends_at: string;
-  venue_latitude: number | null;
-  venue_longitude: number | null;
-  geofence_radius_m: number | null;
   house_ids: number[];
 }
 

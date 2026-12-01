@@ -56,7 +56,7 @@ only · ⬜ not started (scheduled phase).
   (Phase 5); announcement `author_id`, audience and notification recipients
   are derived server-side from roles and active assignments — never from the
   payload, and the inbox is hard-scoped to its owner (Phase 6).
-- ✅ QR + geofence check-in is validated entirely server-side (`QrTokenService`
+- ✅ QR check-in is validated entirely server-side (`QrTokenService`
   + `AttendanceService`, Phase 4): rotating HMAC window tokens keyed by the
   event's `qr_secret` (which never leaves the backend and is never serialized),
   short-lived (10–300 s rotation, one-window skew), single-use enforced
@@ -64,8 +64,7 @@ only · ⬜ not started (scheduled phase).
   rate-limited (`throttle:check-in`, 10/min per user+IP). Expired, malformed,
   reused and unauthorized submissions are each covered by tests; every attempt
   is traced in `attendance_attempts` with its `reject_reason` (AC-4).
-- ✅ No location trails are stored: only derived `distance_m` / accuracy
-  results from the geofence check (constraints.md §5).
+- ✅ No location is collected or stored for check-in: the geofence was removed, so the app no longer asks for location (constraints.md §5).
 
 ## 3. Input validation
 

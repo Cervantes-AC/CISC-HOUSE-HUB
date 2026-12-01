@@ -188,7 +188,6 @@ The desktop app opens on a dashboard with the house standings and live events. I
 | "Code expired" | Scan or type the code showing now. |
 | "Code not recognised" | Use the code for this event. Check that the web and mobile apps use the same server. |
 | "Too far from the venue" | Move closer to the venue and try again. |
-| "GPS not accurate enough" | Go near a window or outside, wait a few seconds, and try again. |
 | "Your house is not taking part" | The event is not open to your house. |
 | "Check-in is not open" | The event is not scheduled or ongoing, or the check-in time has not started or has ended. |
 | "Already checked in" | Nothing more is needed. |

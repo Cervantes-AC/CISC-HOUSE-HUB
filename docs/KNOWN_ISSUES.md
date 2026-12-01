@@ -24,6 +24,8 @@ Open items from the audit. "Code review" means it was read in the code and not r
 
 ## Gaps and consistency
 
+- The geofence was removed, so a student can check in from anywhere if they hold a current code (for example a photo of the screen sent to a friend). The rotation interval limits this but does not stop it. The paper, System Documentation, slides and UAT kit still describe the geofence and need rewriting.
+
 - Mobile has no registration, password recovery or reports. Faculty can use only the web app.
 - The mobile officer screens (events, attendance, points, announcements, roster) and the confirmation prompts were type-checked and bundled but not used on a phone or emulator.
 - Web and desktop have no global toast. Web uses inline banners; desktop uses inline messages. Sign-out asks for confirmation only on mobile.

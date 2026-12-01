@@ -546,9 +546,6 @@ function EventFormDialog({
   const [venueName, setVenueName] = useState(event?.venue_name ?? "");
   const [startsAt, setStartsAt] = useState(toLocalInput(event?.starts_at ?? null));
   const [endsAt, setEndsAt] = useState(toLocalInput(event?.ends_at ?? null));
-  const [lat, setLat] = useState("");
-  const [lng, setLng] = useState("");
-  const [radius, setRadius] = useState("");
   const [houseIds, setHouseIds] = useState<number[]>(event?.houses.map((h) => h.id) ?? []);
   const [error, setError] = useState<string | null>(null);
 
@@ -574,24 +571,19 @@ function EventFormDialog({
 
   const save = useMutation({
     mutationFn: async () => {
-      const hasGeo = lat !== "" && lng !== "" && radius !== "";
       const payload = {
         title: title.trim(),
         description: description.trim() || null,
         venue_name: venueName.trim(),
         starts_at: new Date(startsAt).toISOString(),
         ends_at: new Date(endsAt).toISOString(),
-        venue_latitude: hasGeo ? Number(lat) : null,
-        venue_longitude: hasGeo ? Number(lng) : null,
-        geofence_radius_m: hasGeo ? Number(radius) : null,
         house_ids: houseIds,
       };
 
       if (isEdit) {
         const { error: apiError } = await client.PUT("/v1/events/{event}", {
           params: { path: { event: event.id } },
-          // Editing keeps optional fields untouched unless supplied; the geofence
-          // triple is sent all-or-nothing.
+          // Editing keeps optional fields untouched unless supplied.
           body: payload as never,
         });
         if (apiError) throw new Error(errMessage(apiError, "The event could not be updated."));
@@ -673,32 +665,6 @@ function EventFormDialog({
             onChange={(e) => setEndsAt(e.target.value)}
           />
         </div>
-
-        <fieldset className="space-y-2 rounded-xl border border-border bg-surface-2/25 p-3">
-          <legend className="px-1 text-[13px] font-semibold text-ink-subtle">
-            Geofence (optional — all three together)
-          </legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <Field
-              label="Latitude"
-              type="number"
-              value={lat}
-              onChange={(e) => setLat(e.target.value)}
-            />
-            <Field
-              label="Longitude"
-              type="number"
-              value={lng}
-              onChange={(e) => setLng(e.target.value)}
-            />
-            <Field
-              label="Radius (m)"
-              type="number"
-              value={radius}
-              onChange={(e) => setRadius(e.target.value)}
-            />
-          </div>
-        </fieldset>
 
         <div className="space-y-1.5">
           <span className="block text-sm font-medium">Participating houses</span>

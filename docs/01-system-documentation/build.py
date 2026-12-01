@@ -62,7 +62,7 @@ def diagrams():
     box(d, (20, 20, 500, 200), "Web client", ("React, session cookie",))
     box(d, (560, 20, 1040, 200), "Mobile client", ("Expo, bearer token",))
     box(d, (1100, 20, 1580, 200), "Desktop client", ("Electron, scoped token",))
-    box(d, (300, 340, 1300, 560), "Laravel REST API /api/v1", ("authentication, validation, policies", "services, audit log, QR and geofence check"))
+    box(d, (300, 340, 1300, 560), "Laravel REST API /api/v1", ("authentication, validation, policies", "services, audit log, QR check"))
     box(d, (500, 680, 1100, 800), "PostgreSQL 17")
     for x in (260, 800, 1340):
         arrow(d, (x, 200), (800 + (x - 800) * 0.65, 338))
@@ -236,7 +236,7 @@ RTM = [
     ("FR-05 Manage houses", "/houses", "Houses", "HouseManagementTest, DeleteWithHistoryTest"),
     ("FR-06 Assign and transfer", "POST /house-assignments", "Students, House assignments", "HouseAssignmentTest"),
     ("FR-07 Manage events", "/events, /events/{event}/status", "Events", "EventManagementTest"),
-    ("FR-08 QR and geofence check-in", "GET /events/{event}/qr-token, POST /attendance/verify", "Venue QR, Check in", "QrCheckInTest, ShortCodeCheckInTest"),
+    ("FR-08 QR check-in", "GET /events/{event}/qr-token, POST /attendance/verify", "Venue QR, Check in", "QrCheckInTest, ShortCodeCheckInTest"),
     ("FR-09 Manual attendance", "/events/{event}/attendance", "Attendance", "AttendanceManualTest"),
     ("FR-10 Points and rankings", "/point-awards, /point-rules, /rankings", "Points, Rankings", "PointAwardTest, PointRuleTest"),
     ("FR-11 Announcements and notices", "/announcements, /notifications", "Announcements, Notifications", "AnnouncementTest, NotificationTest"),
@@ -253,7 +253,7 @@ TEXT = f"""
 Abstract
 :::
 
-College house programs need dependable records of membership, event attendance and points. Paper sign-in sheets can be filled in for absent students, and separate files make standings hard to audit. This document describes CISC House Hub, a system for the three houses of the College of Information Sciences and Computing: Java, Python and Perl. A Laravel REST API with a PostgreSQL database serves a React web application, an Expo mobile application and an Electron desktop application. The enabling technology is server-validated check-in. A short code derived with HMAC-SHA256 rotates at a set interval, and the server accepts it only from an eligible student whose reported position is inside the venue geofence with acceptable accuracy. Business rules are enforced by server-side policies, transactions and database constraints, and points are voided rather than edited. In local testing, the backend suite ran {backend_total} tests with {backend_failed} failures and 93.2 percent line coverage, and the web, desktop and mobile suites also passed. The system is deployed with Docker Compose behind a public HTTPS address. User acceptance testing and field accuracy of the geofence check have not yet been measured. [TEAM: after evaluation, add the System Usability Scale score and check-in accuracy, and keep this abstract between 200 and 300 words.]
+College house programs need dependable records of membership, event attendance and points. Paper sign-in sheets can be filled in for absent students, and separate files make standings hard to audit. This document describes CISC House Hub, a system for the three houses of the College of Information Sciences and Computing: Java, Python and Perl. A Laravel REST API with a PostgreSQL database serves a React web application, an Expo mobile application and an Electron desktop application. The enabling technology is server-validated check-in. A short code derived with HMAC-SHA256 rotates at a set interval, and the server accepts it only from an eligible student, once per event. Location is not checked. Business rules are enforced by server-side policies, transactions and database constraints, and points are voided rather than edited. In local testing, the backend suite ran {backend_total} tests with {backend_failed} failures and 93.2 percent line coverage, and the web, desktop and mobile suites also passed. The system is deployed with Docker Compose behind a public HTTPS address. User acceptance testing and field accuracy of the geofence check have not yet been measured. [TEAM: after evaluation, add the System Usability Scale score and check-in accuracy, and keep this abstract between 200 and 300 words.]
 
 ::: {{custom-style="Front"}}
 Acknowledgment
@@ -294,7 +294,7 @@ Attendance and points affect house standings, so both must be hard to falsify an
 **Specific objectives.**
 
 1. Keep student records, house membership and transfers with a preserved history.
-2. Record attendance with rotating QR codes and a geofence check made by the server, with an accountable manual fallback.
+2. Record attendance with rotating QR codes checked by the server, with an accountable manual fallback.
 3. Compute house standings from an auditable point ledger.
 4. Enforce role-based access on the server for the web, mobile and desktop clients.
 5. Evaluate the system with automated tests, a check-in field trial and user acceptance testing.
@@ -313,7 +313,6 @@ Students can see how their house stands and why. House officers record activity 
     ("House", "One of the three student groups: Java, Python or Perl."),
     ("House officer", "A user who manages activity for one house."),
     ("Assignment", "A student's membership of a house for a period of time."),
-    ("Geofence", "A circle around the venue, given by a centre and a radius in metres."),
     ("Rotating code", "A check-in code that changes every rotation period."),
     ("Check-in attempt", "A logged try at self check-in, accepted or rejected."),
     ("Point ledger", "The list of point awards. Entries are voided, never edited."),
@@ -351,7 +350,7 @@ Four research prototypes [16], [23]-[25] verify presence with a QR code and a lo
     ("Ayop et al. [25]", "NR", "GPS", "No", "NR", "NR", "Prototype"),
     ("Anthology Engage [26]", "No (pass)", "NR", "NR", "Yes", "NR", "Subscription"),
     ("LiveSchool House Points [27]", "-", "-", "Yes", "Yes", "NR", "Commercial"),
-    ("CISC House Hub", "10-300 s", "Radius and accuracy", "Ledger", "4 roles", "Append-only", "No license fee"),
+    ("CISC House Hub", "10-300 s", "No (removed)", "Ledger", "4 roles", "Append-only", "No license fee"),
 ])}
 
 ## Synthesis
@@ -376,7 +375,7 @@ Four roles use the system: administrator, house officer, faculty and student.
     ("FR-05", "As an administrator, I want to manage houses.", "A house that other records use cannot be deleted."),
     ("FR-06", "As an administrator, I want to assign and transfer students.", "A student has at most one open assignment."),
     ("FR-07", "As an officer, I want to run events for my house.", "Status changes follow the allowed transitions."),
-    ("FR-08", "As a student, I want to check in at a venue.", "Only a current code from an eligible student inside the geofence is accepted, once per event."),
+    ("FR-08", "As a student, I want to check in at a venue.", "Only a current code from an eligible student is accepted, once per event."),
     ("FR-09", "As an officer, I want to record attendance by hand.", "A reason is required and audited."),
     ("FR-10", "As an officer, I want to award points.", "Each award names an event or rule; mistakes are voided."),
     ("FR-11", "As an officer, I want to publish announcements.", "Only the intended audience sees and is notified."),
@@ -473,7 +472,7 @@ The web client uses a session cookie with a CSRF token. Mobile tokens last 14 da
 
 For each event the server keeps a secret and a rotation period of 10 to 300 seconds, 30 by default. For Unix time t and period r, the window is the whole part of t divided by r. The code is the first 16 hexadecimal characters of HMAC-SHA256, keyed by the secret, over the event id and window. A six-digit alternative is derived with a separate input. The current and previous windows are accepted; matches up to five windows old are reported as expired.
 
-The server checks, in order: the event is open; the student has a participating house; no attendance exists yet; the code is current and not already used by the student; a geofence and a location are present; the reported accuracy is within the limit (50 m by default); and the haversine distance is within the radius. Accepted check-ins write attendance, attempt and audit rows in one transaction. Rejected attempts are logged with a reason. The log keeps the user, window reference, result, reason, distance, accuracy, response time, platform, version label and time. If automated check-in cannot be used, an authorized person records attendance with a reason. Screens say that the server makes the check-in decision.
+The server checks, in order: the event is open; the student has a participating house; no attendance exists yet; the code is current and not already used by the student. The phone's location is not checked: an earlier version compared it with a geofence around the venue, and that check was removed. Accepted check-ins write attendance, attempt and audit rows in one transaction. Rejected attempts are logged with a reason. The log keeps the user, window reference, result, reason, distance, accuracy, response time, platform, version label and time. If automated check-in cannot be used, an authorized person records attendance with a reason. Screens say that the server makes the check-in decision.
 
 # Implementation
 
@@ -539,7 +538,7 @@ Cross-platform testing found defects that the earlier suites had not: a scanned 
 
 [TEAM: run the trial in docs/evaluation/UAT_Kit.md at a real venue and complete the table with measured values.]
 
-{table(["Condition", "Trials", "Correct decisions"], [("Inside geofence, current code", "", ""), ("Outside geofence", "", ""), ("Expired code", "", ""), ("Second attempt", "", ""), ("Poor GPS accuracy", "", "")])}
+{table(["Condition", "Trials", "Correct decisions"], [("Current code, eligible student", "", ""), ("Expired code", "", ""), ("Second attempt", "", ""), ("Student of a house not in the event", "", "")])}
 
 [TEAM: report accuracy, false acceptance rate, false rejection rate and mean response time, with venue, radius, devices and dates.]
 
@@ -838,7 +837,7 @@ def before(text="", size=12, bold=False, align=WD_ALIGN_PARAGRAPH.CENTER, space=
 before("CENTRAL MINDANAO UNIVERSITY", 14, True)
 before("College of Information Sciences and Computing", space=60)
 before("CISC HOUSE HUB", 18, True)
-before("A Multi-Platform College House Management System with Rotating-QR and Geofence-Verified Attendance", 14, space=60)
+before("A Multi-Platform College House Management System with Rotating-QR Attendance", 14, space=60)
 before("System Documentation", 14, True)
 before("ITSD 85 Special Topics in Software Development, Final Project", space=60)
 for member in ("Aaron Clyde C. Cervantes", "Gabriel Francis Araneta", "John Rio Pinatacan"):

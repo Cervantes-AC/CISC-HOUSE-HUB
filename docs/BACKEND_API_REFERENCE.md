@@ -19,12 +19,12 @@ The route table was generated from the application (`php artisan route:list`). L
 | 422 | A business rule failed, including a rejected check-in (`Check-in rejected: <reason>`) |
 | 429 | Rate limited |
 
-Check-in rejection reasons: `invalid_qr`, `expired_qr`, `outside_geofence`, `poor_gps_accuracy`, `house_not_allowed`, `duplicate` (409), `event_not_open`, `no_house_assigned`, `no_location`. Web and mobile match on this message text, so do not reword it.
+Check-in rejection reasons now in use: `invalid_qr`, `expired_qr`, `house_not_allowed`, `duplicate` (409), `event_not_open`, `no_house_assigned`. `outside_geofence`, `poor_gps_accuracy` and `no_location` remain in the schema but are no longer produced. Web and mobile match on this message text, so do not reword it.
 
 ## Field notes that clients depend on
 
-- `POST /attendance/verify`: `event_id`, `token` (hex token or 6-digit short code), `latitude`, `longitude`, `gps_accuracy` (0 to 1000, or null).
-- Events: `venue_latitude`, `venue_longitude` and `geofence_radius_m` are all set or all null. An event without a geofence rejects every QR check-in. The two coordinates come back as strings.
+- `POST /attendance/verify`: `event_id`, `token` (hex token or 6-digit short code), and optional `latitude`, `longitude`, `gps_accuracy`. The server accepts them for old clients but does not use them.
+- Events: `venue_latitude`, `venue_longitude` and `geofence_radius_m` are optional and kept only for older data. Check-in does not read them, so an event without them accepts QR check-in. The clients no longer show them.
 - `POST /point-awards/{id}/void` takes `void_reason`. `DELETE /attendance/{id}` takes `reason`.
 - `PATCH /notifications/{id}` takes `{ "read": true }`.
 - No endpoint uploads or downloads files. CSV export happens in the web browser.

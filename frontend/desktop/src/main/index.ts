@@ -1680,9 +1680,8 @@ function isEventInput(value: unknown): value is DesktopEventInput {
   const input = value as Record<string, unknown>;
   return (
     Object.keys(input).every((key) =>
-      ["title", "description", "venue_name", "starts_at", "ends_at", "venue_latitude", "venue_longitude", "geofence_radius_m", "house_ids"].includes(key),
+      ["title", "description", "venue_name", "starts_at", "ends_at", "house_ids"].includes(key),
     ) &&
-    isGeofence(input) &&
     typeof input.title === "string" && input.title.trim().length > 0 && input.title.length <= 200 &&
     (input.description === null || typeof input.description === "string") &&
     typeof input.venue_name === "string" && input.venue_name.trim().length > 0 && input.venue_name.length <= 200 &&
@@ -1691,17 +1690,6 @@ function isEventInput(value: unknown): value is DesktopEventInput {
     Array.isArray(input.house_ids) && input.house_ids.length > 0 &&
     input.house_ids.every(isStudentId) &&
     new Set(input.house_ids).size === input.house_ids.length
-  );
-}
-
-/** All three or none, with the API's limits (StoreEventRequest). */
-function isGeofence(input: Record<string, unknown>): boolean {
-  const { venue_latitude: lat, venue_longitude: lng, geofence_radius_m: radius } = input;
-  if (lat === null && lng === null && radius === null) return true;
-  return (
-    typeof lat === "number" && Number.isFinite(lat) && Math.abs(lat) <= 90 &&
-    typeof lng === "number" && Number.isFinite(lng) && Math.abs(lng) <= 180 &&
-    Number.isSafeInteger(radius) && Number(radius) >= 10 && Number(radius) <= 5000
   );
 }
 

@@ -3,7 +3,7 @@
 Abstract
 :::
 
-College house programs need dependable records of membership, event attendance and points. Paper sign-in sheets can be filled in for absent students, and separate files make standings hard to audit. This document describes CISC House Hub, a system for the three houses of the College of Information Sciences and Computing: Java, Python and Perl. A Laravel REST API with a PostgreSQL database serves a React web application, an Expo mobile application and an Electron desktop application. The enabling technology is server-validated check-in. A short code derived with HMAC-SHA256 rotates at a set interval, and the server accepts it only from an eligible student whose reported position is inside the venue geofence with acceptable accuracy. Business rules are enforced by server-side policies, transactions and database constraints, and points are voided rather than edited. In local testing, the backend suite ran 342 tests with 0 failures and 93.2 percent line coverage, and the web, desktop and mobile suites also passed. The system is deployed with Docker Compose behind a public HTTPS address. User acceptance testing and field accuracy of the geofence check have not yet been measured. [TEAM: after evaluation, add the System Usability Scale score and check-in accuracy, and keep this abstract between 200 and 300 words.]
+College house programs need dependable records of membership, event attendance and points. Paper sign-in sheets can be filled in for absent students, and separate files make standings hard to audit. This document describes CISC House Hub, a system for the three houses of the College of Information Sciences and Computing: Java, Python and Perl. A Laravel REST API with a PostgreSQL database serves a React web application, an Expo mobile application and an Electron desktop application. The enabling technology is server-validated check-in. A short code derived with HMAC-SHA256 rotates at a set interval, and the server accepts it only from an eligible student, once per event. Location is not checked. Business rules are enforced by server-side policies, transactions and database constraints, and points are voided rather than edited. In local testing, the backend suite ran 349 tests with 0 failures and 93.2 percent line coverage, and the web, desktop and mobile suites also passed. The system is deployed with Docker Compose behind a public HTTPS address. User acceptance testing and field accuracy of the geofence check have not yet been measured. [TEAM: after evaluation, add the System Usability Scale score and check-in accuracy, and keep this abstract between 200 and 300 words.]
 
 ::: {custom-style="Front"}
 Acknowledgment
@@ -44,7 +44,7 @@ Attendance and points affect house standings, so both must be hard to falsify an
 **Specific objectives.**
 
 1. Keep student records, house membership and transfers with a preserved history.
-2. Record attendance with rotating QR codes and a geofence check made by the server, with an accountable manual fallback.
+2. Record attendance with rotating QR codes checked by the server, with an accountable manual fallback.
 3. Compute house standings from an auditable point ledger.
 4. Enforce role-based access on the server for the web, mobile and desktop clients.
 5. Evaluate the system with automated tests, a check-in field trial and user acceptance testing.
@@ -64,7 +64,6 @@ Students can see how their house stands and why. House officers record activity 
 | House | One of the three student groups: Java, Python or Perl. |
 | House officer | A user who manages activity for one house. |
 | Assignment | A student's membership of a house for a period of time. |
-| Geofence | A circle around the venue, given by a centre and a radius in metres. |
 | Rotating code | A check-in code that changes every rotation period. |
 | Check-in attempt | A logged try at self check-in, accepted or rejected. |
 | Point ledger | The list of point awards. Entries are voided, never edited. |
@@ -103,7 +102,7 @@ Four research prototypes [16], [23]-[25] verify presence with a QR code and a lo
 | Ayop et al. [25] | NR | GPS | No | NR | NR | Prototype |
 | Anthology Engage [26] | No (pass) | NR | NR | Yes | NR | Subscription |
 | LiveSchool House Points [27] | - | - | Yes | Yes | NR | Commercial |
-| CISC House Hub | 10-300 s | Radius and accuracy | Ledger | 4 roles | Append-only | No license fee |
+| CISC House Hub | 10-300 s | No (removed) | Ledger | 4 roles | Append-only | No license fee |
 
 
 ## Synthesis
@@ -130,7 +129,7 @@ Four roles use the system: administrator, house officer, faculty and student.
 | FR-05 | As an administrator, I want to manage houses. | A house that other records use cannot be deleted. |
 | FR-06 | As an administrator, I want to assign and transfer students. | A student has at most one open assignment. |
 | FR-07 | As an officer, I want to run events for my house. | Status changes follow the allowed transitions. |
-| FR-08 | As a student, I want to check in at a venue. | Only a current code from an eligible student inside the geofence is accepted, once per event. |
+| FR-08 | As a student, I want to check in at a venue. | Only a current code from an eligible student is accepted, once per event. |
 | FR-09 | As an officer, I want to record attendance by hand. | A reason is required and audited. |
 | FR-10 | As an officer, I want to award points. | Each award names an event or rule; mistakes are voided. |
 | FR-11 | As an officer, I want to publish announcements. | Only the intended audience sees and is notified. |
@@ -180,7 +179,7 @@ Each functional requirement is linked to its endpoints, screens and backend test
 | FR-05 Manage houses | /houses | Houses | HouseManagementTest, DeleteWithHistoryTest |
 | FR-06 Assign and transfer | POST /house-assignments | Students, House assignments | HouseAssignmentTest |
 | FR-07 Manage events | /events, /events/{event}/status | Events | EventManagementTest |
-| FR-08 QR and geofence check-in | GET /events/{event}/qr-token, POST /attendance/verify | Venue QR, Check in | QrCheckInTest, ShortCodeCheckInTest |
+| FR-08 QR check-in | GET /events/{event}/qr-token, POST /attendance/verify | Venue QR, Check in | QrCheckInTest, ShortCodeCheckInTest |
 | FR-09 Manual attendance | /events/{event}/attendance | Attendance | AttendanceManualTest |
 | FR-10 Points and rankings | /point-awards, /point-rules, /rankings | Points, Rankings | PointAwardTest, PointRuleTest |
 | FR-11 Announcements and notices | /announcements, /notifications | Announcements, Notifications | AnnouncementTest, NotificationTest |
@@ -613,7 +612,7 @@ The web client uses a session cookie with a CSRF token. Mobile tokens last 14 da
 
 For each event the server keeps a secret and a rotation period of 10 to 300 seconds, 30 by default. For Unix time t and period r, the window is the whole part of t divided by r. The code is the first 16 hexadecimal characters of HMAC-SHA256, keyed by the secret, over the event id and window. A six-digit alternative is derived with a separate input. The current and previous windows are accepted; matches up to five windows old are reported as expired.
 
-The server checks, in order: the event is open; the student has a participating house; no attendance exists yet; the code is current and not already used by the student; a geofence and a location are present; the reported accuracy is within the limit (50 m by default); and the haversine distance is within the radius. Accepted check-ins write attendance, attempt and audit rows in one transaction. Rejected attempts are logged with a reason. The log keeps the user, window reference, result, reason, distance, accuracy, response time, platform, version label and time. If automated check-in cannot be used, an authorized person records attendance with a reason. Screens say that the server makes the check-in decision.
+The server checks, in order: the event is open; the student has a participating house; no attendance exists yet; the code is current and not already used by the student. The phone's location is not checked: an earlier version compared it with a geofence around the venue, and that check was removed. Accepted check-ins write attendance, attempt and audit rows in one transaction. Rejected attempts are logged with a reason. The log keeps the user, window reference, result, reason, distance, accuracy, response time, platform, version label and time. If automated check-in cannot be used, an authorized person records attendance with a reason. Screens say that the server makes the check-in decision.
 
 # Implementation
 
@@ -687,7 +686,7 @@ All runs were local, on 2 December 2026.
 
 | Suite | Result |
 |---|---|
-| Backend (PHPUnit) | 342 of 342 passed |
+| Backend (PHPUnit) | 349 of 349 passed |
 | Backend line coverage (PCOV, PHP 8.2 container) | 93.2 percent |
 | Web unit (Vitest) | 94 passed |
 | Desktop | 74 passed |
@@ -699,6 +698,7 @@ For the deployed commit `a1b1a31`, the GitHub Actions run on 2 December 2026 pas
 
 | Backend test class | Tests | Passed |
 |---|---|---|
+| AnalyticsAndAiSummaryTest | 7 | 7 |
 | AnnouncementTest | 13 | 13 |
 | ApiDocsTest | 2 | 2 |
 | AttendanceManualTest | 9 | 9 |
@@ -753,11 +753,10 @@ Cross-platform testing found defects that the earlier suites had not: a scanned 
 
 | Condition | Trials | Correct decisions |
 |---|---|---|
-| Inside geofence, current code |   |   |
-| Outside geofence |   |   |
+| Current code, eligible student |   |   |
 | Expired code |   |   |
 | Second attempt |   |   |
-| Poor GPS accuracy |   |   |
+| Student of a house not in the event |   |   |
 
 
 [TEAM: report accuracy, false acceptance rate, false rejection rate and mean response time, with venue, radius, devices and dates.]
@@ -898,10 +897,12 @@ The User Manual is a separate document, `docs/02-user-manual/User_Manual.docx`. 
 
 ## Appendix B. API Reference
 
-The OpenAPI 3.1 file `docs/03-api/openapi.yaml` describes 75 operations. It is also served at `/api/docs`. Schemas and examples are in that file.
+The OpenAPI 3.1 file `docs/03-api/openapi.yaml` describes 77 operations. It is also served at `/api/docs`. Schemas and examples are in that file.
 
 | Method | Path | Summary or operation | Documented codes | Access |
 |---|---|---|---|---|
+| GET | /api/v1/analytics | GET /api/v1/analytics?days=30 — house comparison, weekly trend, top events, rejections | 200, 401, 403 | see Table 3.2 |
+| POST | /api/v1/reports/summary | POST /api/v1/reports/summary — an AI-written summary of one report, with a rule-based fallback | 200, 401, 403, 422 | see Table 3.2 |
 | GET | /api/v1/announcements | announcements.index | 200, 401, 403 | see Table 3.2 |
 | POST | /api/v1/announcements | announcements.store | 200, 401, 403, 422 | see Table 3.2 |
 | GET | /api/v1/announcements/{announcement} | announcements.show | 200, 401, 403, 404 | see Table 3.2 |
@@ -937,7 +938,7 @@ The OpenAPI 3.1 file `docs/03-api/openapi.yaml` describes 75 operations. It is a
 | PATCH | /api/v1/events/{event}/status | Lifecycle transition: publish, start, complete, cancel | 200, 401, 403, 404, 409, 422 | see Table 3.2 |
 | GET | /api/v1/events/{event}/qr-token | The current rotating QR value for venue display. Deliberately excludes the signing secret — clients render the code, Laravel validates scans | 200, 401, 403, 404 | see Table 3.2 |
 | GET | /api/v1/health | v1.health_0 | 200 | public |
-| GET | /api/health | v1.health_74 | 200 | public |
+| GET | /api/health | v1.health_76 | 200 | public |
 | GET | /api/v1/houses | houses.index | 200, 401, 403 | see Table 3.2 |
 | POST | /api/v1/houses | houses.store | 200, 401, 403, 422 | see Table 3.2 |
 | GET | /api/v1/houses/{house} | houses.show | 200, 401, 403, 404 | see Table 3.2 |
@@ -983,348 +984,355 @@ The OpenAPI 3.1 file `docs/03-api/openapi.yaml` describes 75 operations. It is a
 
 | ID | Test class | Test case | Result |
 |---|---|---|---|
-| TC-001 | AnnouncementTest | guests cannot see the feed | Pass |
-| TC-002 | AnnouncementTest | drafts are only visible to admins and their author | Pass |
-| TC-003 | AnnouncementTest | students only see general and their own house announcements | Pass |
-| TC-004 | AnnouncementTest | archived and expired items leave the active feed | Pass |
-| TC-005 | AnnouncementTest | admin creates a draft and it is audited | Pass |
-| TC-006 | AnnouncementTest | officers can only create for their own house | Pass |
-| TC-007 | AnnouncementTest | students and faculty cannot create | Pass |
-| TC-008 | AnnouncementTest | publishing stamps the feed and fans out notifications | Pass |
-| TC-009 | AnnouncementTest | publishing twice conflicts | Pass |
-| TC-010 | AnnouncementTest | archiving expires without deleting and drafts cannot be archived | Pass |
-| TC-011 | AnnouncementTest | editing respects authorship and house scope | Pass |
-| TC-012 | AnnouncementTest | admin can change a house announcement to general | Pass |
-| TC-013 | AnnouncementTest | pinned items sort first in the feed | Pass |
-| TC-014 | ApiDocsTest | docs page is public at api docs | Pass |
-| TC-015 | ApiDocsTest | openapi document lists the v1 endpoints | Pass |
-| TC-016 | AttendanceManualTest | officer of a participating house records manually with audit | Pass |
-| TC-017 | AttendanceManualTest | manual record requires a reason | Pass |
-| TC-018 | AttendanceManualTest | students and faculty cannot record manually | Pass |
-| TC-019 | AttendanceManualTest | officer cannot record for another house | Pass |
-| TC-020 | AttendanceManualTest | officer of a non participating house is denied | Pass |
-| TC-021 | AttendanceManualTest | duplicate attendance is rejected | Pass |
-| TC-022 | AttendanceManualTest | unassigned or foreign house student cannot be recorded | Pass |
-| TC-023 | AttendanceManualTest | listing is role scoped | Pass |
-| TC-024 | AttendanceManualTest | corrections are admin or own house officer and are audited | Pass |
-| TC-025 | AttendanceReportTest | access is role scoped | Pass |
-| TC-026 | AttendanceReportTest | rates use membership at the event instant | Pass |
-| TC-027 | AttendanceReportTest | records outside the window are excluded | Pass |
-| TC-028 | AttendanceReportTest | inverted and overlong windows are rejected | Pass |
-| TC-029 | AttendanceReportTest | officers only report their own house | Pass |
-| TC-030 | AttendanceReportTest | method and event filters narrow the report | Pass |
-| TC-031 | AuditLogAccessTest | access is admin only | Pass |
-| TC-032 | AuditLogAccessTest | admin lists and filters the trail | Pass |
-| TC-033 | AuditLogAccessTest | single entry carries the actor and both snapshots | Pass |
-| TC-034 | AuditLogAccessTest | newest first order and actor filter | Pass |
-| TC-035 | CheckSupabaseConnectionTest | it fails gracefully when no credentials are supplied | Pass |
-| TC-036 | CheckSupabaseConnectionTest | it never prints the password when a connection fails | Pass |
-| TC-037 | CheckSupabaseConnectionTest | it verifies read and write cycles without persisting data | Pass |
-| TC-038 | DeleteWithHistoryTest | an event with check in attempts cannot be deleted | Pass |
-| TC-039 | DeleteWithHistoryTest | an event with point awards cannot be deleted | Pass |
-| TC-040 | DeleteWithHistoryTest | an unused event can still be deleted | Pass |
-| TC-041 | DeleteWithHistoryTest | a house with an officer cannot be deleted | Pass |
-| TC-042 | DeleteWithHistoryTest | a house that took part in an event cannot be deleted | Pass |
-| TC-043 | DeleteWithHistoryTest | a house with an announcement cannot be deleted | Pass |
-| TC-044 | DeleteWithHistoryTest | an unused house can still be deleted | Pass |
-| TC-045 | DesktopAuthTest | admin can login and receive a scoped token and safe user | Pass |
-| TC-046 | DesktopAuthTest | wrong password and nonexistent email are unauthorized | Pass |
-| TC-047 | DesktopAuthTest | inactive admin cannot issue a desktop token | Pass |
-| TC-048 | DesktopAuthTest | only active admins receive desktop permissions | Pass |
-| TC-049 | DesktopAuthTest | non admin roles are rejected | Pass |
-| TC-050 | DesktopAuthTest | missing credentials return validation errors | Pass |
-| TC-051 | DesktopAuthTest | current user requires a valid desktop token | Pass |
-| TC-052 | DesktopAuthTest | admin can restore current user and logout only current token | Pass |
-| TC-053 | DesktopAuthTest | desktop token routes reject session authentication | Pass |
-| TC-054 | DesktopAuthTest | admin web session login is blocked | Pass |
-| TC-055 | DesktopAuthTest | desktop login is rate limited | Pass |
-| TC-056 | DesktopAuthTest | desktop student routes require authentication and permission | Pass |
-| TC-057 | DesktopAuthTest | desktop module routes require the matching permission ability | Pass |
-| TC-058 | DesktopAuthTest | existing session authentication keeps policy behavior | Pass |
-| TC-059 | DesktopAuthTest | non desktop tokens keep existing policy access but not admin writes | Pass |
-| TC-060 | EventManagementTest | guest cannot see events | Pass |
-| TC-061 | EventManagementTest | events are listed lastart first across pages | Pass |
-| TC-062 | EventManagementTest | all roles see published events but not others drafts | Pass |
-| TC-063 | EventManagementTest | admin creates event and it is audited without secrets | Pass |
-| TC-064 | EventManagementTest | geofence must be all or nothing | Pass |
-| TC-065 | EventManagementTest | event times are validated | Pass |
-| TC-066 | EventManagementTest | non officers and officers from other houses cannot create | Pass |
-| TC-067 | EventManagementTest | status lifecycle allows only legal transitions | Pass |
-| TC-068 | EventManagementTest | qr token endpoint serves display value to staff only | Pass |
-| TC-069 | EventManagementTest | event with attendance history cannot be deleted | Pass |
-| TC-070 | ExampleTest | that true is true | Pass |
-| TC-071 | ExampleTest | the application returns a successful response | Pass |
-| TC-072 | HardeningTest | an array in a query parameter is invalid input with data set #0 | Pass |
-| TC-073 | HardeningTest | an array in a query parameter is invalid input with data set #1 | Pass |
-| TC-074 | HardeningTest | an array in a query parameter is invalid input with data set #2 | Pass |
-| TC-075 | HardeningTest | an array in a query parameter is invalid input with data set #3 | Pass |
-| TC-076 | HardeningTest | web logout with an app token revokes that token | Pass |
-| TC-077 | HardeningTest | removing an administrator locks the admin rows inside the transaction with data set "demote" | Pass |
-| TC-078 | HardeningTest | removing an administrator locks the admin rows inside the transaction with data set "suspend" | Pass |
-| TC-079 | HardeningTest | removing an administrator locks the admin rows inside the transaction with data set "reject" | Pass |
-| TC-080 | HardeningTest | desktop sign in discards that accounts expired tokens | Pass |
-| TC-081 | HardeningTest | expired tokens are pruned on a schedule | Pass |
-| TC-082 | HealthEndpointTest | health returns two hundred with data envelope | Pass |
-| TC-083 | HealthEndpointTest | health reports database connection | Pass |
-| TC-084 | HealthEndpointTest | public health path returns status version and database | Pass |
-| TC-085 | HealthEndpointTest | unknown api route returns json error envelope | Pass |
-| TC-086 | HouseAssignmentTest | admin can make a first assignment and it is audited | Pass |
-| TC-087 | HouseAssignmentTest | transfer closes previous row opens new and audits | Pass |
-| TC-088 | HouseAssignmentTest | transfer to the same house is a conflict | Pass |
-| TC-089 | HouseAssignmentTest | invalid target leaves current assignment untouched | Pass |
-| TC-090 | HouseAssignmentTest | non admins cannot assign or transfer | Pass |
-| TC-091 | HouseAssignmentTest | history endpoint returns all assignments newest first | Pass |
-| TC-092 | HouseManagementTest | guest is unauthenticated | Pass |
-| TC-093 | HouseManagementTest | any authenticated user can read the roster | Pass |
-| TC-094 | HouseManagementTest | non admins cannot create a house | Pass |
-| TC-095 | HouseManagementTest | admin can create a house with a valid color | Pass |
-| TC-096 | HouseManagementTest | invalid color hex is rejected | Pass |
-| TC-097 | HouseManagementTest | duplicate house name is rejected | Pass |
-| TC-098 | HouseManagementTest | a house with history cannot be deleted | Pass |
-| TC-099 | HouseManagementTest | an unused house can be deleted | Pass |
-| TC-100 | IntegrationRegressionTest | a created student is returned with its database defaults | Pass |
-| TC-101 | IntegrationRegressionTest | an announcement can be archived in the second it was published | Pass |
-| TC-102 | IntegrationRegressionTest | a check in that loses the duplicate race gets a conflict | Pass |
-| TC-103 | IntegrationRegressionTest | any other unique constraint race is a conflict not a server error | Pass |
-| TC-104 | IntegrationRegressionTest | suspending an account revokes its app tokens for good | Pass |
-| TC-105 | IntegrationRegressionTest | resetting a password revokes existing tokens and sessions | Pass |
-| TC-106 | IntegrationRegressionTest | values the database cannot parse are rejected as invalid input with data set #0 | Pass |
-| TC-107 | IntegrationRegressionTest | values the database cannot parse are rejected as invalid input with data set #1 | Pass |
-| TC-108 | IntegrationRegressionTest | values the database cannot parse are rejected as invalid input with data set #2 | Pass |
-| TC-109 | IntegrationRegressionTest | an out of range number is rejected as invalid input | Pass |
-| TC-110 | IntegrationRegressionTest | cors preflight allows the csrf header the web app sends | Pass |
-| TC-111 | LoginTest | valid credentials return user and start session | Pass |
-| TC-112 | LoginTest | admin and student cannot sign in on web | Pass |
-| TC-113 | LoginTest | email is matched case insensitively | Pass |
-| TC-114 | LoginTest | wrong password returns 401 | Pass |
-| TC-115 | LoginTest | unknown email returns 401 | Pass |
-| TC-116 | LoginTest | deactivated account returns 401 | Pass |
-| TC-117 | LoginTest | invalid input returns 400 | Pass |
-| TC-118 | LoginTest | login is rate limited | Pass |
-| TC-119 | MalformedInputTest | a list sent as email is a validation error with data set "web sign-in" | Pass |
-| TC-120 | MalformedInputTest | a list sent as email is a validation error with data set "mobile sign-in" | Pass |
-| TC-121 | MalformedInputTest | a list sent as email is a validation error with data set "desktop sign-in" | Pass |
-| TC-122 | MalformedInputTest | a list sent as email is a validation error with data set "registration" | Pass |
-| TC-123 | MalformedInputTest | a list sent as email is a validation error with data set "forgot password" | Pass |
-| TC-124 | MalformedInputTest | a list sent as email is a validation error with data set "reset password" | Pass |
-| TC-125 | MalformedInputTest | creating a user with a list as email is a validation error | Pass |
-| TC-126 | MalformedInputTest | editing a published announcement with a list as expiry is a validation error | Pass |
-| TC-127 | MalformedInputTest | a bad report date is a validation error with data set "bad start" | Pass |
-| TC-128 | MalformedInputTest | a bad report date is a validation error with data set "bad end" | Pass |
-| TC-129 | MembershipReportTest | access is role scoped | Pass |
-| TC-130 | MembershipReportTest | admin sees house and course summaries | Pass |
-| TC-131 | MembershipReportTest | course and year filters narrow every section | Pass |
-| TC-132 | MembershipReportTest | officers are scoped to their own house | Pass |
-| TC-133 | MembershipReportTest | students without an active assignment are not listed | Pass |
-| TC-134 | MembershipReportTest | unknown house is a validation error | Pass |
-| TC-135 | MobileWritesTest | an officer runs an event for their house from the phone | Pass |
-| TC-136 | MobileWritesTest | an officer cannot create an event for another house or delete one | Pass |
-| TC-137 | MobileWritesTest | an officer records and corrects attendance for their own house | Pass |
-| TC-138 | MobileWritesTest | an officer awards and voids points for their own house only | Pass |
-| TC-139 | MobileWritesTest | an officer posts publishes and archives an announcement for their house | Pass |
-| TC-140 | MobileWritesTest | an officer still cannot do administrator work from the phone | Pass |
-| TC-141 | MobileWritesTest | an officer reads their house roster and reports on the phone | Pass |
-| TC-142 | MobileWritesTest | a student keeps check in the inbox and nothing else from the phone | Pass |
-| TC-143 | MobileWritesTest | an officer cannot check in like a student | Pass |
-| TC-144 | MyAttendanceTest | a student sees only their own attendance newest first with the event | Pass |
-| TC-145 | MyAttendanceTest | it is paged like the other lists | Pass |
-| TC-146 | MyAttendanceTest | only students have attendance to list | Pass |
-| TC-147 | MyAttendanceTest | a student without a record gets an empty list | Pass |
-| TC-148 | MyAttendanceTest | it needs a signed in user | Pass |
-| TC-149 | NotificationTest | guests cannot open the inbox | Pass |
-| TC-150 | NotificationTest | the inbox only ever contains own rows | Pass |
-| TC-151 | NotificationTest | marking read is idempotent and unread filter works | Pass |
-| TC-152 | NotificationTest | notifications cannot be marked unread | Pass |
-| TC-153 | NotificationTest | mark all read sweeps the callers inbox only | Pass |
-| TC-154 | NotificationTest | scheduling an event notifies the invited houses | Pass |
-| TC-155 | NotificationTest | awarding points notifies the house audience | Pass |
-| TC-156 | NotificationTest | reminder command is idempotent per event | Pass |
-| TC-157 | NotificationTest | reminders skip distant events | Pass |
-| TC-158 | NotificationTest | the type filter narrows the inbox | Pass |
-| TC-159 | PasswordResetTest | unknown email gets the same generic answer | Pass |
-| TC-160 | PasswordResetTest | known email receives a reset link | Pass |
-| TC-161 | PasswordResetTest | valid token resets the password | Pass |
-| TC-162 | PasswordResetTest | invalid token is rejected | Pass |
-| TC-163 | PointAwardTest | admin awards points and audit commits with the row | Pass |
-| TC-164 | PointAwardTest | officer awards own house but not other houses | Pass |
-| TC-165 | PointAwardTest | faculty and students cannot award | Pass |
-| TC-166 | PointAwardTest | award requires a source event or rule | Pass |
-| TC-167 | PointAwardTest | award rejects inactive rule | Pass |
-| TC-168 | PointAwardTest | award house must participate in referenced event | Pass |
-| TC-169 | PointAwardTest | zero points and missing remarks are rejected | Pass |
-| TC-170 | PointAwardTest | negative awards record penalties | Pass |
-| TC-171 | PointAwardTest | void needs reason scopes by house and is audited | Pass |
-| TC-172 | PointAwardTest | an officer cannot void an award someone else made | Pass |
-| TC-173 | PointAwardTest | an officer cannot void their old award after moving house | Pass |
-| TC-174 | PointAwardTest | index filters and pagination cover the ledger | Pass |
-| TC-175 | PointAwardTest | students can read the ledger | Pass |
-| TC-176 | PointRuleTest | all roles can list rules | Pass |
-| TC-177 | PointRuleTest | unauthenticated requests are rejected | Pass |
-| TC-178 | PointRuleTest | non admins cannot create rules | Pass |
-| TC-179 | PointRuleTest | admin creates rule and audit commits with it | Pass |
-| TC-180 | PointRuleTest | zero points and duplicate names are rejected | Pass |
-| TC-181 | PointRuleTest | admin updates and deactivates rule with audit | Pass |
-| TC-182 | PointRuleTest | officer cannot update rules | Pass |
-| TC-183 | ProductionErrorResponsesTest | unauthenticated requests get 401 with debug off | Pass |
-| TC-184 | ProductionErrorResponsesTest | invalid input gets 400 with field errors with debug off | Pass |
-| TC-185 | ProfileTest | a person changes their own name and it is audited | Pass |
-| TC-186 | ProfileTest | the name cannot be empty or a list and the email cannot be changed here | Pass |
-| TC-187 | ProfileTest | the profile needs a signed in user | Pass |
-| TC-188 | ProfileTest | a password change needs the current password | Pass |
-| TC-189 | ProfileTest | a weak or unconfirmed new password is refused | Pass |
-| TC-190 | ProfileTest | changing the password keeps this device and signs out the others | Pass |
-| TC-191 | ProfileTest | changing the password ends other web sessions | Pass |
-| TC-192 | ProfileTest | password changes are rate limited | Pass |
-| TC-193 | ProfileTest | the profile works for mobile and desktop tokens too | Pass |
-| TC-194 | PublicInfoTest | guest can read public houses | Pass |
-| TC-195 | PublicInfoTest | guest can read public rankings | Pass |
-| TC-196 | PublicInfoTest | public endpoints do not leak authenticated resources | Pass |
-| TC-197 | QrCheckInTest | valid check in commits attendance attempt and audit together | Pass |
-| TC-198 | QrCheckInTest | expired token is rejected and traced | Pass |
-| TC-199 | QrCheckInTest | malformed token fails validation | Pass |
-| TC-200 | QrCheckInTest | unknown token is rejected as invalid and traced | Pass |
-| TC-201 | QrCheckInTest | reused window token is rejected as duplicate | Pass |
-| TC-202 | QrCheckInTest | location is ignored so far away check in is accepted | Pass |
-| TC-203 | QrCheckInTest | house not participating is rejected | Pass |
-| TC-204 | QrCheckInTest | student without active house is rejected | Pass |
-| TC-205 | QrCheckInTest | closed check in window is rejected | Pass |
-| TC-206 | QrCheckInTest | non student roles cannot verify | Pass |
-| TC-207 | RankingTest | totals derive only from valid awards | Pass |
-| TC-208 | RankingTest | tied houses share a rank and next rank skips | Pass |
-| TC-209 | RankingTest | voiding an award moves the house down | Pass |
-| TC-210 | RankingTest | all roles can view rankings | Pass |
-| TC-211 | RankingTest | unauthenticated rankings request is rejected | Pass |
-| TC-212 | RankingTest | house points endpoint shows history and standing | Pass |
-| TC-213 | RegistrationTest | guest can register a pending student account | Pass |
-| TC-214 | RegistrationTest | registration ignores client supplied privileges | Pass |
-| TC-215 | RegistrationTest | duplicate email is rejected case insensitively | Pass |
-| TC-216 | RegistrationTest | weak or unconfirmed password is rejected | Pass |
-| TC-217 | RegistrationTest | pending account cannot sign in | Pass |
-| TC-218 | RegistrationTest | admin can activate a pending account | Pass |
-| TC-219 | RestConventionsTest | lists report page limit total and total pages | Pass |
-| TC-220 | RestConventionsTest | lists can be sorted in both directions | Pass |
-| TC-221 | RestConventionsTest | sorting by an unlisted column is refused | Pass |
-| TC-222 | RestConventionsTest | q searches like search | Pass |
-| TC-223 | RestConventionsTest | validation errors also use the required error shape | Pass |
-| TC-224 | RestConventionsTest | other errors use the required error shape | Pass |
-| TC-225 | RestConventionsTest | creating a resource returns its location | Pass |
-| TC-226 | RestConventionsTest | each request is logged without secrets | Pass |
-| TC-227 | SchemaIntegrityTest | student number is unique | Pass |
-| TC-228 | SchemaIntegrityTest | only one active house assignment per student | Pass |
-| TC-229 | SchemaIntegrityTest | attendance is unique per student per event | Pass |
-| TC-230 | SchemaIntegrityTest | manual attendance requires recorder and reason | Pass |
-| TC-231 | SchemaIntegrityTest | qr attendance requires distance | Pass |
-| TC-232 | SchemaIntegrityTest | point award void requires complete void data | Pass |
-| TC-233 | SchemaIntegrityTest | point award needs a source | Pass |
-| TC-234 | SchemaIntegrityTest | audit logs is append only | Pass |
-| TC-235 | SchemaIntegrityTest | house color must be hex | Pass |
-| TC-236 | SchemaIntegrityTest | house officer must have a house | Pass |
-| TC-237 | SchemaIntegrityTest | email must be well formed | Pass |
-| TC-238 | SchemaIntegrityTest | event time order is enforced | Pass |
-| TC-239 | SchemaIntegrityTest | event geofence is all or nothing | Pass |
-| TC-240 | SchemaIntegrityTest | account status and is active must agree | Pass |
-| TC-241 | SchemaIntegrityTest | model keeps is active and account status in sync | Pass |
-| TC-242 | SchemaIntegrityTest | house rankings view ignores voided awards | Pass |
-| TC-243 | SessionRevocationTest | deactivated account session is rejected by the middleware | Pass |
-| TC-244 | SessionRevocationTest | active account still passes the middleware | Pass |
-| TC-245 | SessionRevocationTest | deactivating a user through the api deletes their session rows | Pass |
-| TC-246 | SessionRevocationTest | rejecting an account deletes their session rows | Pass |
-| TC-247 | SessionTest | me returns the authenticated user | Pass |
-| TC-248 | SessionTest | me requires authentication | Pass |
-| TC-249 | SessionTest | unauthenticated requests without an accept header get json | Pass |
-| TC-250 | SessionTest | logout returns no content for authenticated user | Pass |
-| TC-251 | SessionTest | logout requires authentication | Pass |
-| TC-252 | ShortCodeCheckInTest | qr token endpoint includes a six digit short code | Pass |
-| TC-253 | ShortCodeCheckInTest | student checks in with the short code | Pass |
-| TC-254 | ShortCodeCheckInTest | previous window short code is still accepted | Pass |
-| TC-255 | ShortCodeCheckInTest | old short code is rejected as expired | Pass |
-| TC-256 | ShortCodeCheckInTest | wrong short code is rejected as invalid and traced | Pass |
-| TC-257 | ShortCodeCheckInTest | second check in with the short code is a duplicate | Pass |
-| TC-258 | ShortCodeCheckInTest | values shorter than six characters fail validation | Pass |
-| TC-259 | StatusCodeTest | invalid input is 400 with field errors | Pass |
-| TC-260 | StatusCodeTest | invalid input is also 400 with debug off | Pass |
-| TC-261 | StatusCodeTest | a duplicate email is 409 | Pass |
-| TC-262 | StatusCodeTest | a duplicate unique name is 409 | Pass |
-| TC-263 | StatusCodeTest | a duplicate beside other mistakes is still invalid input | Pass |
-| TC-264 | StatusCodeTest | a broken business rule is 422 | Pass |
-| TC-265 | StatusCodeTest | bad query parameters are 400 | Pass |
-| TC-266 | StudentAccessTest | guest is unauthenticated | Pass |
-| TC-267 | StudentAccessTest | admin faculty and officer can list students | Pass |
-| TC-268 | StudentAccessTest | student role cannot list students | Pass |
-| TC-269 | StudentAccessTest | officer sees only students in their own house | Pass |
-| TC-270 | StudentAccessTest | only admin can create a student | Pass |
-| TC-271 | StudentAccessTest | only admin can deactivate a student | Pass |
-| TC-272 | StudentCrudTest | admin can create a student and it is audited | Pass |
-| TC-273 | StudentCrudTest | year level is validated against schema bounds | Pass |
-| TC-274 | StudentCrudTest | duplicate student number is rejected | Pass |
-| TC-275 | StudentCrudTest | deleting deactivates without removing the row | Pass |
-| TC-276 | StudentCrudTest | reactivation clears the deactivated timestamp | Pass |
-| TC-277 | StudentCrudTest | update persists field changes and writes audit | Pass |
-| TC-278 | TokenLoginTest | valid credentials return a bearer token | Pass |
-| TC-279 | TokenLoginTest | token authenticates protected routes | Pass |
-| TC-280 | TokenLoginTest | wrong password returns 401 and no token | Pass |
-| TC-281 | TokenLoginTest | deactivated account cannot get a token | Pass |
-| TC-282 | TokenLoginTest | token stops working when the account is deactivated | Pass |
-| TC-283 | TokenLoginTest | signing in again on the same device replaces the token | Pass |
-| TC-284 | TokenLoginTest | token expires after fourteen days | Pass |
-| TC-285 | TokenLoginTest | deleting the token signs the device out | Pass |
-| TC-286 | TokenLoginTest | me includes the student profile | Pass |
-| TC-287 | TokenLoginTest | admin cannot get a mobile token | Pass |
-| TC-288 | TokenLoginTest | faculty cannot get a mobile token | Pass |
-| TC-289 | TokenLoginTest | role is not revealed without valid credentials | Pass |
-| TC-290 | TokenLoginTest | house officer can get a mobile token | Pass |
-| TC-291 | TokenLoginTest | an admin token issued before the rule is refused and deleted | Pass |
-| TC-292 | TokenLoginTest | token stops working when the role changes to admin | Pass |
-| TC-293 | TokenLoginTest | admin web session login is blocked | Pass |
-| TC-294 | TokenLoginTest | officer gets the qr token and six digit code for their house event | Pass |
-| TC-295 | TokenLoginTest | officer cannot get the qr for another houses event | Pass |
-| TC-296 | TokenLoginTest | student cannot get the qr token | Pass |
-| TC-297 | TokenLoginTest | the same officer reaches validation on the web and on mobile | Pass |
-| TC-298 | TokenLoginTest | an officer on mobile cannot delete events or do student or admin actions | Pass |
-| TC-299 | TokenLoginTest | an officer on mobile can still view and show the qr and sign out | Pass |
-| TC-300 | TokenLoginTest | a student on mobile cannot change anything except check in notifications and profile | Pass |
-| TC-301 | TokenLoginTest | a mobile token has only the mobile ability so it cannot pass the desktop check | Pass |
-| TC-302 | TokenLoginTest | a desktop token is not subject to the mobile rules | Pass |
-| TC-303 | TokenLoginTest | a mobile token can read everything the app screens need | Pass |
-| TC-304 | UserAccountLifecycleTest | admin can suspend an active account and it loses access | Pass |
-| TC-305 | UserAccountLifecycleTest | suspend requires a reason | Pass |
-| TC-306 | UserAccountLifecycleTest | non admins cannot suspend accounts | Pass |
-| TC-307 | UserAccountLifecycleTest | an admin cannot suspend their own account | Pass |
-| TC-308 | UserAccountLifecycleTest | the database state the last admin guard reads | Pass |
-| TC-309 | UserAccountLifecycleTest | suspending a fellow admin with a backup left is allowed | Pass |
-| TC-310 | UserAccountLifecycleTest | reactivating a suspended account restores access and clears the reason | Pass |
-| TC-311 | UserAccountLifecycleTest | reactivating a deactivated account is allowed | Pass |
-| TC-312 | UserAccountLifecycleTest | reactivating an already active account conflicts | Pass |
-| TC-313 | UserAccountLifecycleTest | non admins cannot reactivate accounts | Pass |
-| TC-314 | UserAccountLifecycleTest | approving an already active account conflicts | Pass |
-| TC-315 | UserAccountLifecycleTest | rejecting an already deactivated account conflicts | Pass |
-| TC-316 | UserAccountLifecycleTest | accounts cannot be deleted at the database level | Pass |
-| TC-317 | UserAccountLifecycleTest | deleting through the model is also refused | Pass |
-| TC-318 | UserAccountLifecycleTest | a suspended account keeps its status through a noop flag write | Pass |
-| TC-319 | UsersAccessTest | admin can list users | Pass |
-| TC-320 | UsersAccessTest | non admin roles are forbidden | Pass |
-| TC-321 | UsersAccessTest | guest is unauthenticated | Pass |
-| TC-322 | UsersAccessTest | listing is paginated and capped | Pass |
-| TC-323 | UsersAccessTest | house officer cannot read another account | Pass |
-| TC-324 | UsersAccessTest | faculty and student cannot read another account | Pass |
-| TC-325 | UsersAccessTest | a user can read their own account | Pass |
-| TC-326 | UsersManagementTest | admin can activate a deactivated account | Pass |
-| TC-327 | UsersManagementTest | non admin roles cannot change accounts | Pass |
-| TC-328 | UsersManagementTest | house officer requires a house | Pass |
-| TC-329 | UsersManagementTest | promoting to officer stores the house | Pass |
-| TC-330 | UsersManagementTest | demoting an officer clears the house | Pass |
-| TC-331 | UsersManagementTest | admin cannot change their own role or deactivate themselves | Pass |
-| TC-332 | UsersManagementTest | user directory supports search and filters | Pass |
-| TC-333 | UsersManagementTest | guest cannot read account details | Pass |
-| TC-334 | UsersManagementTest | admin creates an account without a password and it starts pending | Pass |
-| TC-335 | UsersManagementTest | creating an officer without a house fails | Pass |
-| TC-336 | UsersManagementTest | admin approves a pending registration | Pass |
-| TC-337 | UsersManagementTest | rejecting requires a reason and never deletes | Pass |
-| TC-338 | UsersManagementTest | admin can trigger password reset without leaking a token | Pass |
-| TC-339 | UsersManagementTest | linking a student record provisions the member | Pass |
-| TC-340 | UsersManagementTest | linking a student record twice is rejected | Pass |
-| TC-341 | UsersManagementTest | demoting a second admin leaves the actor active | Pass |
-| TC-342 | UsersManagementTest | account status filter powers the pending queue | Pass |
+| TC-001 | AnalyticsAndAiSummaryTest | only administrators get analytics and summaries | Pass |
+| TC-002 | AnalyticsAndAiSummaryTest | analytics compares houses and counts from source records | Pass |
+| TC-003 | AnalyticsAndAiSummaryTest | the window is bounded | Pass |
+| TC-004 | AnalyticsAndAiSummaryTest | a summary is written by the model and logged | Pass |
+| TC-005 | AnalyticsAndAiSummaryTest | when the model fails the findings still come from the data | Pass |
+| TC-006 | AnalyticsAndAiSummaryTest | the switch turns the model off without calling it | Pass |
+| TC-007 | AnalyticsAndAiSummaryTest | the kind must be known | Pass |
+| TC-008 | AnnouncementTest | guests cannot see the feed | Pass |
+| TC-009 | AnnouncementTest | drafts are only visible to admins and their author | Pass |
+| TC-010 | AnnouncementTest | students only see general and their own house announcements | Pass |
+| TC-011 | AnnouncementTest | archived and expired items leave the active feed | Pass |
+| TC-012 | AnnouncementTest | admin creates a draft and it is audited | Pass |
+| TC-013 | AnnouncementTest | officers can only create for their own house | Pass |
+| TC-014 | AnnouncementTest | students and faculty cannot create | Pass |
+| TC-015 | AnnouncementTest | publishing stamps the feed and fans out notifications | Pass |
+| TC-016 | AnnouncementTest | publishing twice conflicts | Pass |
+| TC-017 | AnnouncementTest | archiving expires without deleting and drafts cannot be archived | Pass |
+| TC-018 | AnnouncementTest | editing respects authorship and house scope | Pass |
+| TC-019 | AnnouncementTest | admin can change a house announcement to general | Pass |
+| TC-020 | AnnouncementTest | pinned items sort first in the feed | Pass |
+| TC-021 | ApiDocsTest | docs page is public at api docs | Pass |
+| TC-022 | ApiDocsTest | openapi document lists the v1 endpoints | Pass |
+| TC-023 | AttendanceManualTest | officer of a participating house records manually with audit | Pass |
+| TC-024 | AttendanceManualTest | manual record requires a reason | Pass |
+| TC-025 | AttendanceManualTest | students and faculty cannot record manually | Pass |
+| TC-026 | AttendanceManualTest | officer cannot record for another house | Pass |
+| TC-027 | AttendanceManualTest | officer of a non participating house is denied | Pass |
+| TC-028 | AttendanceManualTest | duplicate attendance is rejected | Pass |
+| TC-029 | AttendanceManualTest | unassigned or foreign house student cannot be recorded | Pass |
+| TC-030 | AttendanceManualTest | listing is role scoped | Pass |
+| TC-031 | AttendanceManualTest | corrections are admin or own house officer and are audited | Pass |
+| TC-032 | AttendanceReportTest | access is role scoped | Pass |
+| TC-033 | AttendanceReportTest | rates use membership at the event instant | Pass |
+| TC-034 | AttendanceReportTest | records outside the window are excluded | Pass |
+| TC-035 | AttendanceReportTest | inverted and overlong windows are rejected | Pass |
+| TC-036 | AttendanceReportTest | officers only report their own house | Pass |
+| TC-037 | AttendanceReportTest | method and event filters narrow the report | Pass |
+| TC-038 | AuditLogAccessTest | access is admin only | Pass |
+| TC-039 | AuditLogAccessTest | admin lists and filters the trail | Pass |
+| TC-040 | AuditLogAccessTest | single entry carries the actor and both snapshots | Pass |
+| TC-041 | AuditLogAccessTest | newest first order and actor filter | Pass |
+| TC-042 | CheckSupabaseConnectionTest | it fails gracefully when no credentials are supplied | Pass |
+| TC-043 | CheckSupabaseConnectionTest | it never prints the password when a connection fails | Pass |
+| TC-044 | CheckSupabaseConnectionTest | it verifies read and write cycles without persisting data | Pass |
+| TC-045 | DeleteWithHistoryTest | an event with check in attempts cannot be deleted | Pass |
+| TC-046 | DeleteWithHistoryTest | an event with point awards cannot be deleted | Pass |
+| TC-047 | DeleteWithHistoryTest | an unused event can still be deleted | Pass |
+| TC-048 | DeleteWithHistoryTest | a house with an officer cannot be deleted | Pass |
+| TC-049 | DeleteWithHistoryTest | a house that took part in an event cannot be deleted | Pass |
+| TC-050 | DeleteWithHistoryTest | a house with an announcement cannot be deleted | Pass |
+| TC-051 | DeleteWithHistoryTest | an unused house can still be deleted | Pass |
+| TC-052 | DesktopAuthTest | admin can login and receive a scoped token and safe user | Pass |
+| TC-053 | DesktopAuthTest | wrong password and nonexistent email are unauthorized | Pass |
+| TC-054 | DesktopAuthTest | inactive admin cannot issue a desktop token | Pass |
+| TC-055 | DesktopAuthTest | only active admins receive desktop permissions | Pass |
+| TC-056 | DesktopAuthTest | non admin roles are rejected | Pass |
+| TC-057 | DesktopAuthTest | missing credentials return validation errors | Pass |
+| TC-058 | DesktopAuthTest | current user requires a valid desktop token | Pass |
+| TC-059 | DesktopAuthTest | admin can restore current user and logout only current token | Pass |
+| TC-060 | DesktopAuthTest | desktop token routes reject session authentication | Pass |
+| TC-061 | DesktopAuthTest | existing session login remains unchanged | Pass |
+| TC-062 | DesktopAuthTest | desktop login is rate limited | Pass |
+| TC-063 | DesktopAuthTest | desktop student routes require authentication and permission | Pass |
+| TC-064 | DesktopAuthTest | desktop module routes require the matching permission ability | Pass |
+| TC-065 | DesktopAuthTest | existing session authentication keeps policy behavior | Pass |
+| TC-066 | DesktopAuthTest | non desktop tokens keep existing policy access but not admin writes | Pass |
+| TC-067 | EventManagementTest | guest cannot see events | Pass |
+| TC-068 | EventManagementTest | events are listed lastart first across pages | Pass |
+| TC-069 | EventManagementTest | all roles see published events but not others drafts | Pass |
+| TC-070 | EventManagementTest | admin creates event and it is audited without secrets | Pass |
+| TC-071 | EventManagementTest | geofence must be all or nothing | Pass |
+| TC-072 | EventManagementTest | event times are validated | Pass |
+| TC-073 | EventManagementTest | non officers and officers from other houses cannot create | Pass |
+| TC-074 | EventManagementTest | status lifecycle allows only legal transitions | Pass |
+| TC-075 | EventManagementTest | qr token endpoint serves display value to staff only | Pass |
+| TC-076 | EventManagementTest | event with attendance history cannot be deleted | Pass |
+| TC-077 | ExampleTest | that true is true | Pass |
+| TC-078 | ExampleTest | the application returns a successful response | Pass |
+| TC-079 | HardeningTest | an array in a query parameter is invalid input with data set #0 | Pass |
+| TC-080 | HardeningTest | an array in a query parameter is invalid input with data set #1 | Pass |
+| TC-081 | HardeningTest | an array in a query parameter is invalid input with data set #2 | Pass |
+| TC-082 | HardeningTest | an array in a query parameter is invalid input with data set #3 | Pass |
+| TC-083 | HardeningTest | web logout with an app token revokes that token | Pass |
+| TC-084 | HardeningTest | removing an administrator locks the admin rows inside the transaction with data set "demote" | Pass |
+| TC-085 | HardeningTest | removing an administrator locks the admin rows inside the transaction with data set "suspend" | Pass |
+| TC-086 | HardeningTest | removing an administrator locks the admin rows inside the transaction with data set "reject" | Pass |
+| TC-087 | HardeningTest | desktop sign in discards that accounts expired tokens | Pass |
+| TC-088 | HardeningTest | expired tokens are pruned on a schedule | Pass |
+| TC-089 | HealthEndpointTest | health returns two hundred with data envelope | Pass |
+| TC-090 | HealthEndpointTest | health reports database connection | Pass |
+| TC-091 | HealthEndpointTest | public health path returns status version and database | Pass |
+| TC-092 | HealthEndpointTest | unknown api route returns json error envelope | Pass |
+| TC-093 | HouseAssignmentTest | admin can make a first assignment and it is audited | Pass |
+| TC-094 | HouseAssignmentTest | transfer closes previous row opens new and audits | Pass |
+| TC-095 | HouseAssignmentTest | transfer to the same house is a conflict | Pass |
+| TC-096 | HouseAssignmentTest | invalid target leaves current assignment untouched | Pass |
+| TC-097 | HouseAssignmentTest | non admins cannot assign or transfer | Pass |
+| TC-098 | HouseAssignmentTest | history endpoint returns all assignments newest first | Pass |
+| TC-099 | HouseManagementTest | guest is unauthenticated | Pass |
+| TC-100 | HouseManagementTest | any authenticated user can read the roster | Pass |
+| TC-101 | HouseManagementTest | non admins cannot create a house | Pass |
+| TC-102 | HouseManagementTest | admin can create a house with a valid color | Pass |
+| TC-103 | HouseManagementTest | invalid color hex is rejected | Pass |
+| TC-104 | HouseManagementTest | duplicate house name is rejected | Pass |
+| TC-105 | HouseManagementTest | a house with history cannot be deleted | Pass |
+| TC-106 | HouseManagementTest | an unused house can be deleted | Pass |
+| TC-107 | IntegrationRegressionTest | a created student is returned with its database defaults | Pass |
+| TC-108 | IntegrationRegressionTest | an announcement can be archived in the second it was published | Pass |
+| TC-109 | IntegrationRegressionTest | a check in that loses the duplicate race gets a conflict | Pass |
+| TC-110 | IntegrationRegressionTest | any other unique constraint race is a conflict not a server error | Pass |
+| TC-111 | IntegrationRegressionTest | suspending an account revokes its app tokens for good | Pass |
+| TC-112 | IntegrationRegressionTest | resetting a password revokes existing tokens and sessions | Pass |
+| TC-113 | IntegrationRegressionTest | values the database cannot parse are rejected as invalid input with data set #0 | Pass |
+| TC-114 | IntegrationRegressionTest | values the database cannot parse are rejected as invalid input with data set #1 | Pass |
+| TC-115 | IntegrationRegressionTest | values the database cannot parse are rejected as invalid input with data set #2 | Pass |
+| TC-116 | IntegrationRegressionTest | an out of range number is rejected as invalid input | Pass |
+| TC-117 | IntegrationRegressionTest | cors preflight allows the csrf header the web app sends | Pass |
+| TC-118 | LoginTest | valid credentials return user and start session | Pass |
+| TC-119 | LoginTest | student cannot sign in on web | Pass |
+| TC-120 | LoginTest | email is matched case insensitively | Pass |
+| TC-121 | LoginTest | wrong password returns 401 | Pass |
+| TC-122 | LoginTest | unknown email returns 401 | Pass |
+| TC-123 | LoginTest | deactivated account returns 401 | Pass |
+| TC-124 | LoginTest | invalid input returns 400 | Pass |
+| TC-125 | LoginTest | login is rate limited | Pass |
+| TC-126 | MalformedInputTest | a list sent as email is a validation error with data set "web sign-in" | Pass |
+| TC-127 | MalformedInputTest | a list sent as email is a validation error with data set "mobile sign-in" | Pass |
+| TC-128 | MalformedInputTest | a list sent as email is a validation error with data set "desktop sign-in" | Pass |
+| TC-129 | MalformedInputTest | a list sent as email is a validation error with data set "registration" | Pass |
+| TC-130 | MalformedInputTest | a list sent as email is a validation error with data set "forgot password" | Pass |
+| TC-131 | MalformedInputTest | a list sent as email is a validation error with data set "reset password" | Pass |
+| TC-132 | MalformedInputTest | creating a user with a list as email is a validation error | Pass |
+| TC-133 | MalformedInputTest | editing a published announcement with a list as expiry is a validation error | Pass |
+| TC-134 | MalformedInputTest | a bad report date is a validation error with data set "bad start" | Pass |
+| TC-135 | MalformedInputTest | a bad report date is a validation error with data set "bad end" | Pass |
+| TC-136 | MembershipReportTest | access is role scoped | Pass |
+| TC-137 | MembershipReportTest | admin sees house and course summaries | Pass |
+| TC-138 | MembershipReportTest | course and year filters narrow every section | Pass |
+| TC-139 | MembershipReportTest | officers are scoped to their own house | Pass |
+| TC-140 | MembershipReportTest | students without an active assignment are not listed | Pass |
+| TC-141 | MembershipReportTest | unknown house is a validation error | Pass |
+| TC-142 | MobileWritesTest | an officer runs an event for their house from the phone | Pass |
+| TC-143 | MobileWritesTest | an officer cannot create an event for another house or delete one | Pass |
+| TC-144 | MobileWritesTest | an officer records and corrects attendance for their own house | Pass |
+| TC-145 | MobileWritesTest | an officer awards and voids points for their own house only | Pass |
+| TC-146 | MobileWritesTest | an officer posts publishes and archives an announcement for their house | Pass |
+| TC-147 | MobileWritesTest | an officer still cannot do administrator work from the phone | Pass |
+| TC-148 | MobileWritesTest | an officer reads their house roster and reports on the phone | Pass |
+| TC-149 | MobileWritesTest | a student keeps check in the inbox and nothing else from the phone | Pass |
+| TC-150 | MobileWritesTest | an officer cannot check in like a student | Pass |
+| TC-151 | MyAttendanceTest | a student sees only their own attendance newest first with the event | Pass |
+| TC-152 | MyAttendanceTest | it is paged like the other lists | Pass |
+| TC-153 | MyAttendanceTest | only students have attendance to list | Pass |
+| TC-154 | MyAttendanceTest | a student without a record gets an empty list | Pass |
+| TC-155 | MyAttendanceTest | it needs a signed in user | Pass |
+| TC-156 | NotificationTest | guests cannot open the inbox | Pass |
+| TC-157 | NotificationTest | the inbox only ever contains own rows | Pass |
+| TC-158 | NotificationTest | marking read is idempotent and unread filter works | Pass |
+| TC-159 | NotificationTest | notifications cannot be marked unread | Pass |
+| TC-160 | NotificationTest | mark all read sweeps the callers inbox only | Pass |
+| TC-161 | NotificationTest | scheduling an event notifies the invited houses | Pass |
+| TC-162 | NotificationTest | awarding points notifies the house audience | Pass |
+| TC-163 | NotificationTest | reminder command is idempotent per event | Pass |
+| TC-164 | NotificationTest | reminders skip distant events | Pass |
+| TC-165 | NotificationTest | the type filter narrows the inbox | Pass |
+| TC-166 | PasswordResetTest | unknown email gets the same generic answer | Pass |
+| TC-167 | PasswordResetTest | known email receives a reset link | Pass |
+| TC-168 | PasswordResetTest | valid token resets the password | Pass |
+| TC-169 | PasswordResetTest | invalid token is rejected | Pass |
+| TC-170 | PointAwardTest | admin awards points and audit commits with the row | Pass |
+| TC-171 | PointAwardTest | officer awards own house but not other houses | Pass |
+| TC-172 | PointAwardTest | faculty and students cannot award | Pass |
+| TC-173 | PointAwardTest | award requires a source event or rule | Pass |
+| TC-174 | PointAwardTest | award rejects inactive rule | Pass |
+| TC-175 | PointAwardTest | award house must participate in referenced event | Pass |
+| TC-176 | PointAwardTest | zero points and missing remarks are rejected | Pass |
+| TC-177 | PointAwardTest | negative awards record penalties | Pass |
+| TC-178 | PointAwardTest | void needs reason scopes by house and is audited | Pass |
+| TC-179 | PointAwardTest | an officer cannot void an award someone else made | Pass |
+| TC-180 | PointAwardTest | an officer cannot void their old award after moving house | Pass |
+| TC-181 | PointAwardTest | index filters and pagination cover the ledger | Pass |
+| TC-182 | PointAwardTest | students can read the ledger | Pass |
+| TC-183 | PointRuleTest | all roles can list rules | Pass |
+| TC-184 | PointRuleTest | unauthenticated requests are rejected | Pass |
+| TC-185 | PointRuleTest | non admins cannot create rules | Pass |
+| TC-186 | PointRuleTest | admin creates rule and audit commits with it | Pass |
+| TC-187 | PointRuleTest | zero points and duplicate names are rejected | Pass |
+| TC-188 | PointRuleTest | admin updates and deactivates rule with audit | Pass |
+| TC-189 | PointRuleTest | officer cannot update rules | Pass |
+| TC-190 | ProductionErrorResponsesTest | unauthenticated requests get 401 with debug off | Pass |
+| TC-191 | ProductionErrorResponsesTest | invalid input gets 400 with field errors with debug off | Pass |
+| TC-192 | ProfileTest | a person changes their own name and it is audited | Pass |
+| TC-193 | ProfileTest | the name cannot be empty or a list and the email cannot be changed here | Pass |
+| TC-194 | ProfileTest | the profile needs a signed in user | Pass |
+| TC-195 | ProfileTest | a password change needs the current password | Pass |
+| TC-196 | ProfileTest | a weak or unconfirmed new password is refused | Pass |
+| TC-197 | ProfileTest | changing the password keeps this device and signs out the others | Pass |
+| TC-198 | ProfileTest | changing the password ends other web sessions | Pass |
+| TC-199 | ProfileTest | password changes are rate limited | Pass |
+| TC-200 | ProfileTest | the profile works for mobile and desktop tokens too | Pass |
+| TC-201 | PublicInfoTest | guest can read public houses | Pass |
+| TC-202 | PublicInfoTest | guest can read public rankings | Pass |
+| TC-203 | PublicInfoTest | public endpoints do not leak authenticated resources | Pass |
+| TC-204 | QrCheckInTest | valid check in commits attendance attempt and audit together | Pass |
+| TC-205 | QrCheckInTest | expired token is rejected and traced | Pass |
+| TC-206 | QrCheckInTest | malformed token fails validation | Pass |
+| TC-207 | QrCheckInTest | unknown token is rejected as invalid and traced | Pass |
+| TC-208 | QrCheckInTest | reused window token is rejected as duplicate | Pass |
+| TC-209 | QrCheckInTest | location is ignored so far away check in is accepted | Pass |
+| TC-210 | QrCheckInTest | house not participating is rejected | Pass |
+| TC-211 | QrCheckInTest | student without active house is rejected | Pass |
+| TC-212 | QrCheckInTest | closed check in window is rejected | Pass |
+| TC-213 | QrCheckInTest | non student roles cannot verify | Pass |
+| TC-214 | RankingTest | totals derive only from valid awards | Pass |
+| TC-215 | RankingTest | tied houses share a rank and next rank skips | Pass |
+| TC-216 | RankingTest | voiding an award moves the house down | Pass |
+| TC-217 | RankingTest | all roles can view rankings | Pass |
+| TC-218 | RankingTest | unauthenticated rankings request is rejected | Pass |
+| TC-219 | RankingTest | house points endpoint shows history and standing | Pass |
+| TC-220 | RegistrationTest | guest can register a pending student account | Pass |
+| TC-221 | RegistrationTest | registration ignores client supplied privileges | Pass |
+| TC-222 | RegistrationTest | duplicate email is rejected case insensitively | Pass |
+| TC-223 | RegistrationTest | weak or unconfirmed password is rejected | Pass |
+| TC-224 | RegistrationTest | pending account cannot sign in | Pass |
+| TC-225 | RegistrationTest | admin can activate a pending account | Pass |
+| TC-226 | RestConventionsTest | lists report page limit total and total pages | Pass |
+| TC-227 | RestConventionsTest | lists can be sorted in both directions | Pass |
+| TC-228 | RestConventionsTest | sorting by an unlisted column is refused | Pass |
+| TC-229 | RestConventionsTest | q searches like search | Pass |
+| TC-230 | RestConventionsTest | validation errors also use the required error shape | Pass |
+| TC-231 | RestConventionsTest | other errors use the required error shape | Pass |
+| TC-232 | RestConventionsTest | creating a resource returns its location | Pass |
+| TC-233 | RestConventionsTest | each request is logged without secrets | Pass |
+| TC-234 | SchemaIntegrityTest | student number is unique | Pass |
+| TC-235 | SchemaIntegrityTest | only one active house assignment per student | Pass |
+| TC-236 | SchemaIntegrityTest | attendance is unique per student per event | Pass |
+| TC-237 | SchemaIntegrityTest | manual attendance requires recorder and reason | Pass |
+| TC-238 | SchemaIntegrityTest | qr attendance requires distance | Pass |
+| TC-239 | SchemaIntegrityTest | point award void requires complete void data | Pass |
+| TC-240 | SchemaIntegrityTest | point award needs a source | Pass |
+| TC-241 | SchemaIntegrityTest | audit logs is append only | Pass |
+| TC-242 | SchemaIntegrityTest | house color must be hex | Pass |
+| TC-243 | SchemaIntegrityTest | house officer must have a house | Pass |
+| TC-244 | SchemaIntegrityTest | email must be well formed | Pass |
+| TC-245 | SchemaIntegrityTest | event time order is enforced | Pass |
+| TC-246 | SchemaIntegrityTest | event geofence is all or nothing | Pass |
+| TC-247 | SchemaIntegrityTest | account status and is active must agree | Pass |
+| TC-248 | SchemaIntegrityTest | model keeps is active and account status in sync | Pass |
+| TC-249 | SchemaIntegrityTest | house rankings view ignores voided awards | Pass |
+| TC-250 | SessionRevocationTest | deactivated account session is rejected by the middleware | Pass |
+| TC-251 | SessionRevocationTest | active account still passes the middleware | Pass |
+| TC-252 | SessionRevocationTest | deactivating a user through the api deletes their session rows | Pass |
+| TC-253 | SessionRevocationTest | rejecting an account deletes their session rows | Pass |
+| TC-254 | SessionTest | me returns the authenticated user | Pass |
+| TC-255 | SessionTest | me requires authentication | Pass |
+| TC-256 | SessionTest | unauthenticated requests without an accept header get json | Pass |
+| TC-257 | SessionTest | logout returns no content for authenticated user | Pass |
+| TC-258 | SessionTest | logout requires authentication | Pass |
+| TC-259 | ShortCodeCheckInTest | qr token endpoint includes a six digit short code | Pass |
+| TC-260 | ShortCodeCheckInTest | student checks in with the short code | Pass |
+| TC-261 | ShortCodeCheckInTest | previous window short code is still accepted | Pass |
+| TC-262 | ShortCodeCheckInTest | old short code is rejected as expired | Pass |
+| TC-263 | ShortCodeCheckInTest | wrong short code is rejected as invalid and traced | Pass |
+| TC-264 | ShortCodeCheckInTest | second check in with the short code is a duplicate | Pass |
+| TC-265 | ShortCodeCheckInTest | values shorter than six characters fail validation | Pass |
+| TC-266 | StatusCodeTest | invalid input is 400 with field errors | Pass |
+| TC-267 | StatusCodeTest | invalid input is also 400 with debug off | Pass |
+| TC-268 | StatusCodeTest | a duplicate email is 409 | Pass |
+| TC-269 | StatusCodeTest | a duplicate unique name is 409 | Pass |
+| TC-270 | StatusCodeTest | a duplicate beside other mistakes is still invalid input | Pass |
+| TC-271 | StatusCodeTest | a broken business rule is 422 | Pass |
+| TC-272 | StatusCodeTest | bad query parameters are 400 | Pass |
+| TC-273 | StudentAccessTest | guest is unauthenticated | Pass |
+| TC-274 | StudentAccessTest | admin faculty and officer can list students | Pass |
+| TC-275 | StudentAccessTest | student role cannot list students | Pass |
+| TC-276 | StudentAccessTest | officer sees only students in their own house | Pass |
+| TC-277 | StudentAccessTest | only admin can create a student | Pass |
+| TC-278 | StudentAccessTest | only admin can deactivate a student | Pass |
+| TC-279 | StudentCrudTest | admin can create a student and it is audited | Pass |
+| TC-280 | StudentCrudTest | year level is validated against schema bounds | Pass |
+| TC-281 | StudentCrudTest | duplicate student number is rejected | Pass |
+| TC-282 | StudentCrudTest | deleting deactivates without removing the row | Pass |
+| TC-283 | StudentCrudTest | reactivation clears the deactivated timestamp | Pass |
+| TC-284 | StudentCrudTest | update persists field changes and writes audit | Pass |
+| TC-285 | TokenLoginTest | valid credentials return a bearer token | Pass |
+| TC-286 | TokenLoginTest | token authenticates protected routes | Pass |
+| TC-287 | TokenLoginTest | wrong password returns 401 and no token | Pass |
+| TC-288 | TokenLoginTest | deactivated account cannot get a token | Pass |
+| TC-289 | TokenLoginTest | token stops working when the account is deactivated | Pass |
+| TC-290 | TokenLoginTest | signing in again on the same device replaces the token | Pass |
+| TC-291 | TokenLoginTest | token expires after fourteen days | Pass |
+| TC-292 | TokenLoginTest | deleting the token signs the device out | Pass |
+| TC-293 | TokenLoginTest | me includes the student profile | Pass |
+| TC-294 | TokenLoginTest | admin cannot get a mobile token | Pass |
+| TC-295 | TokenLoginTest | faculty cannot get a mobile token | Pass |
+| TC-296 | TokenLoginTest | role is not revealed without valid credentials | Pass |
+| TC-297 | TokenLoginTest | house officer can get a mobile token | Pass |
+| TC-298 | TokenLoginTest | an admin token issued before the rule is refused and deleted | Pass |
+| TC-299 | TokenLoginTest | token stops working when the role changes to admin | Pass |
+| TC-300 | TokenLoginTest | admin web session login is not affected | Pass |
+| TC-301 | TokenLoginTest | officer gets the qr token and six digit code for their house event | Pass |
+| TC-302 | TokenLoginTest | officer cannot get the qr for another houses event | Pass |
+| TC-303 | TokenLoginTest | student cannot get the qr token | Pass |
+| TC-304 | TokenLoginTest | the same officer reaches validation on the web and on mobile | Pass |
+| TC-305 | TokenLoginTest | an officer on mobile cannot delete events or do student or admin actions | Pass |
+| TC-306 | TokenLoginTest | an officer on mobile can still view and show the qr and sign out | Pass |
+| TC-307 | TokenLoginTest | a student on mobile cannot change anything except check in notifications and profile | Pass |
+| TC-308 | TokenLoginTest | a mobile token has only the mobile ability so it cannot pass the desktop check | Pass |
+| TC-309 | TokenLoginTest | a desktop token is not subject to the mobile rules | Pass |
+| TC-310 | TokenLoginTest | a mobile token can read everything the app screens need | Pass |
+| TC-311 | UserAccountLifecycleTest | admin can suspend an active account and it loses access | Pass |
+| TC-312 | UserAccountLifecycleTest | suspend requires a reason | Pass |
+| TC-313 | UserAccountLifecycleTest | non admins cannot suspend accounts | Pass |
+| TC-314 | UserAccountLifecycleTest | an admin cannot suspend their own account | Pass |
+| TC-315 | UserAccountLifecycleTest | the database state the last admin guard reads | Pass |
+| TC-316 | UserAccountLifecycleTest | suspending a fellow admin with a backup left is allowed | Pass |
+| TC-317 | UserAccountLifecycleTest | reactivating a suspended account restores access and clears the reason | Pass |
+| TC-318 | UserAccountLifecycleTest | reactivating a deactivated account is allowed | Pass |
+| TC-319 | UserAccountLifecycleTest | reactivating an already active account conflicts | Pass |
+| TC-320 | UserAccountLifecycleTest | non admins cannot reactivate accounts | Pass |
+| TC-321 | UserAccountLifecycleTest | approving an already active account conflicts | Pass |
+| TC-322 | UserAccountLifecycleTest | rejecting an already deactivated account conflicts | Pass |
+| TC-323 | UserAccountLifecycleTest | accounts cannot be deleted at the database level | Pass |
+| TC-324 | UserAccountLifecycleTest | deleting through the model is also refused | Pass |
+| TC-325 | UserAccountLifecycleTest | a suspended account keeps its status through a noop flag write | Pass |
+| TC-326 | UsersAccessTest | admin can list users | Pass |
+| TC-327 | UsersAccessTest | non admin roles are forbidden | Pass |
+| TC-328 | UsersAccessTest | guest is unauthenticated | Pass |
+| TC-329 | UsersAccessTest | listing is paginated and capped | Pass |
+| TC-330 | UsersAccessTest | house officer cannot read another account | Pass |
+| TC-331 | UsersAccessTest | faculty and student cannot read another account | Pass |
+| TC-332 | UsersAccessTest | a user can read their own account | Pass |
+| TC-333 | UsersManagementTest | admin can activate a deactivated account | Pass |
+| TC-334 | UsersManagementTest | non admin roles cannot change accounts | Pass |
+| TC-335 | UsersManagementTest | house officer requires a house | Pass |
+| TC-336 | UsersManagementTest | promoting to officer stores the house | Pass |
+| TC-337 | UsersManagementTest | demoting an officer clears the house | Pass |
+| TC-338 | UsersManagementTest | admin cannot change their own role or deactivate themselves | Pass |
+| TC-339 | UsersManagementTest | user directory supports search and filters | Pass |
+| TC-340 | UsersManagementTest | guest cannot read account details | Pass |
+| TC-341 | UsersManagementTest | admin creates an account without a password and it starts pending | Pass |
+| TC-342 | UsersManagementTest | creating an officer without a house fails | Pass |
+| TC-343 | UsersManagementTest | admin approves a pending registration | Pass |
+| TC-344 | UsersManagementTest | rejecting requires a reason and never deletes | Pass |
+| TC-345 | UsersManagementTest | admin can trigger password reset without leaking a token | Pass |
+| TC-346 | UsersManagementTest | linking a student record provisions the member | Pass |
+| TC-347 | UsersManagementTest | linking a student record twice is rejected | Pass |
+| TC-348 | UsersManagementTest | demoting a second admin leaves the actor active | Pass |
+| TC-349 | UsersManagementTest | account status filter powers the pending queue | Pass |
 
 
 ## Appendix D. UAT Instrument and Anonymized Results

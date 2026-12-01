@@ -46,7 +46,7 @@ Current endpoints:
 | GET | `/api/v1/events/{id}/attendance` | role-scoped | Attendance list (student: own row only; officer: own house) |
 | GET | `/api/v1/events/{id}/attendance/summary` | role-scoped | Per-house present counts |
 | POST | `/api/v1/events/{id}/attendance` | admin or officer | Manual record — reason mandatory, transactional + audited |
-| POST | `/api/v1/attendance/verify` | student (rate-limit 10/min/user+IP) | Server-validated QR + geofence check-in; every attempt traced |
+| POST | `/api/v1/attendance/verify` | student (rate-limit 10/min/user+IP) | Server-validated QR check-in; every attempt traced |
 | DELETE | `/api/v1/attendance/{id}` | admin or own-house officer | Correction — reason + audited removal of the row |
 | GET | `/api/v1/point-rules` | authenticated | Approved point rules (writes are admin-only) |
 | POST | `/api/v1/point-rules` | admin | Create rule (signed non-zero points) |
@@ -93,8 +93,8 @@ events.qr_secret)` truncated to 16 hex chars, where
 code; **Laravel decides everything**: the check-in window and status, the
 student's active house and event participation, token freshness (current
 window + one rotation of skew; older matches are `expired_qr`, unknown ones
-`invalid_qr`), geofence distance (haversine against the venue, only the
-derived metres are stored) and GPS accuracy. Every attempt — accepted or
+`invalid_qr`). Location is no longer checked: the rotating code is the proof
+of presence (an optional location sent by old clients is ignored). Every attempt — accepted or
 rejected with its `reject_reason` — is written to `attendance_attempts`
 (requirement T1–T5 traceability); an accepted check-in commits attendance +
 attempt + `audit_logs` entry in one `DB::transaction`, and the

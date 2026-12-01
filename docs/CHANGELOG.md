@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-02: geofence removed
+
+Check-in no longer checks the phone's location. The rotating code is the only proof of presence. Web, desktop and mobile no longer ask for or send a location, and the event forms no longer have latitude, longitude or radius. The API still accepts and stores those fields as optional so old data and old clients keep working, and the schema keeps the unused `outside_geofence`, `poor_gps_accuracy` and `no_location` reject reasons. The attendance method is still named `qr_geofence`.
+
 ## 2026-12-02: analytics and AI report summaries (administrators)
 
 | Area | Change |

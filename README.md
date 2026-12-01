@@ -1,6 +1,6 @@
 # CISC House Hub
 
-A college house management system with web, desktop and mobile apps, and attendance verified by rotating QR codes and a venue geofence.
+A college house management system with web, desktop and mobile apps, and attendance verified by rotating QR codes checked on the server.
 
 - **Live URL:** https://cervantes-ac.tailea7e18.ts.net
 - **API docs:** https://cervantes-ac.tailea7e18.ts.net/api/docs
@@ -16,7 +16,7 @@ A college house management system with web, desktop and mobile apps, and attenda
 | Administrator | Students, houses, house assignments and transfers, events, attendance, points and rules, announcements, reports, user approval and suspension, audit log |
 | House officer | Own-house events, check-in QR and 6-digit code, manual attendance, points, announcements and reports for their house |
 | Faculty | Read access to students and events, reports |
-| Student | House standings, events, QR and geofence check-in, announcements, notifications |
+| Student | House standings, events, QR check-in, announcements, notifications |
 
 ## Architecture
 
@@ -194,7 +194,7 @@ Key endpoints already available:
   lifecycle transitions + `GET /events/{id}/qr-token` (display-only; the QR secret
   never leaves the backend)
 - `http://127.0.0.1:8000/api/v1/events/{id}/attendance` (record, list, summary) ·
-  `POST /api/v1/attendance/verify` (student QR + geofence check-in, rate-limited)
+  `POST /api/v1/attendance/verify` (student QR check-in, rate-limited)
   · `DELETE /api/v1/attendance/{id}` (audited correction) — all writes
   transactional + audited
 - `http://127.0.0.1:8000/api/v1/point-rules` · `/point-awards` (+

@@ -55,6 +55,7 @@ const permissions = [
   "assignments.view",
   "assignments.create",
   "users.view",
+  "users.manage",
   "events.view",
   "events.manage",
   "attendance.view",

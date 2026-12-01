@@ -31,6 +31,7 @@ class RegisterRequest extends FormRequest
             // users.email is uniquely indexed on lower(email), so the check
             // must be case-insensitive to give an accurate validation message.
             'email' => [
+                'bail',
                 'required',
                 'string',
                 'email:rfc',

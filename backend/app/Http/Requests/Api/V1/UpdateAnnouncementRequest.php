@@ -54,7 +54,8 @@ class UpdateAnnouncementRequest extends FormRequest
             $announcement = $this->route('announcement');
             $expiresAt = $this->input('expires_at');
 
-            if ($expiresAt !== null && $expiresAt !== '' && $announcement->published_at !== null) {
+            if (! $validator->errors()->has('expires_at')
+                && $expiresAt !== null && $expiresAt !== '' && $announcement->published_at !== null) {
                 if (strtotime((string) $expiresAt) <= $announcement->published_at->getTimestamp()) {
                     $validator->errors()->add('expires_at', 'Expiry must be later than the publication time.');
                 }

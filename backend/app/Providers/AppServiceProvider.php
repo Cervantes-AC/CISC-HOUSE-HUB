@@ -51,23 +51,22 @@ class AppServiceProvider extends ServiceProvider
             return in_array($actor->role, [UserRole::Admin, UserRole::HouseOfficer, UserRole::Faculty], true);
         });
 
+        // Limiters run before validation, so the email may not be text yet.
+        $emailKey = static function (Request $request): string {
+            $email = $request->input('email');
+
+            return (is_string($email) ? strtolower($email) : '').'|'.$request->ip();
+        };
+
         // Login is abuse-prone: five attempts per minute per email + IP
         // (constraints.md §5 "rate-limit login").
-        RateLimiter::for('login', function (Request $request) {
-            $key = strtolower((string) $request->input('email')).'|'.$request->ip();
-
-            return Limit::perMinute(5)->by($key);
-        });
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($emailKey($request)));
 
         // Self-service registration and password resets are abuse-prone too
         // (constraints.md §5): five attempts per minute per IP / email.
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
-        RateLimiter::for('password-reset', function (Request $request) {
-            $key = strtolower((string) $request->input('email')).'|'.$request->ip();
-
-            return Limit::perMinute(5)->by($key);
-        });
+        RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(5)->by($emailKey($request)));
 
         // Password-reset emails must link to the SPA (the API has no reset
         // screen of its own). The token is valid per config/auth.php (60 min).

@@ -291,7 +291,7 @@ plan and stakeholder sign-off.
 2. Copy `infra/.env.example` to `/home/deploy/secrets/finalproject.env`, replace every
    dummy value, make it readable only by the runner user, and set permission 600.
 3. Install Tailscale on the machine that publishes the Docker port (with Docker Desktop
-   and a WSL2 runner, that is Windows), sign in, and run `tailscale funnel --bg 8081`,
+   and a WSL2 runner, that is Windows), sign in, and run `tailscale funnel --bg 8090`,
    using your `APP_PORT`. Approve HTTPS and Funnel if it asks. It prints a stable
    `https://<device>.<tailnet>.ts.net` address and needs no domain. Use that address in
    `APP_URL`, `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`, and its host name alone in

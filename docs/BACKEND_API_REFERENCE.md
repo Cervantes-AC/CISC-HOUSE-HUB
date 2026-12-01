@@ -15,7 +15,8 @@ The route table was generated from the application (`php artisan route:list`). L
 | 404 | Not found |
 | 409 | Conflict: duplicate, invalid status transition, or a lost unique-constraint race |
 | 419 | CSRF token mismatch (web session only) |
-| 422 | Validation failed, an array where a filter takes one value, check-in rejected (`Check-in rejected: <reason>`), or a value the database cannot parse |
+| 400 | Invalid input: a field rule failed, an array where a filter takes one value, or a value the database cannot parse |
+| 422 | A business rule failed, including a rejected check-in (`Check-in rejected: <reason>`) |
 | 429 | Rate limited |
 
 Check-in rejection reasons: `invalid_qr`, `expired_qr`, `outside_geofence`, `poor_gps_accuracy`, `house_not_allowed`, `duplicate` (409), `event_not_open`, `no_house_assigned`, `no_location`. Web and mobile match on this message text, so do not reword it.

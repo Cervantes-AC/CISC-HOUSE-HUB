@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 class AddStandardErrorBody
 {
     private const CODES = [
-        400 => 'BAD_REQUEST',
+        400 => 'VALIDATION_ERROR',
         401 => 'UNAUTHENTICATED',
         403 => 'FORBIDDEN',
         404 => 'NOT_FOUND',

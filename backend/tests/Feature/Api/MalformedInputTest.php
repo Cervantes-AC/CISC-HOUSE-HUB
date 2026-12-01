@@ -27,7 +27,7 @@ class MalformedInputTest extends TestCase
     public function test_a_list_sent_as_email_is_a_validation_error(string $url): void
     {
         $this->postJson($url, ['email' => ['a@example.com']])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors('email');
     }
 
@@ -36,7 +36,7 @@ class MalformedInputTest extends TestCase
         Sanctum::actingAs(User::factory()->admin()->create());
 
         $this->postJson('/api/v1/users', ['email' => ['a@example.com']])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors('email');
     }
 
@@ -48,7 +48,7 @@ class MalformedInputTest extends TestCase
         $this->postJson("/api/v1/announcements/{$id}/publish")->assertOk();
 
         $this->patchJson("/api/v1/announcements/{$id}", ['expires_at' => ['tomorrow']])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors('expires_at');
     }
 
@@ -67,7 +67,7 @@ class MalformedInputTest extends TestCase
         Sanctum::actingAs(User::factory()->admin()->create());
 
         $this->getJson("/api/v1/reports/attendance?{$query}")
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors($field);
     }
 }

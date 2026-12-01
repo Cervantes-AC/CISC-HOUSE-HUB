@@ -60,7 +60,7 @@ class RegistrationTest extends TestCase
         User::factory()->create(['email' => 'Maria@Example.com']);
 
         $this->postJson('/api/v1/auth/register', $this->payload())
-            ->assertStatus(422)
+            ->assertStatus(409)
             ->assertJsonPath('errors.email.0', 'An account with this email address already exists.');
     }
 
@@ -69,11 +69,11 @@ class RegistrationTest extends TestCase
         $this->postJson('/api/v1/auth/register', $this->payload([
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]))->assertStatus(422)->assertJsonStructure(['errors' => ['password']]);
+        ]))->assertStatus(400)->assertJsonStructure(['errors' => ['password']]);
 
         $this->postJson('/api/v1/auth/register', $this->payload([
             'password_confirmation' => 'Different123',
-        ]))->assertStatus(422)->assertJsonStructure(['errors' => ['password']]);
+        ]))->assertStatus(400)->assertJsonStructure(['errors' => ['password']]);
     }
 
     public function test_pending_account_cannot_sign_in(): void

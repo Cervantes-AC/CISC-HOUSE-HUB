@@ -22,7 +22,7 @@ Desktop (Electron)     ── Bearer token "desktop-admin" + permissions ──�
 - `app/Http/Requests`: authorization and validation. `app/Policies`: per-model rules.
 - `app/Http/Controllers/Api/V1` and `app/Services`: business rules, transactions and audit logging.
 - `app/Http/Resources` and `app/Support/ApiResponse`: response shapes.
-- Scheduled job: `notifications:event-reminders`, hourly. It needs the `schedule:run` cron entry in deployment.
+- Scheduled job: `notifications:event-reminders`, hourly. The Compose `scheduler` service runs it.
 
 Business rules (check-in validation, point ledger, assignment transfer, account lifecycle) live only in the backend. The clients repeat only display and pre-check logic.
 

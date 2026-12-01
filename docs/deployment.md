@@ -311,8 +311,10 @@ plan and stakeholder sign-off.
    `docker compose -p finalproject -f infra/docker-compose.yml exec app php artisan db:seed --force`
    and the same command with `--class=AdminSeeder` added.
 
-The scheduled commands (event reminders, token pruning) still need a cron entry that
-runs `php artisan schedule:run` inside the `app` container every minute.
+The `scheduler` service runs the scheduled commands (event reminders and token pruning), so
+no host cron entry is needed. The `backup` service dumps the database daily; see
+[infra/backup-restore.md](../infra/backup-restore.md). Check both after the first deployment:
+`docker compose -p finalproject logs scheduler backup`.
 
 ## 8. Release checklist (to complete in Phase 8)
 

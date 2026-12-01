@@ -33,7 +33,7 @@ No change to the backend, API, database, permissions or routes.
 |---|---|
 | Accounts | The last-active-admin check now locks the admin rows inside the transaction. Rejecting an administrator, which had no check, uses it too. |
 | API | Array query parameters return 422 (some returned 500, others were silently misread). `POST /auth/logout` with a Bearer token revokes it instead of returning 500. |
-| Tokens | Desktop sign-in removes that account's expired desktop tokens. `sanctum:prune-expired` is scheduled daily (needs the scheduler cron). |
+| Tokens | Desktop sign-in removes that account's expired desktop tokens. `sanctum:prune-expired` is scheduled daily (run by the Compose `scheduler` service). |
 | Desktop | Event and student dropdowns in Attendance, Points and Reports, and the attendance list, load every page. |
 | Desktop | **Behaviour change:** a packaged app refuses `http` unless the API is on the same computer. A LAN deployment needs `https`. |
 | Mobile | Buttons, tabs and inputs now have accessibility roles or labels. |

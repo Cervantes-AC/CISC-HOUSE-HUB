@@ -55,7 +55,7 @@ class StudentCrudTest extends TestCase
             'last_name' => 'Year',
             'course' => 'BSCS',
             'year_level' => 7,
-        ])->assertStatus(422)->assertJsonValidationErrors('year_level');
+        ])->assertStatus(400)->assertJsonValidationErrors('year_level');
     }
 
     public function test_duplicate_student_number_is_rejected(): void
@@ -69,7 +69,7 @@ class StudentCrudTest extends TestCase
             'last_name' => 'Licate',
             'course' => 'BSCS',
             'year_level' => 1,
-        ])->assertStatus(422)->assertJsonValidationErrors('student_number');
+        ])->assertStatus(409)->assertJsonValidationErrors('student_number');
     }
 
     public function test_deleting_deactivates_without_removing_the_row(): void

@@ -133,7 +133,7 @@ class QrCheckInTest extends TestCase
 
         Sanctum::actingAs($user);
         $this->postJson('/api/v1/attendance/verify', $this->payload($event, 'not-a-hex-token!!'))
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors(['token']);
     }
 

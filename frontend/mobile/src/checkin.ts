@@ -176,7 +176,8 @@ export function explainFailure(error: unknown): FailureInfo {
       };
     }
     if (error.status === 422 && /no active house/i.test(error.message)) return REASONS.no_house_assigned;
-    if (error.status === 422) return REASONS.invalid_qr;
+    // 400 is a badly formed code; servers released earlier answer 422.
+    if (error.status === 400 || error.status === 422) return REASONS.invalid_qr;
   }
 
   return {

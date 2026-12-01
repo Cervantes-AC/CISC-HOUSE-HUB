@@ -46,7 +46,7 @@ final class ListQuery
         if (! in_array($column, $allowed, true)) {
             throw ValidationException::withMessages([
                 'sort' => ['Sort by one of: '.implode(', ', $allowed).'.'],
-            ]);
+            ])->status(400);
         }
 
         // The id breaks ties so pages never repeat or skip a row.

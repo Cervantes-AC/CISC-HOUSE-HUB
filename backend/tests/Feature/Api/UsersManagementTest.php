@@ -169,7 +169,7 @@ class UsersManagementTest extends TestCase
         Sanctum::actingAs(User::factory()->admin()->create());
         $pending = User::factory()->create(['role' => UserRole::Student, 'is_active' => false]);
 
-        $this->postJson("/api/v1/users/{$pending->id}/reject", [])->assertStatus(422);
+        $this->postJson("/api/v1/users/{$pending->id}/reject", [])->assertStatus(400);
 
         $this->postJson("/api/v1/users/{$pending->id}/reject", ['reason' => 'Not a enrolled student'])
             ->assertOk()

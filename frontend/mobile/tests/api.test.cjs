@@ -76,3 +76,8 @@ test('does not retry an error reply', async () => {
   await assert.rejects(api('/events'), /Request failed \(500\)/);
   assert.equal(calls.count, 1);
 });
+
+test('a badly formed code (400) reads as an unrecognised code', () => {
+  const error = new ApiError(400, 'The token field format is invalid.');
+  assert.equal(explainFailure(error).title, 'Code not recognised');
+});

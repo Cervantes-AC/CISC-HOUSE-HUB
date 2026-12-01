@@ -28,6 +28,22 @@ Use `pg_dump` via cron or a managed database provider. Store dumps
 **off-host** (institutional NAS or object storage) with at least 7 daily
 and 4 monthly retention (confirm with adviser).
 
+### Automatic daily backup (Docker Compose)
+
+The `backup` service dumps the database when it starts and then every 24 hours into
+the `backups` volume. It deletes dumps older than `BACKUP_KEEP_DAYS` (14) only after a
+new dump succeeds.
+
+```bash
+docker compose logs backup                         # check the last result
+docker compose exec backup sh /backup.sh once      # back up now
+docker compose exec backup ls -l /backups
+docker compose cp backup:/backups/<file>.dump .    # copy one off the server
+```
+
+The volume is on the same machine as the database. It does not protect against losing
+that machine, so copy dumps elsewhere regularly. `docker compose down -v` deletes the volume.
+
 ## 2. Restore procedure
 
 ```bash

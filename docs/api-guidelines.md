@@ -200,7 +200,8 @@ envelope.
 | 403 | Authenticated but not authorized (policy/Gate denied) |
 | 404 | Missing, or inaccessible in a way that must not confirm existence |
 | 409 | Business conflict (duplicate attendance, second active assignment, reused QR token) |
-| 422 | Validation error with `errors` object |
+| 400 | Invalid input, with an `errors` object |
+| 422 | Broken business rule |
 | 500 | Unexpected server error (generic message in production) |
 
 ## 4. Lists: pagination, filtering, sorting
@@ -253,9 +254,9 @@ These fields were added beside the existing ones, so current clients keep workin
 
 - **Errors:** every JSON error also has `error: {code, message, details[{field, message}]}`.
 - **Paging:** `meta` also has `page`, `limit`, `total_pages`. `limit` works like `per_page` (1 to 100).
-- **Sorting:** `sort=column` or `sort=-column`. An unlisted column returns 422. Columns are listed in each controller's `ListQuery::sort` call.
+- **Sorting:** `sort=column` or `sort=-column`. An unlisted column returns 400. Columns are listed in each controller's `ListQuery::sort` call.
 - **Search:** `q` works like `search` on students, users and events.
 - **Created:** events, houses, students, users, announcements and house assignments return a `Location` header.
 - **Logging:** each API request logs method, path, status, duration and user id. Query strings, headers and bodies are not logged.
 
-**Known difference from the project guidelines:** invalid input returns 422. The guidelines list 400 for invalid input and 422 for business-rule failures.
+**Status codes for failed validation:** 400 invalid input, 409 duplicate value, 422 a broken business rule. Clients accept 422 as well as 400 for invalid input, for servers released earlier.

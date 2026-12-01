@@ -57,7 +57,7 @@ class RestConventionsTest extends TestCase
         $this->admin();
 
         $this->getJson('/api/v1/users?sort=password_hash')
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors('sort');
     }
 
@@ -73,7 +73,7 @@ class RestConventionsTest extends TestCase
     public function test_validation_errors_also_use_the_required_error_shape(): void
     {
         $this->postJson('/api/v1/auth/token', [])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonPath('error.code', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'email')
             ->assertJsonStructure(['message', 'errors', 'error' => ['code', 'message', 'details' => [['field', 'message']]]]);

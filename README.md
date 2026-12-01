@@ -77,7 +77,11 @@ These exist only after loading the sample data on a local, non-production databa
 
 ## Documentation
 
-- [User Manual](docs/02-user-manual/User_Manual.docx)
+- [System Documentation](docs/01-system-documentation/System_Documentation.pdf) (draft)
+- [User Manual](docs/02-user-manual/User_Manual.pdf) (draft)
+- [Defense slides](docs/presentation/Defense_Slides.pdf) (draft)
+- [User testing and field trial kit](docs/evaluation/UAT_Kit.pdf)
+- [Individual contribution reports](docs/contributions/) (drafts)
 - [API reference (OpenAPI 3)](docs/03-api/openapi.yaml)
 - [Research paper draft](docs/04-paper/)
 - Engineering notes: [architecture](docs/architecture.md), [API guidelines](docs/api-guidelines.md), [security checklist](docs/security-checklist.md), [deployment](docs/deployment.md), [testing report](docs/TESTING_REPORT.md), [known issues](docs/KNOWN_ISSUES.md)

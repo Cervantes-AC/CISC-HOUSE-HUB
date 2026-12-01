@@ -132,7 +132,7 @@ class DesktopAuthTest extends TestCase
     public function test_missing_credentials_return_validation_errors(): void
     {
         $this->postJson('/api/v1/desktop/auth/login', [])
-            ->assertUnprocessable()
+            ->assertStatus(400)
             ->assertJsonStructure(['message', 'errors' => ['email', 'password']]);
     }
 

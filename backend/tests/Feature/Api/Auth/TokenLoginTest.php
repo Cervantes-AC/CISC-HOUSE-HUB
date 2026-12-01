@@ -248,7 +248,7 @@ class TokenLoginTest extends TestCase
 
         // Web (no bearer token): reaches validation, so it is authorized.
         Sanctum::actingAs($officer);
-        $this->postJson('/api/v1/events', [])->assertUnprocessable();
+        $this->postJson('/api/v1/events', [])->assertStatus(400);
 
         // Mobile (bearer token): refused before it gets that far.
         $this->app['auth']->forgetGuards();
@@ -297,7 +297,7 @@ class TokenLoginTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/notifications/mark-all-read')->assertForbidden();
 
         // Check-in gets through the gate (it then fails validation, not authorization).
-        $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertStatus(400);
     }
 
     public function test_a_mobile_token_has_only_the_mobile_ability_so_it_cannot_pass_the_desktop_check(): void
@@ -318,7 +318,7 @@ class TokenLoginTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
         // Reaches validation instead of being refused as "read-only".
-        $this->withToken($token)->postJson('/api/v1/events', [])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/events', [])->assertStatus(400);
     }
 
     public function test_a_mobile_token_can_read_everything_the_app_screens_need(): void

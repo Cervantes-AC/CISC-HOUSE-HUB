@@ -4,11 +4,11 @@ import { useAuth } from '../auth';
 import { ConfirmPrompt, Row } from '../components/form';
 import { Button, Card } from '../components/ui';
 import { colors, fonts } from '../theme';
-import { ManageAnnouncementsScreen, ManageEventsScreen, ManagePointsScreen, RosterScreen } from './OfficerScreens';
+import { ManageAnnouncementsScreen, ManagePointsScreen, RosterScreen } from './OfficerScreens';
 import ProfileScreen from './ProfileScreen';
 import { HousePointsScreen, MyAttendanceScreen } from './StudentHistoryScreens';
 
-type Page = 'profile' | 'events' | 'points' | 'announcements' | 'roster' | 'attendance' | 'ledger';
+type Page = 'profile' | 'points' | 'announcements' | 'roster' | 'attendance' | 'ledger';
 
 export default function MoreScreen() {
   const { user, signOut } = useAuth();
@@ -25,7 +25,6 @@ export default function MoreScreen() {
   if (houseId !== null) {
     if (page === 'ledger') return <HousePointsScreen houseId={houseId} onBack={back} />;
     if (isOfficer) {
-      if (page === 'events') return <ManageEventsScreen houseId={houseId} onBack={back} />;
       if (page === 'points') return <ManagePointsScreen houseId={houseId} onBack={back} />;
       if (page === 'announcements') return <ManageAnnouncementsScreen houseId={houseId} onBack={back} />;
       if (page === 'roster') return <RosterScreen houseId={houseId} onBack={back} />;
@@ -42,7 +41,6 @@ export default function MoreScreen() {
       </Card>
       {isOfficer && houseId !== null ? (
         <Card>
-          <Row title="Manage events" subtitle="Create, schedule, start and complete" onPress={() => setPage('events')} />
           <Row title="Award points" subtitle="Award, deduct or void" onPress={() => setPage('points')} />
           <Row title="Announcements" subtitle="Write, publish and archive" onPress={() => setPage('announcements')} />
           <Row title="House roster" subtitle="Members of your house" onPress={() => setPage('roster')} />

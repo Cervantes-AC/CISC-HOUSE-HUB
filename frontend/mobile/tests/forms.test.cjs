@@ -110,11 +110,6 @@ test('the password rules match the server', () => {
 // ---------------------------------------------------------------- officer API calls
 test('each officer action sends the request the server expects', async () => {
   const calls = record({ data: { id: 9 } });
-  await officer.createEvent({ title: 't', venue_name: 'v', house_ids: [1], starts_at: 'a', ends_at: 'b' });
-  await officer.updateEvent(9, { title: 'new' });
-  await officer.changeEventStatus(9, 'scheduled');
-  await officer.recordAttendance(9, 5, 'phone died');
-  await officer.correctAttendance(70, 'wrong student');
   await officer.awardPoints({ house_id: 1, event_id: 9, rule_id: null, points: 5, remarks: 'won' });
   await officer.voidAward(11, 'mistake');
   await officer.saveAnnouncement(null, { title: 't', body: 'b', house_id: 1 });
@@ -125,14 +120,10 @@ test('each officer action sends the request the server expects', async () => {
   await officer.changePassword({ current_password: 'a', password: 'b', password_confirmation: 'b' });
 
   assert.deepEqual(calls.map((c) => `${c.method} ${c.url}`), [
-    'POST /events', 'PATCH /events/9', 'PATCH /events/9/status', 'POST /events/9/attendance', 'DELETE /attendance/70',
     'POST /point-awards', 'POST /point-awards/11/void', 'POST /announcements', 'PATCH /announcements/12',
     'POST /announcements/12/publish', 'POST /notifications/mark-all-read', 'PATCH /auth/profile', 'POST /auth/change-password',
   ]);
-  assert.deepEqual(calls[3].body, { student_id: 5, reason: 'phone died' });
-  assert.deepEqual(calls[4].body, { reason: 'wrong student' });
-  assert.deepEqual(calls[6].body, { void_reason: 'mistake' });
-  assert.deepEqual(calls[2].body, { status: 'scheduled' });
+  assert.deepEqual(calls[1].body, { void_reason: 'mistake' });
 });
 
 test('list helpers ask for the right pages and filters', async () => {
@@ -140,12 +131,10 @@ test('list helpers ask for the right pages and filters', async () => {
   await officer.listHouseAwards(2);
   await officer.listRoster(2, 'ana');
   await officer.listMyAttendance();
-  await officer.listEventAttendance(9);
 
   assert.deepEqual(calls.map((c) => c.url), [
     '/point-awards?house_id=2&per_page=50',
     '/students?house_id=2&per_page=100&search=ana&sort=last_name',
     '/attendance/mine?per_page=50',
-    '/events/9/attendance?per_page=100',
   ]);
 });

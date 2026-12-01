@@ -1,7 +1,7 @@
 // Calls for what an officer, and every signed-in person, can do from the phone. Each is one request.
 import { api } from './api';
-import type { AwardBody, EventBody } from './forms';
-import type { Announcement, EventItem, EventStatus, User } from './types';
+import type { AwardBody } from './forms';
+import type { Announcement, EventItem, User } from './types';
 
 export interface AttendanceRow {
   id: number;
@@ -41,17 +41,8 @@ export interface RosterStudent {
   year_level: number | null;
 }
 
-// ---- events and attendance
-export const createEvent = (body: EventBody) => api<EventItem>('/events', { method: 'POST', body });
-export const updateEvent = (id: number, body: Partial<EventBody>) => api<EventItem>(`/events/${id}`, { method: 'PATCH', body });
-export const changeEventStatus = (id: number, status: EventStatus) =>
-  api<EventItem>(`/events/${id}/status`, { method: 'PATCH', body: { status } });
+// ---- events and attendance (read only)
 export const listHouseEvents = () => api<EventItem[]>('/events?per_page=100&sort=-starts_at');
-export const listEventAttendance = (eventId: number) => api<AttendanceRow[]>(`/events/${eventId}/attendance?per_page=100`);
-export const recordAttendance = (eventId: number, studentId: number, reason: string) =>
-  api<AttendanceRow>(`/events/${eventId}/attendance`, { method: 'POST', body: { student_id: studentId, reason } });
-export const correctAttendance = (attendanceId: number, reason: string) =>
-  api<void>(`/attendance/${attendanceId}`, { method: 'DELETE', body: { reason } });
 export const listMyAttendance = () => api<AttendanceRow[]>('/attendance/mine?per_page=50');
 
 // ---- points

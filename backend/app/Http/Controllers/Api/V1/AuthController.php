@@ -161,10 +161,7 @@ class AuthController extends Controller
         return ApiResponse::ok($this->profile($request->user()));
     }
 
-    /**
-     * POST /api/v1/auth/token — Bearer-token sign-in for native clients.
-     * Same credential rules as login(), but no session is started.
-     */
+    /** PATCH /api/v1/auth/profile — change the signed-in user's own display name. */
     public function updateProfile(UpdateProfileRequest $request, AuditLogger $audit): JsonResponse
     {
         $user = $request->user();
@@ -185,6 +182,7 @@ class AuthController extends Controller
         return ApiResponse::ok($this->profile($user));
     }
 
+    /** POST /api/v1/auth/change-password — needs the current password; signs out other devices. */
     public function changePassword(ChangePasswordRequest $request, AuditLogger $audit): JsonResponse
     {
         $user = $request->user();
@@ -216,6 +214,10 @@ class AuthController extends Controller
         return ApiResponse::ok(null, 'Your password has been changed. Other devices were signed out.');
     }
 
+    /**
+     * POST /api/v1/auth/token — Bearer-token sign-in for native clients.
+     * Same credential rules as login(), but no session is started.
+     */
     public function issueToken(LoginRequest $request): JsonResponse
     {
         $user = User::whereRaw('lower(email) = ?', [$request->email()])->first();

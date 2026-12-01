@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Notice, Page, ReasonPrompt, Row, TextField, useAction } from '../components/form';
+import { ConfirmPrompt, Notice, Page, ReasonPrompt, Row, TextField, useAction } from '../components/form';
 import { Button, Card, EmptyState, ErrorState, Loading, StatusBadge } from '../components/ui';
 import { buildAnnouncement, buildAward, buildEventBody, checkReason, formatManilaInput } from '../forms';
 import { formatDateTime } from '../format';
@@ -92,6 +92,7 @@ function EventDetail({ event, houseId, onChanged, onBack }: { event: EventItem; 
   const [current, setCurrent] = useState(event);
   const [mode, setMode] = useState<'view' | 'edit' | 'attendance'>('view');
   const act = useAction();
+  const [asking, setAsking] = useState<{ to: EventStatus; label: string } | null>(null);
 
   if (mode === 'edit') return <EventForm houseId={houseId} event={current} onDone={() => { onChanged(); onBack(); }} onBack={() => setMode('view')} />;
   if (mode === 'attendance') return <AttendanceScreen event={current} houseId={houseId} onBack={() => setMode('view')} />;
@@ -110,9 +111,27 @@ function EventDetail({ event, houseId, onChanged, onBack }: { event: EventItem; 
       </Card>
       {act.error ? <Notice tone="err" text={act.error} /> : null}
       {act.done ? <Notice tone="ok" text={act.done} /> : null}
-      {NEXT[current.status].map((n) => (
-        <Button key={n.to} label={n.label} variant={n.to === 'cancelled' ? 'secondary' : 'primary'} busy={act.busy} onPress={() => move(n.to)} />
-      ))}
+      {asking ? (
+        <ConfirmPrompt
+          title={`${asking.label}?`}
+          message={
+            asking.to === 'cancelled'
+              ? 'Students will no longer be able to check in. A cancelled event cannot be reopened.'
+              : asking.to === 'completed'
+                ? 'Check-in closes. A completed event cannot be reopened.'
+                : `The event moves to ${asking.to}.`
+          }
+          confirmLabel={asking.label}
+          danger={asking.to === 'cancelled'}
+          busy={act.busy}
+          onCancel={() => setAsking(null)}
+          onConfirm={async () => { await move(asking.to); setAsking(null); }}
+        />
+      ) : (
+        NEXT[current.status].map((n) => (
+          <Button key={n.to} label={n.label} variant={n.to === 'cancelled' ? 'secondary' : 'primary'} onPress={() => setAsking(n)} />
+        ))
+      )}
       <Button label="Attendance" variant="secondary" onPress={() => setMode('attendance')} />
       {current.status === 'draft' || current.status === 'scheduled' ? <Button label="Edit details" variant="secondary" onPress={() => setMode('edit')} /> : null}
     </Page>
@@ -234,6 +253,7 @@ export function ManageAnnouncementsScreen({ houseId, onBack }: { houseId: number
   const list = useLoad(listAnnouncementsForHouse);
   const [editing, setEditing] = useState<{ id: number | null; title: string; body: string } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [asking, setAsking] = useState<{ id: number; action: 'publish' | 'archive' } | null>(null);
   const act = useAction();
 
   const save = async () => {
@@ -268,10 +288,22 @@ export function ManageAnnouncementsScreen({ houseId, onBack }: { houseId: number
             <Row title={a.title} subtitle={a.published_at ? `Published ${formatDateTime(a.published_at)}` : 'Draft'} />
             <View style={{ gap: 8 }}>
               <Button label="Edit" variant="secondary" onPress={() => setEditing({ id: a.id, title: a.title, body: a.body })} />
-              {!a.published_at ? (
-                <Button label="Publish" busy={act.busy} onPress={async () => { if (await act.run(() => announcementAction(a.id, 'publish'), 'Published.')) void list.reload(); }} />
+              {asking?.id === a.id ? (
+                <ConfirmPrompt
+                  title={asking.action === 'publish' ? 'Publish this announcement?' : 'Archive this announcement?'}
+                  message={asking.action === 'publish' ? 'Everyone in the house is notified.' : 'It disappears from the house feed.'}
+                  confirmLabel={asking.action === 'publish' ? 'Publish' : 'Archive'}
+                  busy={act.busy}
+                  onCancel={() => setAsking(null)}
+                  onConfirm={async () => {
+                    if (await act.run(() => announcementAction(a.id, asking.action), asking.action === 'publish' ? 'Published.' : 'Archived.')) void list.reload();
+                    setAsking(null);
+                  }}
+                />
+              ) : !a.published_at ? (
+                <Button label="Publish" onPress={() => setAsking({ id: a.id, action: 'publish' })} />
               ) : (
-                <Button label="Archive" variant="secondary" busy={act.busy} onPress={async () => { if (await act.run(() => announcementAction(a.id, 'archive'), 'Archived.')) void list.reload(); }} />
+                <Button label="Archive" variant="secondary" onPress={() => setAsking({ id: a.id, action: 'archive' })} />
               )}
             </View>
           </Card>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useAuth } from '../auth';
-import { Row } from '../components/form';
+import { ConfirmPrompt, Row } from '../components/form';
 import { Button, Card } from '../components/ui';
 import { colors, fonts } from '../theme';
 import { ManageAnnouncementsScreen, ManageEventsScreen, ManagePointsScreen, RosterScreen } from './OfficerScreens';
@@ -13,6 +13,7 @@ type Page = 'profile' | 'events' | 'points' | 'announcements' | 'roster' | 'atte
 export default function MoreScreen() {
   const { user, signOut } = useAuth();
   const [page, setPage] = useState<Page | null>(null);
+  const [leaving, setLeaving] = useState(false);
   if (!user) return null;
 
   const back = () => setPage(null);
@@ -47,7 +48,17 @@ export default function MoreScreen() {
           <Row title="House roster" subtitle="Members of your house" onPress={() => setPage('roster')} />
         </Card>
       ) : null}
-      <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
+      {leaving ? (
+        <ConfirmPrompt
+          title="Sign out?"
+          message="You will need your email and password to sign in again on this phone."
+          confirmLabel="Sign out"
+          onCancel={() => setLeaving(false)}
+          onConfirm={() => void signOut()}
+        />
+      ) : (
+        <Button label="Sign out" variant="secondary" onPress={() => setLeaving(true)} />
+      )}
     </ScrollView>
   );
 }

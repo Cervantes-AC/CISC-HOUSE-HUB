@@ -137,6 +137,36 @@ export function ReasonPrompt({
   );
 }
 
+/** Says what will happen and asks before a change that cannot be taken back. */
+export function ConfirmPrompt({
+  title,
+  message,
+  confirmLabel,
+  busy = false,
+  danger = false,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  busy?: boolean;
+  danger?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <View accessibilityRole="alert" style={[styles.prompt, danger && { borderColor: colors.destructive }]}>
+      <Text style={styles.rowTitle}>{title}</Text>
+      <Text style={styles.rowSubtitle}>{message}</Text>
+      <View style={styles.buttons}>
+        <Button label={confirmLabel} busy={busy} onPress={onConfirm} />
+        <Button label="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
+      </View>
+    </View>
+  );
+}
+
 /** Runs one request at a time, and keeps its failure message for the screen to show. */
 export function useAction() {
   const [busy, setBusy] = useState(false);

@@ -46,7 +46,7 @@ Current endpoints:
 | GET | `/api/v1/events/{id}/attendance` | role-scoped | Attendance list (student: own row only; officer: own house) |
 | GET | `/api/v1/events/{id}/attendance/summary` | role-scoped | Per-house present counts |
 | POST | `/api/v1/events/{id}/attendance` | admin or officer | Manual record — reason mandatory, transactional + audited |
-| POST | `/api/v1/attendance/verify` | student (rate-limit 10/min/user+IP) | Server-validated QR + geofence check-in; every attempt traced |
+| POST | `/api/v1/attendance/verify` | student (rate-limit 10/min/user+IP) | Server-validated QR check-in; every attempt traced |
 | DELETE | `/api/v1/attendance/{id}` | admin or own-house officer | Correction — reason + audited removal of the row |
 | GET | `/api/v1/point-rules` | authenticated | Approved point rules (writes are admin-only) |
 | POST | `/api/v1/point-rules` | admin | Create rule (signed non-zero points) |
@@ -93,8 +93,8 @@ events.qr_secret)` truncated to 16 hex chars, where
 code; **Laravel decides everything**: the check-in window and status, the
 student's active house and event participation, token freshness (current
 window + one rotation of skew; older matches are `expired_qr`, unknown ones
-`invalid_qr`), geofence distance (haversine against the venue, only the
-derived metres are stored) and GPS accuracy. Every attempt — accepted or
+`invalid_qr`). Location is no longer checked: the rotating code is the proof
+of presence (an optional location sent by old clients is ignored). Every attempt — accepted or
 rejected with its `reject_reason` — is written to `attendance_attempts`
 (requirement T1–T5 traceability); an accepted check-in commits attendance +
 attempt + `audit_logs` entry in one `DB::transaction`, and the
@@ -200,7 +200,8 @@ envelope.
 | 403 | Authenticated but not authorized (policy/Gate denied) |
 | 404 | Missing, or inaccessible in a way that must not confirm existence |
 | 409 | Business conflict (duplicate attendance, second active assignment, reused QR token) |
-| 422 | Validation error with `errors` object |
+| 400 | Invalid input, with an `errors` object |
+| 422 | Broken business rule |
 | 500 | Unexpected server error (generic message in production) |
 
 ## 4. Lists: pagination, filtering, sorting
@@ -246,3 +247,16 @@ envelope.
 2. `php artisan scramble:export` regenerates the spec for client codegen.
 3. Frontend regenerates types with openapi-typescript and calls the API with
    openapi-fetch (Phase 7). CI should fail on drift between spec and client.
+
+## Conventions added 2 December 2026
+
+These fields were added beside the existing ones, so current clients keep working.
+
+- **Errors:** every JSON error also has `error: {code, message, details[{field, message}]}`.
+- **Paging:** `meta` also has `page`, `limit`, `total_pages`. `limit` works like `per_page` (1 to 100).
+- **Sorting:** `sort=column` or `sort=-column`. An unlisted column returns 400. Columns are listed in each controller's `ListQuery::sort` call.
+- **Search:** `q` works like `search` on students, users and events.
+- **Created:** events, houses, students, users, announcements and house assignments return a `Location` header.
+- **Logging:** each API request logs method, path, status, duration and user id. Query strings, headers and bodies are not logged.
+
+**Status codes for failed validation:** 400 invalid input, 409 duplicate value, 422 a broken business rule. Clients accept 422 as well as 400 for invalid input, for servers released earlier.

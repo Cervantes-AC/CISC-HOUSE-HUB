@@ -34,9 +34,6 @@ export interface CheckedInAttendance {
 export interface CheckInInput {
   event_id: number;
   token: string;
-  latitude: number;
-  longitude: number;
-  gps_accuracy?: number | null;
 }
 
 /** RejectReason values (backend/app/Enums/RejectReason.php) → student-facing copy. */
@@ -58,7 +55,7 @@ const REJECT_MESSAGES: Record<string, string> = {
 /**
  * Turn a check-in failure into one clear sentence. Handles the two shapes the
  * API returns for a rejected POST: the domain rejection ("Check-in rejected:
- * {reason}", 409/422) and a FormRequest validation error (422 with `errors`).
+ * {reason}", 409/422) and a FormRequest validation error (400 with `errors`).
  */
 export function describeCheckInError(
   status: number,

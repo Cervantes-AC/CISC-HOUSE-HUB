@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Middleware\AddStandardErrorBody;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureDesktopPermission;
 use App\Http\Middleware\EnsureDesktopToken;
+use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\RejectArrayQuery;
 use App\Http\Middleware\RestrictMobileAccess;
 use App\Support\ApiResponse;
+use App\Support\ValidationStatus;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\QueryException;
@@ -45,6 +48,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // requests stateful (session + CSRF) while keeping token auth for
         // desktop/mobile clients. Stateful domains come from config/sanctum.
         $middleware->statefulApi();
+        // Global, so they also see errors raised before a route is matched.
+        $middleware->append([LogApiRequest::class, AddStandardErrorBody::class]);
         $middleware->api(append: [RejectArrayQuery::class]);
 
         // D-06: revoke an established session the moment its account is
@@ -76,6 +81,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null; // let Laravel's default handling apply elsewhere
             }
 
+            // A status set on purpose (anything but the default 422) is kept.
+            if ($e instanceof ValidationException && $e->status === 422) {
+                $e->status = ValidationStatus::for($e);
+            }
+
             // This callback runs before Laravel renders these itself; without
             // the pass-through they become 500s when debug is off.
             if ($e instanceof AuthenticationException
@@ -96,7 +106,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // SQLSTATE class 22 (data exception): an unparseable date or an
             // out-of-range number reached the database.
             if ($e instanceof QueryException && str_starts_with((string) ($e->errorInfo[0] ?? ''), '22')) {
-                return ApiResponse::error('One of the values sent is not valid.', 422);
+                return ApiResponse::error('One of the values sent is not valid.', 400);
             }
 
             if ($e instanceof HttpExceptionInterface) {

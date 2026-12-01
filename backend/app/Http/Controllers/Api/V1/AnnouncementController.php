@@ -9,6 +9,7 @@ use App\Http\Resources\AnnouncementResource;
 use App\Models\Announcement;
 use App\Services\AnnouncementService;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -72,12 +73,14 @@ class AnnouncementController extends Controller
             $query->where('house_id', (int) $houseId);
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $feed = $query
+        $query
             ->orderByDesc('is_pinned')
             ->orderByDesc('published_at')
-            ->orderByDesc('id')
+            ->orderByDesc('id');
+        ListQuery::sort($query, $request, ['published_at', 'created_at', 'title']);
+        $feed = $query
             ->paginate($perPage)
             ->withQueryString();
 
@@ -102,7 +105,8 @@ class AnnouncementController extends Controller
             $request->header('X-Client-Platform'),
         );
 
-        return ApiResponse::created(new AnnouncementResource($announcement->load(['house', 'author'])));
+        return ApiResponse::created(new AnnouncementResource($announcement->load(['house', 'author'])))
+            ->header('Location', $request->url().'/'.$announcement->id);
     }
 
     public function update(UpdateAnnouncementRequest $request, Announcement $announcement): JsonResponse

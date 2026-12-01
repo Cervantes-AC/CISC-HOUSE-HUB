@@ -181,9 +181,6 @@ export interface DesktopEventInput {
   venue_name: string;
   starts_at: string;
   ends_at: string;
-  venue_latitude: number | null;
-  venue_longitude: number | null;
-  geofence_radius_m: number | null;
   house_ids: number[];
 }
 
@@ -324,6 +321,48 @@ export interface DesktopAttendanceReport {
 export type DesktopUserRole = "admin" | "house_officer" | "faculty" | "student";
 export type DesktopAccountStatus = "pending" | "active" | "suspended" | "deactivated" | "invited";
 
+export interface DesktopNotification {
+  id: number;
+  type: string;
+  title: string;
+  body: string | null;
+  announcement_id: number | null;
+  event_id: number | null;
+  scheduled_for: string | null;
+  read_at: string | null;
+  is_read: boolean;
+  created_at: string | null;
+}
+
+export interface DesktopNotificationQuery {
+  page: number;
+  per_page: number;
+  unread?: boolean;
+}
+
+export interface DesktopNotificationListResponse {
+  data: DesktopNotification[];
+  meta: { current_page: number; last_page: number; total: number; unread_count: number };
+}
+
+export interface DesktopPasswordChange {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface DesktopStudentLinkInput {
+  student_number: string;
+  course: string;
+  year_level: number;
+}
+
+export interface DesktopLinkedStudent {
+  id: number;
+  student_number: string;
+  user_id: number;
+}
+
 export interface DesktopManagedUser {
   id: number;
   full_name: string;
@@ -438,4 +477,50 @@ export interface DesktopPointAwardInput {
   rule_id: number | null;
   points: number;
   remarks: string;
+}
+
+export type DesktopSummaryKind = "attendance" | "membership" | "analytics";
+
+export interface DesktopAnalyticsRequest {
+  days: number;
+}
+
+export interface DesktopAnalytics {
+  totals: {
+    members: number;
+    events: number;
+    check_ins: number;
+    points: number;
+    check_in_attempts: number;
+    rejected_attempts: number;
+  };
+  houses: {
+    house_id: number;
+    name: string;
+    members: number;
+    check_ins: number;
+    active_members: number;
+    participation_pct: number | null;
+    points: number;
+  }[];
+  weekly_check_ins: { week: string; check_ins: number }[];
+  top_events: { event_id: number; title: string; check_ins: number }[];
+  methods: Record<string, number>;
+  rejections: { reason: string; count: number }[];
+}
+
+export interface DesktopSummaryRequest {
+  kind: DesktopSummaryKind;
+  days: number;
+}
+
+export interface DesktopAiSummary {
+  kind: DesktopSummaryKind;
+  generated_at: string;
+  machine_generated: boolean;
+  ai_available: boolean;
+  model: string | null;
+  summary: string | null;
+  notice: string;
+  insights: string[];
 }

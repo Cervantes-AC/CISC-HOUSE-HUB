@@ -4,12 +4,16 @@ import type { DesktopPermission, DesktopUser } from "../../../shared/api";
 import { getVisibleAdminNavigation, NAVIGATION_GROUPS } from "../components/adminNavigation";
 import { CiscLogo } from "../components/CiscLogo";
 import { HouseRibbon } from "../components/HouseRibbon";
+import { DashboardPage } from "../pages/DashboardPage";
+import { NotificationsPage } from "../pages/NotificationsPage";
+import { ProfilePage } from "../pages/ProfilePage";
 import { AssignmentsPage } from "../pages/AssignmentsPage";
 import { AnnouncementsPage } from "../pages/AnnouncementsPage";
 import { AuditLogsPage } from "../pages/AuditLogsPage";
 import { AttendancePage } from "../pages/AttendancePage";
 import { EventsPage } from "../pages/EventsPage";
 import { PointsPage } from "../pages/PointsPage";
+import { AnalyticsPage } from "../pages/AnalyticsPage";
 import { ReportsPage } from "../pages/ReportsPage";
 import { UsersPage } from "../pages/UsersPage";
 import { HousesPage } from "../pages/HousesPage";
@@ -19,15 +23,19 @@ interface AdminWorkspaceProps {
   user: DesktopUser;
   permissions: DesktopPermission[];
   onLogout: () => void;
+  /** Called when the person changes their own details, so the sidebar shows the new name. */
+  onUserChange?: (user: DesktopUser) => void;
 }
 
 export function AdminWorkspace({
   user,
   permissions,
   onLogout,
+  onUserChange = () => undefined,
 }: AdminWorkspaceProps) {
   const navigation = getVisibleAdminNavigation(permissions);
-  const [activeSection, setActiveSection] = useState("students");
+  const [activeSection, setActiveSection] = useState("dashboard")
+  const [unread, setUnread] = useState<number | null>(null);
   const activeItem =
     navigation.find((item) => item.id === activeSection) ?? navigation[0];
 
@@ -69,6 +77,7 @@ export function AdminWorkspace({
                       >
                         <item.icon className="workspace-nav-icon" aria-hidden="true" />
                         {item.label}
+                        {item.id === "notifications" && unread ? <span className="workspace-nav-badge" aria-label={`${unread} unread`}>{unread}</span> : null}
                       </button>
                     </li>
                   ))}
@@ -90,7 +99,13 @@ export function AdminWorkspace({
       </aside>
       <div className="workspace-content">
         <p className="workspace-topbar">{activeItem.label}</p>
-        {activeItem.id === "students" ? (
+        {activeItem.id === "dashboard" ? (
+          <DashboardPage permissions={permissions} onOpen={setActiveSection} />
+        ) : activeItem.id === "notifications" ? (
+          <NotificationsPage onUnreadChange={setUnread} />
+        ) : activeItem.id === "profile" ? (
+          <ProfilePage user={user} onUserChange={onUserChange} />
+        ) : activeItem.id === "students" ? (
           <StudentsPage
             canCreate={permissions.includes("students.create")}
             canUpdate={permissions.includes("students.update")}
@@ -110,6 +125,8 @@ export function AdminWorkspace({
           <AttendancePage canManage={permissions.includes("attendance.manage")} />
         ) : activeItem.id === "points" ? (
           <PointsPage canManage={permissions.includes("points.manage")} />
+        ) : activeItem.id === "analytics" ? (
+          <AnalyticsPage />
         ) : activeItem.id === "reports" ? (
           <ReportsPage />
         ) : activeItem.id === "users" ? (

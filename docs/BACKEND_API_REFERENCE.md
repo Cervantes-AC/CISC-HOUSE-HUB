@@ -11,19 +11,20 @@ The route table was generated from the application (`php artisan route:list`). L
 | Status | Meaning |
 |---|---|
 | 401 | Not signed in, token expired or revoked, account inactive, or wrong credentials |
-| 403 | Role, policy, desktop permission or mobile read-only rule refused the request |
+| 403 | Role, policy, desktop permission or mobile role write rule refused the request |
 | 404 | Not found |
 | 409 | Conflict: duplicate, invalid status transition, or a lost unique-constraint race |
 | 419 | CSRF token mismatch (web session only) |
-| 422 | Validation failed, an array where a filter takes one value, check-in rejected (`Check-in rejected: <reason>`), or a value the database cannot parse |
+| 400 | Invalid input: a field rule failed, an array where a filter takes one value, or a value the database cannot parse |
+| 422 | A business rule failed, including a rejected check-in (`Check-in rejected: <reason>`) |
 | 429 | Rate limited |
 
-Check-in rejection reasons: `invalid_qr`, `expired_qr`, `outside_geofence`, `poor_gps_accuracy`, `house_not_allowed`, `duplicate` (409), `event_not_open`, `no_house_assigned`, `no_location`. Web and mobile match on this message text, so do not reword it.
+Check-in rejection reasons now in use: `invalid_qr`, `expired_qr`, `house_not_allowed`, `duplicate` (409), `event_not_open`, `no_house_assigned`. `outside_geofence`, `poor_gps_accuracy` and `no_location` remain in the schema but are no longer produced. Web and mobile match on this message text, so do not reword it.
 
 ## Field notes that clients depend on
 
-- `POST /attendance/verify`: `event_id`, `token` (hex token or 6-digit short code), `latitude`, `longitude`, `gps_accuracy` (0 to 1000, or null).
-- Events: `venue_latitude`, `venue_longitude` and `geofence_radius_m` are all set or all null. An event without a geofence rejects every QR check-in. The two coordinates come back as strings.
+- `POST /attendance/verify`: `event_id`, `token` (hex token or 6-digit short code), and optional `latitude`, `longitude`, `gps_accuracy`. The server accepts them for old clients but does not use them.
+- Events: `venue_latitude`, `venue_longitude` and `geofence_radius_m` are optional and kept only for older data. Check-in does not read them, so an event without them accepts QR check-in. The clients no longer show them.
 - `POST /point-awards/{id}/void` takes `void_reason`. `DELETE /attendance/{id}` takes `reason`.
 - `PATCH /notifications/{id}` takes `{ "read": true }`.
 - No endpoint uploads or downloads files. CSV export happens in the web browser.
@@ -88,6 +89,8 @@ The "Desktop permission" column is enforced only for desktop tokens. For every c
 | GET | `/api/v1/public/rankings` | public |  |  |
 | GET | `/api/v1/rankings` | session or token | points.view |  |
 | GET | `/api/v1/reports/attendance` | session or token | reports.view |  |
+| GET | `/api/v1/analytics?days=30` | session or token, administrators only | reports.view | House comparison, weekly check-ins, top events, rejected check-in reasons. `days` is 7 to 365. |
+| POST | `/api/v1/reports/summary` | session or token, administrators only | reports.view | Body `{kind: attendance\|membership\|analytics, days}`. AI summary plus findings calculated from the data. Limited to 6 a minute. |
 | GET | `/api/v1/reports/membership` | session or token | reports.view |  |
 | GET | `/api/v1/students` | session or token | students.view |  |
 | POST | `/api/v1/students` | session or token | students.create |  |

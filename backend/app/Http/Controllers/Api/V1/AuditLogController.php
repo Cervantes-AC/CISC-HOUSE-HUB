@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -42,9 +43,11 @@ class AuditLogController extends Controller
             $query->where('created_at', '<=', $to);
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $logs = $query->orderByDesc('created_at')->orderByDesc('id')
+        $query->orderByDesc('created_at')->orderByDesc('id');
+        ListQuery::sort($query, $request, ['created_at']);
+        $logs = $query
             ->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(

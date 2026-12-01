@@ -1,43 +1,109 @@
-        # CISC House Hub
+# CISC House Hub
 
-A secure, responsive, multi-platform **College House Management System** for
-managing students, the official houses (Java, Python, Perl), house assignments
-and transfer history, events, attendance (including server-validated QR
-check-in), points and rankings, announcements, reports, and administrative
-audit logs.
+A college house management system with web, desktop and mobile apps, and attendance verified by rotating QR codes checked on the server.
 
-Web, desktop, and mobile clients share one Laravel REST API so data and
-business rules stay consistent everywhere.
+- **Live URL:** https://cervantes-ac.tailea7e18.ts.net
+- **API docs:** https://cervantes-ac.tailea7e18.ts.net/api/docs
+- **Health check:** https://cervantes-ac.tailea7e18.ts.net/api/health
+- **Team:** Aaron Clyde C. Cervantes (Leader, Project Manager), Gabriel Francis Araneta (Documentation Lead), John Rio Pinatacan (Frontend Developer)
+- **Section:** _to be filled in by the team_
+- **Instructor:** Rinante M. Buntod
 
-> **Current status:** All 10 phases complete — project foundation, the full
-> approved PostgreSQL schema as migrations, Sanctum SPA authentication (login/
-> logout/me, role policies), the students/houses feature modules with
-> **transactional house assignments/transfers**, **events + attendance**
-> (event lifecycle CRUD, manual officer-recorded attendance, server-validated
-> short-lived single-use QR check-in with geofence enforcement),
-> **points + rankings** (append-only point ledger with admin-maintained rules,
-> house-scoped awards/voids, standings derived from the `house_rankings`
-> view), **announcements + notifications** (draft → publish → archive
-> lifecycle with audience-filtered feeds, in-app notification fan-out
-> derived server-side, and an owner-only inbox), **reports + audit-log
-> reads** (role-scoped membership and bounded attendance reports, plus the
-> admin-only audit trail), **deployment infrastructure**
-> (Docker Compose, Nginx reverse proxy + SPA server, PHP-FPM container,
-> PostgreSQL init + backup/restore procedure), **frontend integration**
-> (typed API client, AuthContext, role-aware sidebar, module pages for all
-> features, Recharts dashboard), and **hardening + release**
-> (accessibility: skip-link, landmarks, aria labels, focus ring, reduced-motion;
-> security: CSP header, rate limiting, input validation; ErrorBoundary;
-> Playwright E2E scaffolding; release checklist).
+## Features (by role)
+
+| Role | Main features |
+|---|---|
+| Administrator | Students, houses, house assignments and transfers, events, attendance, points and rules, announcements, reports, user approval and suspension, audit log |
+| House officer | Own-house events, check-in QR and 6-digit code, manual attendance, points, announcements and reports for their house |
+| Faculty | Read access to students and events, reports |
+| Student | House standings, events, QR check-in, announcements, notifications |
+
+## Architecture
+
+![CISC House Hub entity relationship diagram](docs/CISC%20House%20Hub%20ER%20Diagram.png)
+
+The three clients call one Laravel REST API (`/api/v1`), and only the API reaches PostgreSQL. In deployment, Nginx serves the web app and forwards `/api` to PHP-FPM. See [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md).
 
 ## Tech stack
 
 | Layer | Choice |
-| --- | --- |
-| Backend | Laravel (PHP), Eloquent, migrations, Sanctum auth, Policies/Gates, Form Requests, Scramble (OpenAPI 3), PHPUnit |
-| Database | PostgreSQL |
-| Web frontend | React 19, Vite, TypeScript, React Router, TanStack Query, React Hook Form, Zod, Tailwind CSS, shadcn/ui, Vitest + Testing Library, Playwright |
-| Infra (planned) | Docker Compose, Nginx, env-based secrets |
+|---|---|
+| Backend | PHP 8.2, Laravel 12, Sanctum, Scramble (OpenAPI 3), PHPUnit |
+| Database | PostgreSQL 17 |
+| Web | React 19, Vite, TypeScript, TanStack Query, React Router, Tailwind CSS, Vitest, Playwright |
+| Desktop | Electron, electron-vite, React 19 |
+| Mobile | Expo, React Native, TypeScript |
+| Deployment | Docker Compose, Nginx, GitHub Actions, Tailscale Funnel |
+
+## Run locally
+
+With Docker:
+
+```bash
+git clone https://github.com/Cervantes-AC/CISC-HOUSE-HUB.git
+cd CISC-HOUSE-HUB/infra
+cp .env.example .env      # replace every dummy value; see docs/deployment.md
+docker compose up -d --build
+docker compose exec app php artisan migrate --force
+docker compose exec app php artisan db:seed --force
+```
+
+Without Docker, follow "First-time setup" below.
+
+## Test
+
+| Part | Command, run in its folder |
+|---|---|
+| Backend (`backend/`) | `php artisan test` and `vendor/bin/pint --test` |
+| Web (`frontend/web/`) | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` |
+| Web end-to-end | `npm run test:e2e` (API on port 8000 with sample data) |
+| Desktop (`frontend/desktop/`) | `npm run typecheck`, `npm test`, `npm run build` |
+| Mobile (`frontend/mobile/`) | `npm run typecheck`, `npm test` |
+
+## Deployment
+
+`.github/workflows/ci-cd.yml` tests every pull request to `main`. A push to `main` deploys through the self-hosted runner when the `DEPLOY_ENABLED` variable is `true`, then checks `/api/health` for the new commit ID. The public HTTPS address comes from Tailscale Funnel. Setup, rollback, backup and restore steps are in [docs/deployment.md](docs/deployment.md) and [infra/backup-restore.md](infra/backup-restore.md).
+
+## Demo accounts
+
+These exist only after loading the sample data on a local, non-production database (`php artisan db:seed --class=DemoSeeder`). The shared sample password is written in [DemoSeeder.php](backend/database/seeders/DemoSeeder.php). The production seeder refuses to create them.
+
+| Role | Email |
+|---|---|
+| Administrator | `admin@cischouse.test` |
+| House officer | `officer.java@cisc.test` |
+| Faculty | `faculty.cabrera@cisc.test` |
+| Student | `sophia.aguilar@java.cisc.test` |
+
+## Documentation
+
+- [System Documentation](docs/01-system-documentation/System_Documentation.pdf) (draft)
+- [User Manual](docs/02-user-manual/User_Manual.pdf) (draft)
+- [Defense slides](docs/presentation/Defense_Slides.pdf) (draft)
+- [User testing and field trial kit](docs/evaluation/UAT_Kit.pdf)
+- [Individual contribution reports](docs/contributions/) (drafts)
+- [API reference (OpenAPI 3)](docs/03-api/openapi.yaml)
+- [Research paper draft](docs/04-paper/)
+- Engineering notes: [architecture](docs/architecture.md), [API guidelines](docs/api-guidelines.md), [security checklist](docs/security-checklist.md), [deployment](docs/deployment.md), [testing report](docs/TESTING_REPORT.md), [known issues](docs/KNOWN_ISSUES.md)
+- Project standards: `docs/project docu/`
+
+## License and credits
+
+The team has not chosen a license for this repository yet. Main open-source components and their licenses:
+
+| Component | License |
+|---|---|
+| Laravel, Sanctum, Scramble, React, React Native, Expo, Electron, Vite, TanStack Query, Tailwind CSS | MIT |
+| PostgreSQL | PostgreSQL License |
+| Nginx | BSD-2-Clause |
+| qrcode.react | ISC |
+| react-native-qrcode-svg | MIT |
+| Lucide icons | ISC |
+| Bricolage Grotesque and Source Sans 3 fonts | SIL Open Font License 1.1 |
+
+Check each package's own license file before redistribution.
+
+---
 
 ## Repository layout
 
@@ -128,7 +194,7 @@ Key endpoints already available:
   lifecycle transitions + `GET /events/{id}/qr-token` (display-only; the QR secret
   never leaves the backend)
 - `http://127.0.0.1:8000/api/v1/events/{id}/attendance` (record, list, summary) ·
-  `POST /api/v1/attendance/verify` (student QR + geofence check-in, rate-limited)
+  `POST /api/v1/attendance/verify` (student QR check-in, rate-limited)
   · `DELETE /api/v1/attendance/{id}` (audited correction) — all writes
   transactional + audited
 - `http://127.0.0.1:8000/api/v1/point-rules` · `/point-awards` (+
@@ -201,7 +267,7 @@ npm run test       # Vitest (unit/component)
 - Authorization is enforced in Laravel for every sensitive operation. React
   route guards and hidden buttons are UX only, never the security boundary.
 
-## Documentation
+## Engineering references
 
 - `docs/project docu/` — **binding project-wide standards**: `constraints.md`,
   `coding-standards.md`, `workflow.md`, `git-version-control.md`,

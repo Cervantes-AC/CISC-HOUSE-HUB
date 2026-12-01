@@ -25,7 +25,7 @@ services:
       timeout: 3s
       retries: 5
 
-  app:
+  app: &app
     build:
       context: ../backend
       dockerfile: Dockerfile
@@ -47,6 +47,41 @@ services:
       db:
         condition: service_healthy
 
+  # Runs Laravel's scheduled tasks: event reminders and expired-token cleanup.
+  scheduler:
+    <<: *app
+    command: ["sh", "-c", "php artisan config:cache && exec php artisan schedule:work"]
+    # No storage volume: it logs to stderr, and two containers filling a new
+    # volume at the same moment fails the first start.
+    volumes: []
+
+  # Dumps the database daily into the "backups" volume and keeps 14 days.
+  # This is on the same machine: copy dumps elsewhere too (infra/backup-restore.md).
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_DATABASE:-cisc_house_hub}
+      POSTGRES_USER: ${DB_USERNAME:-cisc_app}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    command: ["sh", "/backup.sh"]
+    volumes:
+      - ./postgres/backup.sh:/backup.sh:ro
+      - backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Free open-weight model for AI report summaries. Only the API talks to it.
+  # First time: docker compose exec ollama ollama pull llama3.2:1b
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    # No published port: reachable only from the API over the Compose network.
+
   web:
     # Nginx with the built React app; also the reverse proxy for /api.
     build:
@@ -63,3 +98,5 @@ services:
 volumes:
   pgdata:
   storage:
+  backups:
+  ollama-data:

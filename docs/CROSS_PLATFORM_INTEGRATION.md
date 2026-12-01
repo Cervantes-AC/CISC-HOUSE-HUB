@@ -24,7 +24,7 @@ Change both sides together. The "Guard" column names what fails if they drift.
 | Officer phone QR | Mobile camera | `chub:v1:` format |
 | Officer phone QR | Web | Camera cannot open it; type the 6-digit code |
 
-The event must have a geofence, be `scheduled` or `ongoing`, and be inside its check-in window.
+The event must be `scheduled` or `ongoing` and be inside its check-in window. There is no location check.
 
 ## Keeping data in step
 
@@ -38,18 +38,21 @@ All clients read and write the same database through the API. There is no real-t
 |---|---|---|---|
 | Sign in and out | Yes | Students and house officers | Administrators |
 | Self-registration, password recovery | Yes | No | No |
-| Dashboard or home | Yes | Home | Welcome and connection status |
+| Dashboard or home | Yes | Home | Dashboard: standings, live events, connection status |
 | Students | Yes | No | Yes |
 | Houses and assignments | Houses page | Own house | Yes |
-| Events management | Yes | Read only | Yes, including geofence |
-| Show check-in code | QR and short code | Officers: QR and short code | Short code and token as text, manual refresh, no QR image |
+| Events management | Yes | Officers: own house, including status changes; students read | Yes |
+| Show check-in code | QR and short code | Officers: QR and short code | QR image, short code and token, manual refresh |
 | Student check-in | Typed or pasted code | Camera or typed code | No |
-| Manual attendance | Yes | No | Yes |
-| Points and rules | Yes | Rankings only | Yes |
+| Manual attendance | Yes | Officers record and correct; students see their own history | Yes |
+| Points and rules | Yes | Rankings; officers award and void for their house; house ledger for all | Yes |
 | Reports | Yes, with CSV export | No | Yes |
-| User administration | Yes | No | Yes, except linking a student record |
-| Announcements | Yes | Read | Yes |
-| Notification inbox | Yes | Yes | No |
+| Analytics (administrators) | Yes | No | Yes |
+| AI report summary (administrators) | Yes | No | Yes |
+| User administration | Yes | No | Yes, including linking a student record |
+| Announcements | Yes | Read; officers write, publish and archive | Yes |
+| Notification inbox | Yes | Yes | Yes |
+| Profile and change password | Yes | Yes | Yes |
 | Audit log | Yes | No | Yes |
 
 ## Shared design

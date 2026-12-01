@@ -242,34 +242,28 @@ class TokenLoginTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_the_same_officer_can_write_on_the_web_but_not_on_mobile(): void
+    public function test_the_same_officer_reaches_validation_on_the_web_and_on_mobile(): void
     {
         $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
 
-        // Web (no bearer token): reaches validation, so it is authorized.
         Sanctum::actingAs($officer);
-        $this->postJson('/api/v1/events', [])->assertUnprocessable();
+        $this->postJson('/api/v1/events', [])->assertStatus(400);
 
-        // Mobile (bearer token): refused before it gets that far.
+        // Mobile is no longer read-only for officers (see MobileWritesTest for what they may do).
         $this->app['auth']->forgetGuards();
-        $this->withToken($this->signIn($officer))->postJson('/api/v1/events', [])->assertForbidden();
+        $this->withToken($this->signIn($officer))->postJson('/api/v1/events', [])->assertStatus(400);
     }
 
-    public function test_an_officer_on_mobile_cannot_create_update_or_delete_anything(): void
+    public function test_an_officer_on_mobile_cannot_delete_events_or_do_student_or_admin_actions(): void
     {
         $officer = User::factory()->houseOfficer()->create(['password_hash' => 'secret-password']);
         $event = $this->makeEvent();
         $event->houses()->sync([$officer->officer_house_id]);
         $token = $this->signIn($officer);
 
-        $this->withToken($token)->postJson('/api/v1/events', [])->assertForbidden();
-        $this->withToken($token)->patchJson("/api/v1/events/{$event->id}", ['title' => 'x'])->assertForbidden();
-        $this->withToken($token)->patchJson("/api/v1/events/{$event->id}/status", ['status' => 'cancelled'])->assertForbidden();
         $this->withToken($token)->deleteJson("/api/v1/events/{$event->id}")->assertForbidden();
-        $this->withToken($token)->postJson("/api/v1/events/{$event->id}/attendance", [])->assertForbidden();
-        $this->withToken($token)->postJson('/api/v1/announcements', [])->assertForbidden();
-        $this->withToken($token)->postJson('/api/v1/point-awards', [])->assertForbidden();
-        $this->withToken($token)->postJson('/api/v1/notifications/mark-all-read')->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/users', [])->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/students', [])->assertForbidden();
         $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertForbidden();
 
         $this->assertDatabaseHas('events', ['id' => $event->id]);
@@ -287,17 +281,17 @@ class TokenLoginTest extends TestCase
         $this->withToken($token)->deleteJson('/api/v1/auth/token')->assertNoContent();
     }
 
-    public function test_a_student_on_mobile_cannot_change_anything_except_check_in_and_own_notifications(): void
+    public function test_a_student_on_mobile_cannot_change_anything_except_check_in_notifications_and_profile(): void
     {
         $student = $this->makeUser();
         $token = $this->signIn($student);
 
         $this->withToken($token)->postJson('/api/v1/events', [])->assertForbidden();
         $this->withToken($token)->postJson('/api/v1/announcements', [])->assertForbidden();
-        $this->withToken($token)->postJson('/api/v1/notifications/mark-all-read')->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/notifications/mark-all-read')->assertOk();
 
         // Check-in gets through the gate (it then fails validation, not authorization).
-        $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertStatus(400);
     }
 
     public function test_a_mobile_token_has_only_the_mobile_ability_so_it_cannot_pass_the_desktop_check(): void
@@ -318,7 +312,7 @@ class TokenLoginTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
         // Reaches validation instead of being refused as "read-only".
-        $this->withToken($token)->postJson('/api/v1/events', [])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/events', [])->assertStatus(400);
     }
 
     public function test_a_mobile_token_can_read_everything_the_app_screens_need(): void

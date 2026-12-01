@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\MarkNotificationReadRequest;
 use App\Http\Resources\NotificationResource;
 use App\Models\Notification;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -38,11 +39,13 @@ class NotificationController extends Controller
             ->whereNull('read_at')
             ->count();
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $inbox = $query
+        $query
             ->orderByDesc('scheduled_for')
-            ->orderByDesc('id')
+            ->orderByDesc('id');
+        ListQuery::sort($query, $request, ['scheduled_for', 'created_at']);
+        $inbox = $query
             ->paginate($perPage)
             ->withQueryString();
 

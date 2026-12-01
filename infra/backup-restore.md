@@ -28,6 +28,22 @@ Use `pg_dump` via cron or a managed database provider. Store dumps
 **off-host** (institutional NAS or object storage) with at least 7 daily
 and 4 monthly retention (confirm with adviser).
 
+### Automatic daily backup (Docker Compose)
+
+The `backup` service dumps the database when it starts and then every 24 hours into
+the `backups` volume. It deletes dumps older than `BACKUP_KEEP_DAYS` (14) only after a
+new dump succeeds.
+
+```bash
+docker compose logs backup                         # check the last result
+docker compose exec backup sh /backup.sh once      # back up now
+docker compose exec backup ls -l /backups
+docker compose cp backup:/backups/<file>.dump .    # copy one off the server
+```
+
+The volume is on the same machine as the database. It does not protect against losing
+that machine, so copy dumps elsewhere regularly. `docker compose down -v` deletes the volume.
+
 ## 2. Restore procedure
 
 ```bash
@@ -85,3 +101,30 @@ undo.
 - [ ] Confirm `audit_logs` trigger is active (UPDATE/DELETE raise).
 - [ ] Confirm `house_rankings` view returns current standings.
 - [ ] Document restore elapsed time.
+
+## 6. Restore test record
+
+| Item | Result |
+|---|---|
+| Date | 2 December 2026 (Asia/Manila) |
+| Source | Local test database `cisc_house_hub_test` with sample data, PostgreSQL 17 |
+| Backup | `pg_dump -F c`, 267,546 bytes |
+| Restore target | Empty database in a temporary `postgres:17-alpine` container |
+| Command | `pg_restore --no-owner --exit-on-error` |
+| Outcome | Exit code 0 in about 1 second |
+
+Row counts matched between source and restored database:
+
+| Checked | Count |
+|---|---|
+| users | 749 |
+| students | 737 |
+| house_assignments | 738 |
+| events | 19 |
+| attendance | 1,911 |
+| point_awards | 36 |
+| audit_logs | 212 |
+| database triggers | 7 |
+| total points in `house_rankings` | 560 |
+
+This tested the dump and restore commands on sample data. It was not run against the deployed server's database, and trigger behaviour was not exercised after restoring.

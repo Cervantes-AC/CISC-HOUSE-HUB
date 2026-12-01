@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   Bell,
@@ -17,6 +17,8 @@ import {
   ScrollText,
   Trophy,
   UserCog,
+  TrendingUp,
+  UserRound,
   Users,
   X,
   type LucideIcon,
@@ -86,6 +88,7 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
         icon: BarChart3,
         roles: ["admin", "house_officer", "faculty"],
       },
+      { to: "/analytics", label: "Analytics", icon: TrendingUp, roles: ["admin"] },
       { to: "/audit-logs", label: "Audit Logs", icon: ScrollText, roles: ["admin"] },
       { to: "/users", label: "User Accounts", icon: UserCog, roles: ["admin"] },
     ],
@@ -105,6 +108,8 @@ const ROLE_BADGE_CLASSES: Record<Role, string> = {
 
 /** Title for the current location, based on the navigation registry. */
 function titleFor(pathname: string): string {
+  if (pathname === "/profile") return "Profile";
+
   const match = ALL_ITEMS.find(
     (item) => pathname === item.to || pathname.startsWith(`${item.to}/`),
   );
@@ -308,10 +313,17 @@ export function AppLayout() {
                     </dd>
                   </div>
                 </dl>
+                <Link
+                  to="/profile"
+                  className="mt-3 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-sm transition-colors hover:bg-foreground/5"
+                >
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                  Profile and password
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="mt-3 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
+                  className="mt-1 flex w-full items-center gap-2 rounded-full px-2 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   Sign out

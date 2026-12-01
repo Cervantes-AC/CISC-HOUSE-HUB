@@ -24,7 +24,7 @@ class LoginTest extends TestCase
         $user = User::factory()->create([
             'email' => 'student@example.com',
             'password_hash' => 'secret-password',
-            'role' => UserRole::Student,
+            'role' => UserRole::Faculty,
         ]);
 
         $response = $this->stateful()->postJson('/api/v1/auth/login', [
@@ -35,10 +35,22 @@ class LoginTest extends TestCase
         $response->assertOk()
             ->assertJsonStructure(['data' => ['id', 'full_name', 'email', 'role', 'is_active']])
             ->assertJsonPath('data.id', $user->id)
-            ->assertJsonPath('data.role', 'student');
+            ->assertJsonPath('data.role', 'faculty');
 
         $this->assertTrue(Auth::check(), 'The session guard should be authenticated after login.');
         $this->assertNotContains('password_hash', array_keys($response->json('data')));
+    }
+
+    public function test_student_cannot_sign_in_on_web(): void
+    {
+        $user = User::factory()->create(['password_hash' => 'secret-password', 'role' => UserRole::Student]);
+
+        $this->stateful()->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'secret-password',
+        ])->assertForbidden();
+
+        $this->assertFalse(Auth::check());
     }
 
     public function test_email_is_matched_case_insensitively(): void
@@ -95,12 +107,12 @@ class LoginTest extends TestCase
         $this->assertFalse(Auth::check());
     }
 
-    public function test_invalid_input_returns_422(): void
+    public function test_invalid_input_returns_400(): void
     {
         $this->postJson('/api/v1/auth/login', [
             'email' => 'not-an-email',
             'password' => 'short',
-        ])->assertStatus(422)->assertJsonStructure(['message', 'errors' => ['email', 'password']]);
+        ])->assertStatus(400)->assertJsonStructure(['message', 'errors' => ['email', 'password']]);
     }
 
     public function test_login_is_rate_limited(): void

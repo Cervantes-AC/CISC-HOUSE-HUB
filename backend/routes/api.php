@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuditLogController;
@@ -57,6 +58,10 @@ Route::prefix('auth')->group(function () {
         ->middleware(['auth:sanctum', 'active', 'mobile.access']);
     Route::get('me', [AuthController::class, 'me'])
         ->middleware(['auth:sanctum', 'active', 'mobile.access']);
+    Route::patch('profile', [AuthController::class, 'updateProfile'])
+        ->middleware(['auth:sanctum', 'active', 'mobile.access']);
+    Route::post('change-password', [AuthController::class, 'changePassword'])
+        ->middleware(['auth:sanctum', 'active', 'mobile.access', 'throttle:password-change']);
 });
 
 // Desktop app sign-in (admins only). Tokens carry the 'desktop-admin' ability.
@@ -162,6 +167,8 @@ Route::middleware(['auth:sanctum', 'active', 'mobile.access'])->group(function (
         ->middleware('desktop.permission:attendance.manage');
     Route::post('attendance/verify', [AttendanceController::class, 'verify'])
         ->middleware(['desktop.permission:attendance.manage', 'throttle:check-in']);
+    // A student's own attendance across events (any signed-in student; others get 403).
+    Route::get('attendance/mine', [AttendanceController::class, 'mine']);
     Route::delete('attendance/{attendance}', [AttendanceController::class, 'destroy'])
         ->middleware('desktop.permission:attendance.manage');
 
@@ -212,6 +219,11 @@ Route::middleware(['auth:sanctum', 'active', 'mobile.access'])->group(function (
         ->middleware('desktop.permission:reports.view');
     Route::get('reports/attendance', [ReportController::class, 'attendance'])
         ->middleware('desktop.permission:reports.view');
+    // Administrators only (checked in the controller): analytics and AI summaries.
+    Route::get('analytics', [AnalyticsController::class, 'overview'])
+        ->middleware('desktop.permission:reports.view');
+    Route::post('reports/summary', [AnalyticsController::class, 'summary'])
+        ->middleware(['desktop.permission:reports.view', 'throttle:ai-summary']);
     Route::get('audit-logs', [AuditLogController::class, 'index'])
         ->middleware('desktop.permission:audit_logs.view');
     Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show'])

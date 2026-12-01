@@ -198,7 +198,7 @@ class AttendanceReportTest extends TestCase
             ->assertJsonPath('data.summary.records', 0);
 
         $this->getJson('/api/v1/reports/attendance?method=nonsense')
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors('method');
     }
 }

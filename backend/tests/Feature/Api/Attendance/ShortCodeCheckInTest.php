@@ -173,7 +173,7 @@ class ShortCodeCheckInTest extends TestCase
 
         Sanctum::actingAs($user);
         $this->postJson('/api/v1/attendance/verify', $this->payload($event, '12345'))
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors(['token']);
     }
 }

@@ -19,6 +19,7 @@ import { Table, TableShell, Td, Th, Tr } from "@/components/ui/Table";
 import { useAuth } from "@/features/auth/AuthContext";
 import { formatDate, formatTime } from "@/lib/format";
 import { groupEvents } from "@/lib/eventGroups";
+import { fetchAllPages } from "@/lib/allPages";
 import { houseBrand } from "@/lib/branding";
 import { cn } from "@/lib/utils";
 import { invalidateAfterWrite } from "@/lib/invalidate";
@@ -130,13 +131,14 @@ export function AttendancePage() {
   const rowsQuery = useQuery({
     queryKey: ["attendance", "rows", eventId],
     enabled: eventId !== null,
-    queryFn: async () => {
-      const { data, error } = await client.GET("/v1/events/{event}/attendance", {
-        params: { path: { event: eventId! }, query: { per_page: 100 } as never },
-      });
-      if (error) throw new Error(errMessage(error, "The attendance rows could not be loaded."));
-      return (data as unknown as { data?: AttendanceRow[] })?.data ?? [];
-    },
+    queryFn: () =>
+      fetchAllPages<AttendanceRow>(
+        (page) =>
+          client.GET("/v1/events/{event}/attendance", {
+            params: { path: { event: eventId! }, query: { per_page: 100, page } as never },
+          }),
+        "The attendance rows could not be loaded.",
+      ),
   });
 
   const correctMutation = useMutation({
@@ -162,7 +164,7 @@ export function AttendancePage() {
 
   const hasRowFilters = Boolean(rowSearch) || methodFilter !== "all";
 
-  // The roster arrives as a single page-load, so narrowing it is local.
+  // Every page is loaded, so narrowing the roster is local.
   function filterRows(rows: AttendanceRow[]): AttendanceRow[] {
     const terms = rowSearch.trim().toLowerCase();
 
@@ -398,7 +400,7 @@ export function AttendancePage() {
                     {rows.length === 1 ? "record" : "records"}
                   </p>
                   <ExportButton
-                    filename={`attendance-event-${eventId}-page.csv`}
+                    filename={`attendance-event-${eventId}.csv`}
                     label="Export"
                     rows={visible}
                     columns={[
@@ -531,12 +533,12 @@ function RecordDialog({
   // — the server applies the same scope, the UI just reflects it.
   const studentsQuery = useQuery({
     queryKey: ["students", "select", "attendance"],
-    queryFn: async () => {
-      const { data } = await client.GET("/v1/students", {
-        params: { query: { per_page: 100 } as never },
-      });
-      return (data as unknown as { data?: StudentOption[] })?.data ?? [];
-    },
+    queryFn: () =>
+      fetchAllPages<StudentOption>(
+        (page) =>
+          client.GET("/v1/students", { params: { query: { per_page: 100, page } as never } }),
+        "The student list could not be loaded.",
+      ),
   });
 
   const record = useMutation({

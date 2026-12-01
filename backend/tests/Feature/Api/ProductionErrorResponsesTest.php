@@ -18,10 +18,10 @@ class ProductionErrorResponsesTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
-    public function test_invalid_input_gets_422_with_field_errors_with_debug_off(): void
+    public function test_invalid_input_gets_400_with_field_errors_with_debug_off(): void
     {
         $this->postJson('/api/v1/auth/token', [])
-            ->assertUnprocessable()
+            ->assertStatus(400)
             ->assertJsonValidationErrors(['email', 'password']);
     }
 }

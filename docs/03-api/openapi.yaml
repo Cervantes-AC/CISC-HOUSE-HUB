@@ -1,0 +1,2994 @@
+openapi: 3.1.2
+info:
+  title: 'CISC House Hub'
+  version: 0.0.1
+servers:
+  -
+    url: 'http://localhost:8090/api'
+paths:
+  /v1/analytics:
+    get:
+      operationId: analytics.overview
+      summary: 'GET /api/v1/analytics?days=30 — house comparison, weekly trend, top events, rejections'
+      tags:
+        - Analytics
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: 'An error'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                    examples:
+                      - 'Only administrators can view analytics.'
+                required:
+                  - message
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/reports/summary:
+    post:
+      operationId: analytics.summary
+      summary: 'POST /api/v1/reports/summary — an AI-written summary of one report, with a rule-based fallback'
+      tags:
+        - Analytics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - attendance
+                    - membership
+                    - analytics
+              required:
+                - kind
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: 'An error'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                    examples:
+                      - 'Only administrators can generate report summaries.'
+                required:
+                  - message
+        422:
+          $ref: '#/components/responses/ValidationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/announcements:
+    get:
+      operationId: announcements.index
+      tags:
+        - Announcement
+      parameters:
+        -
+          name: pinned
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: announcements.store
+      tags:
+        - Announcement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAnnouncementRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/announcements/{announcement}':
+    get:
+      operationId: announcements.show
+      tags:
+        - Announcement
+      parameters:
+        -
+          name: announcement
+          in: path
+          required: true
+          description: 'The announcement ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    put:
+      operationId: announcements.update
+      tags:
+        - Announcement
+      parameters:
+        -
+          name: announcement
+          in: path
+          required: true
+          description: 'The announcement ID'
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAnnouncementRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/announcements/{announcement}/publish':
+    post:
+      operationId: announcement.publish
+      tags:
+        - Announcement
+      parameters:
+        -
+          name: announcement
+          in: path
+          required: true
+          description: 'The announcement ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/announcements/{announcement}/archive':
+    post:
+      operationId: announcement.archive
+      tags:
+        - Announcement
+      parameters:
+        -
+          name: announcement
+          in: path
+          required: true
+          description: 'The announcement ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/events/{event}/attendance':
+    get:
+      operationId: attendance.index
+      tags:
+        - Attendance
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: attendance.store
+      tags:
+        - Attendance
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordAttendanceRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/events/{event}/attendance/summary':
+    get:
+      operationId: attendance.summary
+      summary: 'Per-house attendance summary for one event (backend.md §4.4)'
+      tags:
+        - Attendance
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/attendance/verify:
+    post:
+      operationId: attendance.verify
+      summary: "Server-validated QR + geofence check-in for the scanning student.\nRate-limited (throttle:check-in); every attempt is traceable in\nattendance_attempts whether accepted or rejected"
+      tags:
+        - Attendance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QrCheckInRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/attendance/mine:
+    get:
+      operationId: attendance.mine
+      summary: 'Manual attendance record by an admin or officer'
+      tags:
+        - Attendance
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          description: 'An error'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                    examples:
+                      - 'Only students have attendance of their own.'
+                required:
+                  - message
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/attendance/{attendance}':
+    delete:
+      operationId: attendance.destroy
+      summary: 'Correction: remove an attendance record (audited, reason required)'
+      tags:
+        - Attendance
+      parameters:
+        -
+          name: attendance
+          in: path
+          required: true
+          description: 'The attendance ID'
+          schema:
+            type: integer
+        -
+          name: reason
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 300
+      responses:
+        204:
+          description: 'No content'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/audit-logs:
+    get:
+      operationId: auditLog.index
+      tags:
+        - AuditLog
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/audit-logs/{auditLog}':
+    get:
+      operationId: auditLog.show
+      tags:
+        - AuditLog
+      parameters:
+        -
+          name: auditLog
+          in: path
+          required: true
+          description: 'The audit log ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/auth/login:
+    post:
+      operationId: auth.login
+      summary: 'POST /api/v1/login — authenticate and start a session'
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'Student accounts cannot sign in to the web app. Please use the mobile app.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'The provided credentials are incorrect.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/auth/token:
+    post:
+      operationId: auth.issueToken
+      summary: "POST /api/v1/auth/token — Bearer-token sign-in for native clients.\nSame credential rules as login(), but no session is started"
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'Administrator and faculty accounts cannot use the mobile app. Please use the web app.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'The provided credentials are incorrect.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        422:
+          $ref: '#/components/responses/ValidationException'
+    delete:
+      operationId: auth.revokeToken
+      summary: 'DELETE /api/v1/auth/token — sign out this device only'
+      tags:
+        - Auth
+      responses:
+        204:
+          description: 'No content'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/auth/register:
+    post:
+      operationId: auth.register
+      description: "Always creates a `student` account with is_active = false and never\nstarts a session: an administrator must approve the account before it\ncan sign in (privilege-escalation guard, constraints.md §5)."
+      summary: 'POST /api/v1/auth/register — self-service sign-up'
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/auth/forgot-password:
+    post:
+      operationId: auth.forgotPassword
+      summary: "POST /api/v1/auth/forgot-password — send a reset link through the password\nbroker. The response is identical for known and unknown emails so the\nendpoint cannot be used to enumerate accounts"
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/auth/reset-password:
+    post:
+      operationId: auth.resetPassword
+      summary: 'POST /api/v1/auth/reset-password — complete the reset with a broker token'
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/auth/logout:
+    post:
+      operationId: auth.logout
+      summary: 'POST /api/v1/logout — invalidate the current session'
+      tags:
+        - Auth
+      responses:
+        204:
+          description: 'No content'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/auth/me:
+    get:
+      operationId: auth.me
+      summary: 'GET /api/v1/me — the authenticated user for the current session'
+      tags:
+        - Auth
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/auth/profile:
+    patch:
+      operationId: auth.updateProfile
+      summary: "PATCH /api/v1/auth/profile — change the signed-in user's own display name"
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/auth/change-password:
+    post:
+      operationId: auth.changePassword
+      summary: 'POST /api/v1/auth/change-password — needs the current password; signs out other devices'
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/desktop/auth/login:
+    post:
+      operationId: desktopAuth.login
+      tags:
+        - DesktopAuth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesktopLoginRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'Administrator access is required.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'The provided credentials are incorrect.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        422:
+          $ref: '#/components/responses/ValidationException'
+  /v1/desktop/auth/me:
+    get:
+      operationId: desktopAuth.me
+      tags:
+        - DesktopAuth
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'Administrator access is required.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/desktop/auth/logout:
+    post:
+      operationId: desktopAuth.logout
+      tags:
+        - DesktopAuth
+      responses:
+        204:
+          description: 'No content'
+        403:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    const: 'A desktop access token is required.'
+                  errors:
+                    type: 'null'
+                required:
+                  - message
+                  - errors
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/events:
+    get:
+      operationId: events.index
+      tags:
+        - Event
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: events.store
+      tags:
+        - Event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreEventRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/events/{event}':
+    get:
+      operationId: events.show
+      tags:
+        - Event
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    put:
+      operationId: events.update
+      tags:
+        - Event
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+    delete:
+      operationId: events.destroy
+      tags:
+        - Event
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      responses:
+        204:
+          description: 'No content'
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/events/{event}/status':
+    patch:
+      operationId: event.status
+      summary: 'Lifecycle transition: publish, start, complete, cancel'
+      tags:
+        - Event
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventStatusRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/events/{event}/qr-token':
+    get:
+      operationId: event.qrToken
+      summary: "The current rotating QR value for venue display. Deliberately excludes\nthe signing secret — clients render the code, Laravel validates scans"
+      tags:
+        - Event
+      parameters:
+        -
+          name: event
+          in: path
+          required: true
+          description: 'The event ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/health:
+    get:
+      operationId: v1.health_0
+      tags:
+        - Health
+      responses:
+        200:
+          description: '`HealthResource`'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HealthResource'
+                required:
+                  - data
+  /health:
+    get:
+      operationId: v1.health_76
+      tags:
+        - Health
+      responses:
+        200:
+          description: '`HealthResource`'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HealthResource'
+                required:
+                  - data
+  /v1/houses:
+    get:
+      operationId: houses.index
+      tags:
+        - House
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: houses.store
+      tags:
+        - House
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreHouseRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/houses/{house}':
+    get:
+      operationId: houses.show
+      tags:
+        - House
+      parameters:
+        -
+          name: house
+          in: path
+          required: true
+          description: 'The house ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    put:
+      operationId: houses.update
+      tags:
+        - House
+      parameters:
+        -
+          name: house
+          in: path
+          required: true
+          description: 'The house ID'
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHouseRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+    delete:
+      operationId: houses.destroy
+      tags:
+        - House
+      parameters:
+        -
+          name: house
+          in: path
+          required: true
+          description: 'The house ID'
+          schema:
+            type: integer
+      responses:
+        204:
+          description: 'No content'
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/house-assignments:
+    post:
+      operationId: houseAssignment.store
+      summary: 'Create an assignment; if one is already open this performs a transfer'
+      tags:
+        - HouseAssignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignHouseRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/house-assignments/{houseAssignment}':
+    get:
+      operationId: houseAssignment.show
+      tags:
+        - HouseAssignment
+      parameters:
+        -
+          name: houseAssignment
+          in: path
+          required: true
+          description: 'The house assignment ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/students/{student}/house-assignments':
+    get:
+      operationId: houseAssignment.index
+      summary: 'Full assignment history for a student (newest first), paginated'
+      tags:
+        - HouseAssignment
+      parameters:
+        -
+          name: student
+          in: path
+          required: true
+          description: 'The student ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/notifications:
+    get:
+      operationId: notification.index
+      tags:
+        - Notification
+      parameters:
+        -
+          name: unread
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: string
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/notifications/mark-all-read:
+    post:
+      operationId: notification.markAllRead
+      summary: "Convenience: mark the caller's whole inbox read in one statement"
+      tags:
+        - Notification
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/notifications/{notification}':
+    get:
+      operationId: notification.show
+      tags:
+        - Notification
+      parameters:
+        -
+          name: notification
+          in: path
+          required: true
+          description: 'The notification ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    patch:
+      operationId: notification.markRead
+      summary: 'PATCH /notifications/{id} — set read_at once; idempotent'
+      tags:
+        - Notification
+      parameters:
+        -
+          name: notification
+          in: path
+          required: true
+          description: 'The notification ID'
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkNotificationReadRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  /v1/point-awards:
+    get:
+      operationId: pointAward.index
+      tags:
+        - PointAward
+      parameters:
+        -
+          name: voided
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: pointAward.store
+      tags:
+        - PointAward
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePointAwardRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/point-awards/{pointAward}/void':
+    post:
+      operationId: pointAward.void
+      summary: 'Reversal: void a ledger row with complete void data (never edit/delete)'
+      tags:
+        - PointAward
+      parameters:
+        -
+          name: pointAward
+          in: path
+          required: true
+          description: 'The point award ID'
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidPointAwardRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/houses/{house}/points':
+    get:
+      operationId: pointAward.housePoints
+      summary: "One house's point history plus its standing from the rankings view"
+      tags:
+        - PointAward
+      parameters:
+        -
+          name: house
+          in: path
+          required: true
+          description: 'The house ID'
+          schema:
+            type: integer
+        -
+          name: voided
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: string
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/point-rules:
+    get:
+      operationId: pointRule.index
+      summary: "List rules alphabetically. `?active=1|0` narrows the list to active or\nretired rules; omitting it (or sending a non-boolean) returns both"
+      tags:
+        - PointRule
+      parameters:
+        -
+          name: active
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: pointRule.store
+      tags:
+        - PointRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePointRuleRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/point-rules/{pointRule}':
+    patch:
+      operationId: pointRule.update
+      tags:
+        - PointRule
+      parameters:
+        -
+          name: pointRule
+          in: path
+          required: true
+          description: 'The point rule ID'
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePointRuleRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  /v1/public/houses:
+    get:
+      operationId: public.houses
+      summary: 'GET /api/v1/public/houses — public house branding for the landing page'
+      tags:
+        - Public
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+  /v1/public/rankings:
+    get:
+      operationId: public.rankings
+      summary: 'GET /api/v1/public/rankings — the same derived standings members see'
+      tags:
+        - Public
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+  /v1/rankings:
+    get:
+      operationId: ranking.index
+      tags:
+        - Ranking
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/reports/membership:
+    get:
+      operationId: report.membership
+      tags:
+        - Report
+      parameters:
+        -
+          name: house_id
+          in: query
+          schema:
+            type:
+              - integer
+              - 'null'
+            minimum: 1
+            maximum: 32767
+        -
+          name: course
+          in: query
+          schema:
+            type:
+              - string
+              - 'null'
+            maxLength: 100
+        -
+          name: year_level
+          in: query
+          schema:
+            type:
+              - integer
+              - 'null'
+            minimum: 1
+            maximum: 7
+        -
+          name: page
+          in: query
+          schema:
+            type:
+              - integer
+              - 'null'
+            minimum: 1
+        -
+          name: per_page
+          in: query
+          schema:
+            type:
+              - integer
+              - 'null'
+            minimum: 1
+            maximum: 100
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: string
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  /v1/reports/attendance:
+    get:
+      operationId: report.attendance
+      tags:
+        - Report
+      parameters:
+        -
+          name: from
+          in: query
+          schema:
+            type:
+              - string
+              - 'null'
+            format: date-time
+        -
+          name: to
+          in: query
+          schema:
+            type:
+              - string
+              - 'null'
+            format: date-time
+        -
+          name: house_id
+          in: query
+          schema:
+            type:
+              - integer
+              - 'null'
+            minimum: 1
+            maximum: 32767
+        -
+          name: event_id
+          in: query
+          schema:
+            type:
+              - integer
+              - 'null'
+        -
+          name: method
+          in: query
+          schema:
+            type:
+              - string
+              - 'null'
+            enum:
+              - qr_geofence
+              - manual
+              - null
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  /v1/students:
+    get:
+      operationId: students.index
+      tags:
+        - Student
+      parameters:
+        -
+          name: is_active
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: students.store
+      tags:
+        - Student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreStudentRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/students/{student}':
+    get:
+      operationId: students.show
+      tags:
+        - Student
+      parameters:
+        -
+          name: student
+          in: path
+          required: true
+          description: 'The student ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    put:
+      operationId: students.update
+      tags:
+        - Student
+      parameters:
+        -
+          name: student
+          in: path
+          required: true
+          description: 'The student ID'
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStudentRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+    delete:
+      operationId: students.destroy
+      summary: 'Soft delete: deactivate the student, never remove the row'
+      tags:
+        - Student
+      parameters:
+        -
+          name: student
+          in: path
+          required: true
+          description: 'The student ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  /v1/users:
+    get:
+      operationId: user.index
+      tags:
+        - User
+      parameters:
+        -
+          name: is_active
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: array
+                items: []
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    post:
+      operationId: user.store
+      summary: "POST /api/v1/users — administrator creates an account (D-07).\nNo password is set (D-10); a broker reset link activates it separately"
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreUserRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/users/{user}':
+    get:
+      operationId: user.show
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+    patch:
+      operationId: user.update
+      summary: 'PATCH /api/v1/users/{user} — role, activation state, officer house'
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/users/{user}/approve':
+    post:
+      operationId: user.approve
+      summary: "POST /api/v1/users/{user}/approve — activate a pending/rejected account\n(D-08). Audited as user.approved; the legacy PATCH path is unchanged"
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/users/{user}/reject':
+    post:
+      operationId: user.reject
+      summary: "POST /api/v1/users/{user}/reject — deactivate with a mandatory reason\n(D-08). Never deletes the account. Revokes live sessions (D-06)"
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectUserRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/users/{user}/suspend':
+    post:
+      operationId: user.suspend
+      summary: "POST /api/v1/users/{user}/suspend — temporarily withdraw access (D-05).\nSuspension is the reversible sibling of rejection: identity, role and\nhistory stay intact, `is_active` drops to false (which also locks the\nlegacy login path and the `active` middleware), and only an administrator\ncan put it back. The account is never deleted"
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspendUserRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+  '/v1/users/{user}/reactivate':
+    post:
+      operationId: user.reactivate
+      summary: "POST /api/v1/users/{user}/reactivate — restore a suspended or deactivated\naccount (D-05). Restoring clears the stored reason so a stale explanation\ncannot shadow the new state; the act itself is audited"
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/users/{user}/send-password-reset':
+    post:
+      operationId: user.sendPasswordReset
+      summary: "POST /api/v1/users/{user}/send-password-reset — admin-triggered broker\nreset (D-11). Audited; the reset link/token is never returned in the body"
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+  '/v1/users/{user}/link-student-record':
+    post:
+      operationId: user.linkStudentRecord
+      summary: "POST /api/v1/users/{user}/link-student-record — provision the students\nrow for an approved member that lacks one (D-17, finding A-7)"
+      tags:
+        - User
+      parameters:
+        -
+          name: user
+          in: path
+          required: true
+          description: 'The user ID'
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkStudentRecordRequest'
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+        409:
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: 'Error overview.'
+                required:
+                  - message
+        404:
+          $ref: '#/components/responses/ModelNotFoundException'
+        401:
+          $ref: '#/components/responses/AuthenticationException'
+        422:
+          $ref: '#/components/responses/ValidationException'
+        403:
+          $ref: '#/components/responses/AuthorizationException'
+components:
+  schemas:
+    AssignHouseRequest:
+      type: object
+      description: "Validates assigning a student to a house (POST /api/v1/house-assignments).\nThe service decides first-assignment vs. transfer; identity of the actor is\ntaken from the authenticated user, never the payload."
+      properties:
+        student_id:
+          type: integer
+        house_id:
+          type: integer
+        reason:
+          type:
+            - string
+            - 'null'
+          maxLength: 300
+      required:
+        - student_id
+        - house_id
+      title: AssignHouseRequest
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          maxLength: 4096
+        password:
+          type: string
+        password_confirmation:
+          type: string
+      required:
+        - current_password
+        - password
+        - password_confirmation
+      title: ChangePasswordRequest
+    DesktopLoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          maxLength: 4096
+      required:
+        - email
+        - password
+      title: DesktopLoginRequest
+    EventStatus:
+      type: string
+      description: "Event lifecycle status. Values match the PostgreSQL event_status enum exactly (constraints.md §4.10); transitions are validated in EventPolicy / EventController::status().\n"
+      enum:
+        - draft
+        - scheduled
+        - ongoing
+        - completed
+        - cancelled
+      title: EventStatus
+    ForgotPasswordRequest:
+      type: object
+      description: "Password-reset request (POST /api/v1/auth/forgot-password). The response is\ndeliberately generic: it never reveals whether the email is registered."
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+      required:
+        - email
+      title: ForgotPasswordRequest
+    HealthResource:
+      type: object
+      properties:
+        status:
+          type: string
+        version:
+          type: string
+        application:
+          type: string
+        environment:
+          type: string
+        php_version:
+          type: string
+        database:
+          type: string
+        time:
+          type: string
+          description: 'ISO-8601 instant; the client renders it in Asia/Manila.'
+        timezone:
+          type: string
+      required:
+        - status
+        - version
+        - application
+        - environment
+        - php_version
+        - database
+        - time
+        - timezone
+      title: HealthResource
+    LinkStudentRecordRequest:
+      type: object
+      description: "Explicit member → student-record provisioning (POST /api/v1/users/{user}/link-student-record).\n\nA self-registered account is only a `users` row, so it can never be assigned\nto a house, check in, or earn points until a `students` record is linked by\nthe unique students.user_id (audit finding A-7, decision D-17). This is an\naudited, validated action — never an implicit auto-create — and a record is\nonly provisioned for an account that does not already have one."
+      properties:
+        student_number:
+          type: string
+          maxLength: 20
+        course:
+          type: string
+          maxLength: 100
+        year_level:
+          type: integer
+          minimum: 1
+          maximum: 6
+        first_name:
+          type: string
+          maxLength: 80
+        middle_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 80
+        last_name:
+          type: string
+          maxLength: 80
+      required:
+        - student_number
+        - course
+        - year_level
+      title: LinkStudentRecordRequest
+    LoginRequest:
+      type: object
+      description: "Validates credentials for POST /api/v1/login. Identity comes from these\nserver-validated fields only — never from client-supplied ids or roles."
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          maxLength: 4096
+        device_name:
+          type: string
+          maxLength: 100
+      required:
+        - email
+        - password
+      title: LoginRequest
+    MarkNotificationReadRequest:
+      type: object
+      description: "Marking an inbox row read (Module 9). Own rows only — enforced by the\npolicy in authorize(); un-reading is not part of the approved design."
+      properties:
+        read:
+          type: string
+          enum:
+            - '1'
+            - '1'
+            - '1'
+            - 'true'
+      required:
+        - read
+      title: MarkNotificationReadRequest
+    QrCheckInRequest:
+      type: object
+      description: "Validates a QR check-in submission (POST /api/v1/attendance/verify). Only\nsyntactic checks live here; token freshness, geofence distance, GPS\naccuracy, eligibility and duplication are decided server-side by\nAttendanceService (never trust client-computed results)."
+      properties:
+        event_id:
+          type: integer
+        token:
+          type: string
+          pattern: '^[0-9a-fA-F]+$'
+          minLength: 6
+          maxLength: 64
+        latitude:
+          type:
+            - number
+            - 'null'
+          minimum: -90
+          maximum: 90
+        longitude:
+          type:
+            - number
+            - 'null'
+          minimum: -180
+          maximum: 180
+        gps_accuracy:
+          type:
+            - number
+            - 'null'
+          minimum: 0
+          maximum: 1000
+      required:
+        - event_id
+        - token
+      title: QrCheckInRequest
+    RecordAttendanceRequest:
+      type: object
+      description: "Validates a manual attendance record (POST /api/v1/events/{event}/attendance).\nThe reason is mandatory — it becomes attendance.manual_reason, required by\nthe attendance_manual_needs_officer CHECK (constraints.md §4.4). Officers\nmay only record students of their own house, and only for houses\nparticipating in the event; recorded_by always comes from the session."
+      properties:
+        student_id:
+          type: integer
+        reason:
+          type: string
+          maxLength: 300
+      required:
+        - student_id
+        - reason
+      title: RecordAttendanceRequest
+    RegisterRequest:
+      type: object
+      description: "Self-service registration (POST /api/v1/auth/register).\n\nOnly full_name/email/password are accepted. Role and activation state are\nnever client-controlled: the controller always creates a `student` account\nwith is_active = false, and an administrator approves it later\n(privilege-escalation guard, constraints.md §5)."
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          description: "users.email is uniquely indexed on lower(email), so the check\nmust be case-insensitive to give an accurate validation message."
+          maxLength: 255
+        password:
+          type: string
+        password_confirmation:
+          type: string
+      required:
+        - full_name
+        - email
+        - password
+        - password_confirmation
+      title: RegisterRequest
+    RejectUserRequest:
+      type: object
+      description: "Administrator rejection of a pending registration (POST /api/v1/users/{user}/reject).\nA reason is mandatory and audited. Rejection deactivates the account — it is\nnever deleted, because eight RESTRICT foreign keys (and history preservation)\nmake deletion a data-loss operation (D-08)."
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+      required:
+        - reason
+      title: RejectUserRequest
+    ResetPasswordRequest:
+      type: object
+      description: "Completes a password reset with the token issued by the password broker\n(POST /api/v1/auth/reset-password)."
+      properties:
+        token:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+        password_confirmation:
+          type: string
+      required:
+        - token
+        - email
+        - password
+        - password_confirmation
+      title: ResetPasswordRequest
+    StoreAnnouncementRequest:
+      type: object
+      description: "Creating an announcement (Module 9, backend.md §4.9). house_id NULL =\nall houses, which is administrator-only; officers must pin their\nannouncement to their own house (enforced via the parameter policy,\nthe Phase 4/5 pattern). author_id is never client-supplied."
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 65535
+        house_id:
+          type:
+            - integer
+            - 'null'
+        is_pinned:
+          type: boolean
+        expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - title
+        - body
+      title: StoreAnnouncementRequest
+    StoreEventRequest:
+      type: object
+      description: "Validates event creation (POST /api/v1/events). The geofence triple is\nall-or-nothing (constraints.md §4.9) and the QR secret is generated\nserver-side — never accepted from the client. A house officer may only\ncreate events for their own house."
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type:
+            - string
+            - 'null'
+        venue_name:
+          type: string
+          maxLength: 200
+        venue_latitude:
+          type:
+            - number
+            - 'null'
+          minimum: -90
+          maximum: 90
+        venue_longitude:
+          type:
+            - number
+            - 'null'
+          minimum: -180
+          maximum: 180
+        geofence_radius_m:
+          type:
+            - integer
+            - 'null'
+          minimum: 10
+          maximum: 5000
+        max_gps_accuracy_m:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 1000
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        checkin_opens_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        checkin_closes_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        qr_rotation_secs:
+          type:
+            - integer
+            - 'null'
+          minimum: 10
+          maximum: 300
+        house_ids:
+          type: array
+          items:
+            type: integer
+          minItems: 1
+          uniqueItems: true
+      required:
+        - title
+        - venue_name
+        - starts_at
+        - ends_at
+        - house_ids
+      title: StoreEventRequest
+    StoreHouseRequest:
+      type: object
+      description: "Validates house creation (POST /api/v1/houses). color_hex must be a #RRGGBB\nvalue to satisfy the houses CHECK constraint."
+      properties:
+        name:
+          type: string
+          maxLength: 30
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        motto:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+      required:
+        - name
+        - color_hex
+      title: StoreHouseRequest
+    StorePointAwardRequest:
+      type: object
+      description: "Awarding points to a house (Module 5, backend.md §4.5): house, signed\namount, reason, and at least one source — an event and/or an approved\nrule (mirrors the point_awards_needs_source CHECK). Admins award any\nhouse; officers only their own (parameter policy, like Phase 4)."
+      properties:
+        house_id:
+          type: integer
+        event_id:
+          type:
+            - integer
+            - 'null'
+        rule_id:
+          type:
+            - integer
+            - 'null'
+        points:
+          type: integer
+        remarks:
+          type: string
+          maxLength: 300
+      required:
+        - house_id
+        - points
+        - remarks
+      title: StorePointAwardRequest
+    StorePointRuleRequest:
+      type: object
+      description: "Creating a point rule (Module 5). Admin-only (PointRulePolicy);\nrules carry a signed, non-zero point value like the DB CHECK requires."
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        points:
+          type: integer
+        is_active:
+          type: boolean
+      required:
+        - name
+        - points
+      title: StorePointRuleRequest
+    StoreStudentRequest:
+      type: object
+      description: "Validates creation of a student record (POST /api/v1/students). New students\nare always created active; deactivation happens through update/destroy."
+      properties:
+        student_number:
+          type: string
+          maxLength: 20
+        user_id:
+          type:
+            - integer
+            - 'null'
+        first_name:
+          type: string
+          maxLength: 80
+        middle_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 80
+        last_name:
+          type: string
+          maxLength: 80
+        course:
+          type: string
+          maxLength: 100
+        year_level:
+          type: integer
+          minimum: 1
+          maximum: 6
+      required:
+        - student_number
+        - first_name
+        - last_name
+        - course
+        - year_level
+      title: StoreStudentRequest
+    StoreUserRequest:
+      type: object
+      description: "Administrator account creation (POST /api/v1/users). No password is accepted\n(D-10): the new account is created inactive and the administrator triggers a\nsecure broker reset link separately. A house officer target must carry a\nhouse (users_officer_has_house CHECK)."
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        role:
+          $ref: '#/components/schemas/UserRole'
+        officer_house_id:
+          type:
+            - integer
+            - 'null'
+      required:
+        - full_name
+        - email
+        - role
+      title: StoreUserRequest
+    SuspendUserRequest:
+      type: object
+      description: "Administrator suspension of an account (POST /api/v1/users/{user}/suspend).\nSuspension is temporary and reversible by design (D-05): the account keeps\nits identity, role and history, only its access is withdrawn. A reason is\nmandatory so the audit trail explains the withdrawal; the account is never\ndeleted."
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+      required:
+        - reason
+      title: SuspendUserRequest
+    UpdateAnnouncementRequest:
+      type: object
+      description: "Editing an announcement (Module 9). Publishing/archiving are separate\nPOST endpoints, so this request never touches published_at; author_id\nand the audit trail are server-owned."
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 65535
+        house_id:
+          type:
+            - integer
+            - 'null'
+        is_pinned:
+          type: boolean
+        expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      title: UpdateAnnouncementRequest
+    UpdateEventRequest:
+      type: object
+      description: "Validates event updates (PATCH /api/v1/events/{event}). Status transitions\nare a separate endpoint; the QR secret is never client-editable. A house\nofficer may not move an event onto another house."
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type:
+            - string
+            - 'null'
+        venue_name:
+          type: string
+          maxLength: 200
+        venue_latitude:
+          type:
+            - number
+            - 'null'
+          minimum: -90
+          maximum: 90
+        venue_longitude:
+          type:
+            - number
+            - 'null'
+          minimum: -180
+          maximum: 180
+        geofence_radius_m:
+          type:
+            - integer
+            - 'null'
+          minimum: 10
+          maximum: 5000
+        max_gps_accuracy_m:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 1000
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        checkin_opens_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        checkin_closes_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        qr_rotation_secs:
+          type:
+            - integer
+            - 'null'
+          minimum: 10
+          maximum: 300
+        house_ids:
+          type: array
+          items:
+            type: integer
+          minItems: 1
+          uniqueItems: true
+      title: UpdateEventRequest
+    UpdateEventStatusRequest:
+      type: object
+      description: "Validates event lifecycle transitions (PATCH /api/v1/events/{event}/status):\npublish (draft → scheduled), start, complete, cancel. The legal edges are\ndefined by EventStatus::allowedTransitions(); the controller enforces them."
+      properties:
+        status:
+          $ref: '#/components/schemas/EventStatus'
+      required:
+        - status
+      title: UpdateEventStatusRequest
+    UpdateHouseRequest:
+      type: object
+      description: 'Validates house updates (PATCH/PUT /api/v1/houses/{house}).'
+      properties:
+        name:
+          type: string
+          maxLength: 30
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        motto:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+      title: UpdateHouseRequest
+    UpdatePointRuleRequest:
+      type: object
+      description: "Updating a point rule (Module 5). Admin-only; retired rules are\ndeactivated via is_active rather than deleted."
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        points:
+          type: integer
+        is_active:
+          type: boolean
+      title: UpdatePointRuleRequest
+    UpdateProfileRequest:
+      type: object
+      description: "A signed-in person's own editable details. The email and role are not among them."
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+      required:
+        - full_name
+      title: UpdateProfileRequest
+    UpdateStudentRequest:
+      type: object
+      description: "Validates updates to a student record (PATCH/PUT /api/v1/students/{student}).\nFields are optional; the controller reconciles is_active with deactivated_at\nso the students_deactivation_consistent CHECK is never violated."
+      properties:
+        student_number:
+          type: string
+          maxLength: 20
+        user_id:
+          type:
+            - integer
+            - 'null'
+        first_name:
+          type: string
+          maxLength: 80
+        middle_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 80
+        last_name:
+          type: string
+          maxLength: 80
+        course:
+          type: string
+          maxLength: 100
+        year_level:
+          type: integer
+          minimum: 1
+          maximum: 6
+        is_active:
+          type: boolean
+      title: UpdateStudentRequest
+    UpdateUserRequest:
+      type: object
+      description: "Administrator account maintenance (PATCH /api/v1/users/{user}): role,\nactivation state and officer house. Password hashes are never accepted here."
+      properties:
+        role:
+          $ref: '#/components/schemas/UserRole'
+        is_active:
+          type: boolean
+        officer_house_id:
+          type:
+            - integer
+            - 'null'
+      title: UpdateUserRequest
+    UserRole:
+      type: string
+      description: "Application roles. Values match the PostgreSQL user_role enum exactly (constraints.md §3); changing them requires a schema migration.\n"
+      enum:
+        - admin
+        - house_officer
+        - faculty
+        - student
+      title: UserRole
+    VoidPointAwardRequest:
+      type: object
+      description: "Voiding a ledger row (Module 5). The reversal path required by\nbackend.md §4.5: rows are never edited or deleted, only voided with a\nmandatory reason — the DB CHECK keeps void data complete."
+      properties:
+        void_reason:
+          type: string
+          maxLength: 300
+      required:
+        - void_reason
+      title: VoidPointAwardRequest
+  responses:
+    ValidationException:
+      description: 'Validation error'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                description: 'Errors overview.'
+              errors:
+                type: object
+                description: 'A detailed description of each field that failed validation.'
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+            required:
+              - message
+              - errors
+    AuthenticationException:
+      description: Unauthenticated
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                description: 'Error overview.'
+            required:
+              - message
+    AuthorizationException:
+      description: 'Authorization error'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                description: 'Error overview.'
+            required:
+              - message
+    ModelNotFoundException:
+      description: 'Not found'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                description: 'Error overview.'
+            required:
+              - message

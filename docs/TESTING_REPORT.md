@@ -78,3 +78,11 @@ Covered: 47 of the 49 desktop IPC calls (not app version or event delete), inclu
 1. Run the four suites before each merge.
 2. For an API response change, also exercise the desktop screen that reads it: its validators reject unexpected shapes. A committed contract test would close this gap.
 3. Before release, check manually on real devices: sign-in on each client, one QR check-in for each row of the check-in table in [CROSS_PLATFORM_INTEGRATION.md](CROSS_PLATFORM_INTEGRATION.md), suspension, an expired session, airplane mode at mobile launch, and the packaged desktop app.
+
+## 2026-12-02: mobile and desktop parity
+
+Local run, dedicated test database. Backend `php artisan test`: 342 passed, Pint clean. Web: lint, typecheck and 100 unit tests passed. Desktop: typecheck, build and 84 tests passed; the screens were also driven in a real Electron 31.7.7 window (the project uses a newer version). Mobile: typecheck, 32 tests and an Android bundle export passed.
+
+Not tested: the new mobile screens on a phone or emulator, the browser end-to-end tests after this change, and a screen reader.
+
+A test API left running on the same test database caused random deadlock failures in `HouseManagementTest`. Stop any such server before running the suite.

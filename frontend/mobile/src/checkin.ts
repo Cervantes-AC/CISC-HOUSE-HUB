@@ -11,23 +11,11 @@ export interface Attendance {
   method: string | null;
 }
 
-export interface CheckinPosition {
-  latitude: number;
-  longitude: number;
-  accuracy: number | null;
-}
-
 /** POST /attendance/verify: the server alone decides whether the check-in is valid. */
-export function submitCheckIn(code: CheckinCode, position: CheckinPosition): Promise<Attendance> {
+export function submitCheckIn(code: CheckinCode): Promise<Attendance> {
   return api<Attendance>('/attendance/verify', {
     method: 'POST',
-    body: {
-      event_id: code.eventId,
-      token: code.token,
-      latitude: position.latitude,
-      longitude: position.longitude,
-      gps_accuracy: position.accuracy === null ? null : Math.min(position.accuracy, 1000),
-    },
+    body: { event_id: code.eventId, token: code.token },
   });
 }
 
@@ -149,6 +137,16 @@ export function explainFailure(error: unknown): FailureInfo {
     if (error.status === 0) {
       return { title: 'No connection', message: error.message, canRetry: true, tone: 'error' };
     }
+    // Success status but an unreadable reply: the check-in may well have been saved.
+    if (error.status >= 200 && error.status < 300) {
+      return {
+        title: 'Check-in not confirmed',
+        message:
+          'The reply arrived incomplete, so your check-in may have gone through. Try again: if you are already checked in, the app will say so.',
+        canRetry: true,
+        tone: 'info',
+      };
+    }
     if (error.status === 403) {
       return {
         title: 'Students only',
@@ -166,7 +164,8 @@ export function explainFailure(error: unknown): FailureInfo {
       };
     }
     if (error.status === 422 && /no active house/i.test(error.message)) return REASONS.no_house_assigned;
-    if (error.status === 422) return REASONS.invalid_qr;
+    // 400 is a badly formed code; servers released earlier answer 422.
+    if (error.status === 400 || error.status === 422) return REASONS.invalid_qr;
   }
 
   return {

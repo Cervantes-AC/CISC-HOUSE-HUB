@@ -23,7 +23,7 @@ A packaged desktop app uses `https` unless the API is on the same computer.
 ## Authorization layers
 
 1. `auth:sanctum` and `active`.
-2. `mobile.access`: a non-desktop Bearer token is treated as mobile. Only students and officers may use it, and it is read-only except sign-out, marking own notification read, and student check-in.
+2. `mobile.access`: a non-desktop Bearer token is treated as mobile. Only students and officers may use it, and writes are limited by role: everyone may sign out, mark notifications read, edit their own profile and change their password; students may check in; house officers may also manage events, attendance, point awards and announcements, and the policies still limit them to their own house.
 3. `desktop.permission:<name>`: for desktop tokens only, requires an active admin and the named ability. The list is in `DesktopPermission.php`, and only `admin` gets any.
 4. Policies and Form Requests: apply to every client.
 

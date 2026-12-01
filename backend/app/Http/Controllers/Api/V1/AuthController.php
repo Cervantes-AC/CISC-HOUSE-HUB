@@ -4,20 +4,24 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ChangePasswordRequest;
 use App\Http\Requests\Api\V1\ForgotPasswordRequest;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Requests\Api\V1\ResetPasswordRequest;
+use App\Http\Requests\Api\V1\UpdateProfileRequest;
 use App\Http\Resources\StudentResource;
 use App\Http\Resources\UserResource;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
@@ -41,6 +45,12 @@ class AuthController extends Controller
             || ! Auth::guard('web')->validate(['email' => $user->email, 'password' => $request->password()])
             || ! $user->is_active) {
             return ApiResponse::unauthorized('The provided credentials are incorrect.');
+        }
+
+        if (! $user->role->allowsWeb()) {
+            return ApiResponse::forbidden(
+                'Student accounts cannot sign in to the web app. Please use the mobile app.',
+            );
         }
 
         Auth::guard('web')->login($user);
@@ -155,6 +165,59 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return ApiResponse::ok($this->profile($request->user()));
+    }
+
+    /** PATCH /api/v1/auth/profile — change the signed-in user's own display name. */
+    public function updateProfile(UpdateProfileRequest $request, AuditLogger $audit): JsonResponse
+    {
+        $user = $request->user();
+        $old = $user->full_name;
+
+        $user->forceFill(['full_name' => $request->fullName()])->save();
+        $audit->record(
+            actor: $user,
+            action: 'user.profile_updated',
+            entityType: 'user',
+            entityId: (int) $user->id,
+            old: ['full_name' => $old],
+            new: ['full_name' => $user->full_name],
+            ip: $request->ip(),
+            platform: $request->header('X-Client-Platform'),
+        );
+
+        return ApiResponse::ok($this->profile($user));
+    }
+
+    /** POST /api/v1/auth/change-password — needs the current password; signs out other devices. */
+    public function changePassword(ChangePasswordRequest $request, AuditLogger $audit): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! Auth::guard('web')->validate(['email' => $user->email, 'password' => $request->currentPassword()])) {
+            throw ValidationException::withMessages(['current_password' => ['The current password is incorrect.']]);
+        }
+
+        $user->forceFill(['password_hash' => $request->newPassword(), 'failed_logins' => 0])->save();
+
+        // Other devices must sign in again; this one stays signed in.
+        $token = $user->currentAccessToken();
+        $user->revokeOtherAccess(
+            $token instanceof PersonalAccessToken ? (int) $token->id : null,
+            $request->hasSession() ? $request->session()->getId() : null,
+        );
+
+        // The new password itself is never written to the log.
+        $audit->record(
+            actor: $user,
+            action: 'user.password_changed',
+            entityType: 'user',
+            entityId: (int) $user->id,
+            new: ['other_devices_signed_out' => true],
+            ip: $request->ip(),
+            platform: $request->header('X-Client-Platform'),
+        );
+
+        return ApiResponse::ok(null, 'Your password has been changed. Other devices were signed out.');
     }
 
     /**

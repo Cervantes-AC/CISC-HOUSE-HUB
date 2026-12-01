@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-02: geofence removed
+
+Check-in no longer checks the phone's location. The rotating code is the only proof of presence. Web, desktop and mobile no longer ask for or send a location, and the event forms no longer have latitude, longitude or radius. The API still accepts and stores those fields as optional so old data and old clients keep working, and the schema keeps the unused `outside_geofence`, `poor_gps_accuracy` and `no_location` reject reasons. The attendance method is still named `qr_geofence`.
+
+## 2026-12-02: analytics and AI report summaries (administrators)
+
+| Area | Change |
+|---|---|
+| API | `GET /analytics?days=` (house comparison, weekly check-ins, best attended events, check-in methods, rejection reasons) and `POST /reports/summary` (an AI-written summary of the attendance, membership or analytics figures). Both are for administrators only. The server rebuilds the figures itself and sends only those to the model. New table `ai_generations` records every request (who, model, status, input hash, output, time). New limiter `ai-summary` (6 a minute). |
+| AI engine | A free open-weight model (`llama3.2:1b` by default) in a new `ollama` container, reached only by the API. Settings: `OLLAMA_ENABLED`, `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT`. After the first start run `docker compose exec ollama ollama pull llama3.2:1b`. If the model is off or fails, the response says so and still carries findings calculated from the data. |
+| Web | New Analytics page; AI summary panel on Reports (administrators). |
+| Desktop | New Analytics page; AI summary panel on Reports. The request limit is 90 seconds for summaries. |
+
+## 2026-12-02: mobile and desktop reach the web's features
+
+| Area | Change |
+|---|---|
+| API | Mobile house officers may create and edit events, change event status, record or remove attendance, award or void points, and write, publish and archive announcements, for their own house only. Students may check in. Every signed-in user may edit their name (`PATCH /auth/profile`) and change their password (`POST /auth/change-password`, rate limited; other devices are signed out; both are audit logged). New `GET /attendance/mine` lists a student's own check-ins. Faculty and administrators are still refused on mobile. |
+| Web | New Profile page. |
+| Desktop | Dashboard (standings and live events), notification inbox, QR image of the check-in code, linking a student record to an account, Profile. New dependency `qrcode.react`; run `npm install`. |
+| Mobile | New More tab: profile and password, house points ledger, student attendance history, and for officers manage events, attendance, points, announcements and roster. Confirmation prompts before cancelling or completing an event, publishing or archiving an announcement, and signing out. |
+| Tests | Backend 342, web 100, desktop 84, mobile 32, all passing in a local run. |
+
 ## 2026-11-30: event order
 
 `GET /events` now returns events latest start first. Before, it set that order and then removed it, so the order was undefined and a long list could leave out the next event. The response shape is unchanged.
@@ -33,7 +56,7 @@ No change to the backend, API, database, permissions or routes.
 |---|---|
 | Accounts | The last-active-admin check now locks the admin rows inside the transaction. Rejecting an administrator, which had no check, uses it too. |
 | API | Array query parameters return 422 (some returned 500, others were silently misread). `POST /auth/logout` with a Bearer token revokes it instead of returning 500. |
-| Tokens | Desktop sign-in removes that account's expired desktop tokens. `sanctum:prune-expired` is scheduled daily (needs the scheduler cron). |
+| Tokens | Desktop sign-in removes that account's expired desktop tokens. `sanctum:prune-expired` is scheduled daily (run by the Compose `scheduler` service). |
 | Desktop | Event and student dropdowns in Attendance, Points and Reports, and the attendance list, load every page. |
 | Desktop | **Behaviour change:** a packaged app refuses `http` unless the API is on the same computer. A LAN deployment needs `https`. |
 | Mobile | Buttons, tabs and inputs now have accessibility roles or labels. |

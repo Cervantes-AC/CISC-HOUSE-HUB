@@ -116,3 +116,37 @@ test("account write controls are hidden without manage permission", async (t) =>
   assert.equal(screen.queryByRole("button", { name: "Approve" }), null);
   assert.equal(screen.queryByRole("button", { name: "Reject" }), null);
 });
+
+test("an administrator links a student record to a student account", async (t) => {
+  const active = { ...pendingUser, account_status: "active", is_active: true };
+  let linked;
+  installDesktop({
+    listUsers: async () => ({ data: [active], meta: { current_page: 1, last_page: 1, total: 1 } }),
+    linkStudentRecord: async (id, input) => { linked = [id, input]; return { id: 70, student_number: input.student_number, user_id: id }; },
+  });
+  render(React.createElement(UsersPage, { canManage: true, currentUserId: 99 }));
+  t.after(() => cleanup());
+
+  await screen.findByText("New Member");
+  fireEvent.click(screen.getByRole("button", { name: "Link student record" }));
+  fireEvent.change(screen.getByLabelText("Student number"), { target: { value: "2026-0042" } });
+  fireEvent.change(screen.getByLabelText("Course"), { target: { value: "BSIT" } });
+  fireEvent.change(screen.getByLabelText("Year level"), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Link record" }));
+
+  await waitFor(() => assert.deepEqual(linked, [8, { student_number: "2026-0042", course: "BSIT", year_level: 2 }]));
+  assert.ok(await screen.findByText("Student record linked."));
+});
+
+test("linking a student record is offered only for student accounts and only with manage permission", async (t) => {
+  installDesktop({
+    listUsers: async () => ({
+      data: [{ ...pendingUser, id: 9, full_name: "Faculty Member", role: "faculty", account_status: "active", is_active: true }],
+      meta: { current_page: 1, last_page: 1, total: 1 },
+    }),
+  });
+  render(React.createElement(UsersPage, { canManage: true, currentUserId: 99 }));
+  t.after(() => cleanup());
+  await screen.findByText("Faculty Member");
+  assert.equal(screen.queryByRole("button", { name: "Link student record" }), null);
+});

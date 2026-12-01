@@ -90,10 +90,10 @@ class PointRuleTest extends TestCase
 
         Sanctum::actingAs($this->admin);
         $this->postJson('/api/v1/point-rules', ['name' => 'Penalty', 'points' => 0])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors(['points']);
         $this->postJson('/api/v1/point-rules', ['name' => $existing->name, 'points' => 10])
-            ->assertStatus(422)
+            ->assertStatus(409)
             ->assertJsonValidationErrors(['name']);
     }
 

@@ -92,7 +92,7 @@ class AttendanceManualTest extends TestCase
         Sanctum::actingAs($this->admin);
         $this->postJson("/api/v1/events/{$event->id}/attendance", [
             'student_id' => $student->id,
-        ])->assertStatus(422)->assertJsonValidationErrors(['reason']);
+        ])->assertStatus(400)->assertJsonValidationErrors(['reason']);
     }
 
     public function test_students_and_faculty_cannot_record_manually(): void

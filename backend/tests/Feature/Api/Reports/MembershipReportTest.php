@@ -144,7 +144,7 @@ class MembershipReportTest extends TestCase
     {
         Sanctum::actingAs($this->admin);
         $this->getJson('/api/v1/reports/membership?house_id=99999')
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors('house_id');
     }
 }

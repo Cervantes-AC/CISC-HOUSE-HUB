@@ -10,12 +10,21 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "ph.edu.cmu.cischousehub",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -25,7 +34,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "House Hub uses the camera to scan event check-in codes."
+          "cameraPermission": "House Hub uses the camera to scan event check-in codes.",
+          "recordAudioAndroid": false
         }
       ],
       [
@@ -34,7 +44,14 @@
           "locationWhenInUsePermission": "House Hub uses your location once to confirm you are at the event venue."
         }
       ],
-      "expo-font"
-    ]
+      "expo-font",
+      "@react-native-community/datetimepicker"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "89519c73-3ce3-4c3b-9898-f46edd2161e7"
+      }
+    },
+    "owner": "cervantesac"
   }
 }

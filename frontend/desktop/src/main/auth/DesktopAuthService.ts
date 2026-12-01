@@ -265,7 +265,8 @@ function mapLoginError(error: unknown): DesktopLoginResult {
         message: "This account does not have administrator access.",
       };
     }
-    if (error.status === 422) {
+    // 400 is invalid input; servers released earlier answer 422.
+    if (error.status === 400 || error.status === 422) {
       return {
         status: "error",
         message: "Check the email and password fields.",

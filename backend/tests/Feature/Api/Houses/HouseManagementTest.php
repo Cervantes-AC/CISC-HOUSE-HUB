@@ -62,7 +62,7 @@ class HouseManagementTest extends TestCase
         Sanctum::actingAs(User::factory()->admin()->create());
 
         $this->postJson('/api/v1/houses', ['name' => 'Nonsense', 'color_hex' => 'purple'])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors('color_hex');
     }
 
@@ -72,7 +72,7 @@ class HouseManagementTest extends TestCase
         House::factory()->create(['name' => 'Java']);
 
         $this->postJson('/api/v1/houses', ['name' => 'Java', 'color_hex' => '#ABCDEF'])
-            ->assertStatus(422)
+            ->assertStatus(409)
             ->assertJsonValidationErrors('name');
     }
 

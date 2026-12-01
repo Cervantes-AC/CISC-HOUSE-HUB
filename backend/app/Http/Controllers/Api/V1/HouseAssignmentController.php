@@ -9,6 +9,7 @@ use App\Models\HouseAssignment;
 use App\Models\Student;
 use App\Services\HouseAssignmentService;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -34,7 +35,8 @@ class HouseAssignmentController extends Controller
             platform: $request->header('X-Client-Platform'),
         );
 
-        return ApiResponse::created(new HouseAssignmentResource($assignment->load('house')));
+        return ApiResponse::created(new HouseAssignmentResource($assignment->load('house')))
+            ->header('Location', $request->url().'/'.$assignment->id);
     }
 
     public function show(Request $request, HouseAssignment $houseAssignment): JsonResponse
@@ -49,13 +51,11 @@ class HouseAssignmentController extends Controller
     {
         $this->authorize('view', $student);
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $history = $student->assignments()
-            ->with('house')
-            ->orderByDesc('assigned_at')
-            ->paginate($perPage)
-            ->withQueryString();
+        $query = $student->assignments()->with('house')->orderByDesc('assigned_at');
+        ListQuery::sort($query, $request, ['assigned_at']);
+        $history = $query->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(
             $history->setCollection($history->getCollection()->map(fn (HouseAssignment $a) => new HouseAssignmentResource($a)))

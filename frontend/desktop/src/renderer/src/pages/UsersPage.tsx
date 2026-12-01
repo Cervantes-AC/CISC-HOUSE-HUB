@@ -16,6 +16,8 @@ type UserAction =
   | { kind: "approve" | "reactivate" | "password-reset"; user: DesktopManagedUser }
   | { kind: "reject" | "suspend"; user: DesktopManagedUser };
 
+type LinkTarget = DesktopManagedUser | null;
+
 const roles: Array<{ value: DesktopUserRole; label: string }> = [
   { value: "admin", label: "Administrator" },
   { value: "house_officer", label: "House officer" },
@@ -56,6 +58,10 @@ export function UsersPage({ canManage, currentUserId }: UsersPageProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<DesktopManagedUser | null>(null);
+  const [linking, setLinking] = useState<LinkTarget>(null);
+  const [studentNumber, setStudentNumber] = useState("");
+  const [course, setCourse] = useState("");
+  const [yearLevel, setYearLevel] = useState("1");
   const [action, setAction] = useState<UserAction | null>(null);
   const [reason, setReason] = useState("");
   const [fullName, setFullName] = useState("");
@@ -101,6 +107,34 @@ export function UsersPage({ canManage, currentUserId }: UsersPageProps) {
     setOfficerHouseId("");
     setShowCreate(true);
     setEditing(null);
+  }
+
+  function startLink(user: DesktopManagedUser) {
+    setLinking(user);
+    setStudentNumber("");
+    setCourse("");
+    setYearLevel("1");
+    setError(null);
+  }
+
+  async function saveLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!linking) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await window.desktop.linkStudentRecord(linking.id, {
+        student_number: studentNumber.trim(),
+        course: course.trim(),
+        year_level: Number(yearLevel),
+      });
+      setNotice("Student record linked.");
+      setLinking(null);
+    } catch (requestError) {
+      setError(message(requestError, "The student record could not be linked."));
+    } finally {
+      setSaving(false);
+    }
   }
 
   function startEdit(user: DesktopManagedUser) {
@@ -203,6 +237,18 @@ export function UsersPage({ canManage, currentUserId }: UsersPageProps) {
         </div>
         {canManage && <button className="primary-button" type="button" onClick={startCreate}>Create account</button>}
       </header>
+      {linking && (
+        <form className="student-form" onSubmit={(event) => void saveLink(event)}>
+          <div className="student-form-heading"><h2>Link student record for {linking.full_name}</h2><button className="quiet-button" type="button" onClick={() => setLinking(null)}>Cancel</button></div>
+          <p className="module-description">A student needs a record and a house before they can check in. The first and last name come from the account name.</p>
+          <div className="student-form-grid">
+            <label>Student number<input required maxLength={20} value={studentNumber} onChange={(event) => setStudentNumber(event.target.value)} /></label>
+            <label>Course<input required maxLength={100} value={course} onChange={(event) => setCourse(event.target.value)} /></label>
+            <label>Year level<select value={yearLevel} onChange={(event) => setYearLevel(event.target.value)}>{[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={level}>{level}</option>)}</select></label>
+          </div>
+          <div className="student-form-actions"><button className="primary-button" type="submit" disabled={saving}>{saving ? "Linking…" : "Link record"}</button></div>
+        </form>
+      )}
       {notice && <div className="module-notice" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss notice" onClick={() => setNotice(null)}>×</button></div>}
       {error && <p className="module-error" role="alert">{error}</p>}
       {houseError && <p className="module-error" role="alert">{houseError}</p>}
@@ -252,6 +298,7 @@ export function UsersPage({ canManage, currentUserId }: UsersPageProps) {
                       {status === "pending" && <><button className="primary-button" type="button" disabled={saving} onClick={() => setAction({ kind: "approve", user })}>Approve</button><button className="danger-button" type="button" disabled={saving} onClick={() => { setReason(""); setAction({ kind: "reject", user }); }}>Reject</button></>}
                       {status === "active" && !self && <button className="danger-button" type="button" disabled={saving} onClick={() => { setReason(""); setAction({ kind: "suspend", user }); }}>Suspend</button>}
                       {(status === "suspended" || status === "deactivated") && !self && <button className="primary-button" type="button" disabled={saving} onClick={() => setAction({ kind: "reactivate", user })}>Reactivate</button>}
+                      {user.role === "student" && status !== "deactivated" && <button className="quiet-button" type="button" disabled={saving} onClick={() => startLink(user)}>Link student record</button>}
                       {status !== "deactivated" && <button className="quiet-button" type="button" disabled={saving} onClick={() => setAction({ kind: "password-reset", user })}>Send reset link</button>}
                     </>}
                   </td>

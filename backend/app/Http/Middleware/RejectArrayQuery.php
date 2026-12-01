@@ -17,7 +17,7 @@ class RejectArrayQuery
     {
         foreach ($request->query() as $name => $value) {
             if (is_array($value)) {
-                return ApiResponse::validation('One of the values sent is not valid.', [$name => ['This filter takes a single value.']]);
+                return ApiResponse::error('One of the values sent is not valid.', 400, [$name => ['This filter takes a single value.']]);
             }
         }
 

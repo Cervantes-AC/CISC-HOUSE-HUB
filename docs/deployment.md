@@ -290,8 +290,13 @@ plan and stakeholder sign-off.
    the labels `self-hosted`, `linux`, `deploy`. Its user must be able to run Docker.
 2. Copy `infra/.env.example` to `/home/deploy/secrets/finalproject.env`, replace every
    dummy value, make it readable only by the runner user, and set permission 600.
-3. In Cloudflare Zero Trust, create a tunnel. Put its token in `TUNNEL_TOKEN` and point
-   a public hostname at `http://web:80`. A stable address needs a domain on Cloudflare.
+3. Install Tailscale on the machine that publishes the Docker port (with Docker Desktop
+   and a WSL2 runner, that is Windows), sign in, and run `tailscale funnel --bg 8090`,
+   using your `APP_PORT`. Approve HTTPS and Funnel if it asks. It prints a stable
+   `https://<device>.<tailnet>.ts.net` address and needs no domain. Use that address in
+   `APP_URL`, `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`, and its host name alone in
+   `SANCTUM_STATEFUL_DOMAINS`. Keep `APP_BIND=127.0.0.1`: Nginx trusts the visitor
+   address that Funnel sends. `tailscale funnel reset` takes the site offline.
 4. In the GitHub repository, add the Actions variable `DEPLOY_ENABLED` = `true`.
 5. In repository settings, require approval before workflows from outside contributors
    run. A self-hosted runner executes whatever code a job gives it.

@@ -29,6 +29,8 @@ class HealthController extends Controller
         }
 
         return new HealthResource([
+            'status' => $databaseConnected ? 'ok' : 'degraded',
+            'version' => config('app.version'),
             'application' => config('app.name'),
             'environment' => app()->environment(),
             'php_version' => PHP_VERSION,

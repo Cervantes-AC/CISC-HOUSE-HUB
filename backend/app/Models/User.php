@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Enums\AccountStatus;
-use App\Enums\UserRole;
 use App\Enums\DesktopPermission;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -147,6 +147,7 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::Faculty;
     }
+
     public function isStudent(): bool
     {
         return $this->role === UserRole::Student;
@@ -161,4 +162,3 @@ class User extends Authenticatable
         return DesktopPermission::forRole($this->role);
     }
 }
-

@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
+ * @property-read string $status
+ * @property-read string $version
  * @property-read string $application
  * @property-read string $environment
  * @property-read string $php_version
@@ -23,6 +25,8 @@ class HealthResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'status' => $this['status'],
+            'version' => $this['version'],
             'application' => $this['application'],
             'environment' => $this['environment'],
             'php_version' => $this['php_version'],

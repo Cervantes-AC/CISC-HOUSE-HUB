@@ -1,6 +1,6 @@
 # Backend API Reference
 
-The route table was generated from the application (`php artisan route:list`). Laravel serves its own OpenAPI document at `/docs/api` (Scramble, access restricted). Request rules live in `backend/app/Http/Requests/Api/V1`, and response shapes in `backend/app/Http/Resources`.
+The route table was generated from the application (`php artisan route:list`). Laravel serves its own public OpenAPI document at `/api/docs` (Scramble). The health check is also served at `/api/health`. Request rules live in `backend/app/Http/Requests/Api/V1`, and response shapes in `backend/app/Http/Resources`.
 
 ## Conventions
 

@@ -32,11 +32,11 @@ return new class extends Migration
             \$\$ LANGUAGE plpgsql
         ");
 
-        DB::statement("
+        DB::statement('
             CREATE TRIGGER users_no_delete_before_delete
               BEFORE DELETE ON users
               FOR EACH ROW EXECUTE FUNCTION users_no_delete()
-        ");
+        ');
     }
 
     public function down(): void

@@ -8,7 +8,9 @@ use App\Http\Requests\Api\V1\ForgotPasswordRequest;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Requests\Api\V1\ResetPasswordRequest;
+use App\Http\Resources\StudentResource;
 use App\Http\Resources\UserResource;
+use App\Models\Student;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -16,8 +18,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
-use App\Http\Resources\StudentResource;
-use App\Models\Student;
 use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
@@ -156,7 +156,8 @@ class AuthController extends Controller
     {
         return ApiResponse::ok($this->profile($request->user()));
     }
-        /**
+
+    /**
      * POST /api/v1/auth/token — Bearer-token sign-in for native clients.
      * Same credential rules as login(), but no session is started.
      */
@@ -169,7 +170,7 @@ class AuthController extends Controller
             || ! $user->is_active) {
             return ApiResponse::unauthorized('The provided credentials are incorrect.');
         }
-        
+
         if (! $user->role->allowsMobile()) {
             return ApiResponse::forbidden(
                 'Administrator and faculty accounts cannot use the mobile app. Please use the web app.',
@@ -180,7 +181,7 @@ class AuthController extends Controller
         // One token per device: signing in again replaces the old one.
         $user->tokens()->where('name', $device)->delete();
 
-       // Explicit 'mobile' ability, never '*': a wildcard token would also pass the
+        // Explicit 'mobile' ability, never '*': a wildcard token would also pass the
         // desktop app's ability check ('desktop-admin') because '*' matches everything.
         $token = $user->createToken($device, ['mobile'], now()->addDays(14));
 

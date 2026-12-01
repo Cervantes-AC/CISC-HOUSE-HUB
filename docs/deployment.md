@@ -276,11 +276,40 @@ plan and stakeholder sign-off.
 
 ## 6. Health checks
 
-- `GET /api/v1/health` returns API + database status for liveness probes.
+- `GET /api/health` returns status, version (commit ID) and database status. `/api/v1/health` returns the same.
+- It answers HTTP 200 even when the database is down, so check `data.database`.
 - `GET /up` is Laravel's built-in framework health route.
 - Nginx/Compose health checks should poll one of these.
 
-## 7. Release checklist (to complete in Phase 8)
+## 7. Server deployment with GitHub Actions
+
+`.github/workflows/ci-cd.yml` lints and tests every pull request to `main`. A push to
+`main` also deploys, once the steps below are done.
+
+1. On an Ubuntu server with Docker Compose, register a GitHub self-hosted runner with
+   the labels `self-hosted`, `linux`, `deploy`. Its user must be able to run Docker.
+2. Copy `infra/.env.example` to `/home/deploy/secrets/finalproject.env`, replace every
+   dummy value, make it readable only by the runner user, and set permission 600.
+3. In Cloudflare Zero Trust, create a tunnel. Put its token in `TUNNEL_TOKEN` and point
+   a public hostname at `http://web:80`. A stable address needs a domain on Cloudflare.
+4. In the GitHub repository, add the Actions variable `DEPLOY_ENABLED` = `true`.
+5. In repository settings, require approval before workflows from outside contributors
+   run. A self-hosted runner executes whatever code a job gives it.
+6. Add a ruleset on `main`: pull request required, checks `backend` and `frontend`
+   required, force pushes blocked.
+7. Merge to `main`. The deploy job passes only when `/api/health` reports the new commit
+   ID and a connected database.
+8. First deployment only, seed the houses and one administrator. In production,
+   `db:seed` creates the houses only. Add `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD`
+   to the settings file before the deployment, because `AdminSeeder` falls back to a
+   well-known password without them. Then run both commands from the runner's checkout:
+   `docker compose -p finalproject -f infra/docker-compose.yml exec app php artisan db:seed --force`
+   and the same command with `--class=AdminSeeder` added.
+
+The scheduled commands (event reminders, token pruning) still need a cron entry that
+runs `php artisan schedule:run` inside the `app` container every minute.
+
+## 8. Release checklist (to complete in Phase 8)
 
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, fresh `APP_KEY`.
 - [ ] HTTPS + secure cookies + real `SANCTUM_STATEFUL_DOMAINS`/CORS.

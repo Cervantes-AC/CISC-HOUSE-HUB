@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\House;
+use App\Models\Student;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -211,7 +212,7 @@ class UsersManagementTest extends TestCase
     {
         Sanctum::actingAs(User::factory()->admin()->create());
         $member = User::factory()->create(['role' => UserRole::Student]);
-        \App\Models\Student::factory()->create(['user_id' => $member->id]);
+        Student::factory()->create(['user_id' => $member->id]);
 
         $this->postJson("/api/v1/users/{$member->id}/link-student-record", [
             'student_number' => '2026-0002',

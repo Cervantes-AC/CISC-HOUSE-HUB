@@ -132,7 +132,7 @@ class IntegrationRegressionTest extends TestCase
     #[DataProvider('unparseableFilters')]
     public function test_values_the_database_cannot_parse_are_rejected_as_invalid_input(string $path): void
     {
-        $this->actingAs($this->admin())->getJson("/api/v1/{$path}")->assertStatus(422);
+        $this->actingAs($this->admin())->getJson("/api/v1/{$path}")->assertStatus(400);
     }
 
     public static function unparseableFilters(): array
@@ -144,7 +144,7 @@ class IntegrationRegressionTest extends TestCase
     {
         $this->actingAs($this->admin())
             ->postJson('/api/v1/point-rules', ['name' => 'Huge', 'points' => 3000000000])
-            ->assertStatus(422);
+            ->assertStatus(400);
     }
 
     public function test_cors_preflight_allows_the_csrf_header_the_web_app_sends(): void

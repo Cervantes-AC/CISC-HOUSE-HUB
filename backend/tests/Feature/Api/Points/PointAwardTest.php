@@ -140,10 +140,10 @@ class PointAwardTest extends TestCase
     {
         Sanctum::actingAs($this->admin);
         $this->postJson('/api/v1/point-awards', $this->payload(['points' => 0]))
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors(['points']);
         $this->postJson('/api/v1/point-awards', $this->payload(['remarks' => '']))
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors(['remarks']);
     }
 
@@ -173,7 +173,7 @@ class PointAwardTest extends TestCase
         // The officer who made the award: allowed.
         Sanctum::actingAs($officer);
         $this->postJson("/api/v1/point-awards/{$award->id}/void", [])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonValidationErrors(['void_reason']);
         $this->postJson("/api/v1/point-awards/{$award->id}/void", ['void_reason' => 'Awarded in error'])
             ->assertOk()

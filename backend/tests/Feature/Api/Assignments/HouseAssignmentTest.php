@@ -117,7 +117,7 @@ class HouseAssignmentTest extends TestCase
         $this->postJson('/api/v1/house-assignments', [
             'student_id' => $student->id,
             'house_id' => 20000,
-        ])->assertStatus(422);
+        ])->assertStatus(400);
 
         $this->assertSame(1, $student->activeAssignment()->count());
         $this->assertNull($student->activeAssignment()->first()->ended_at);

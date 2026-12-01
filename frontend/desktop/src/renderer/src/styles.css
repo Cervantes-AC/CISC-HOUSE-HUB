@@ -1841,3 +1841,80 @@ input[type="radio"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Dashboard, inbox, profile */
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.dashboard-block {
+  margin: 20px 0 28px;
+}
+
+.dashboard-events {
+  list-style: none;
+  margin: 8px 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dashboard-events li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.dashboard-events span {
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+
+.workspace-nav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cisc-yellow);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.notification-unread {
+  border-left: 4px solid var(--cisc-yellow);
+}
+
+.profile-details {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin: 16px 0 24px;
+}
+
+.profile-details dt {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.profile-details dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.event-qr-image {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--card);
+  border-radius: 12px;
+}

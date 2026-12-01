@@ -21,7 +21,7 @@ class HardeningTest extends TestCase
     #[DataProvider('arrayQueries')]
     public function test_an_array_in_a_query_parameter_is_invalid_input(string $path): void
     {
-        $this->actingAs($this->admin())->getJson("/api/v1/{$path}")->assertStatus(422);
+        $this->actingAs($this->admin())->getJson("/api/v1/{$path}")->assertStatus(400);
     }
 
     public static function arrayQueries(): array

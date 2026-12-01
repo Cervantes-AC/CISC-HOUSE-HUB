@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\Student;
 use App\Services\AttendanceService;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -45,9 +46,11 @@ class AttendanceController extends Controller
             $query->where('house_id', (int) $houseId);
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $rows = $query->orderBy('checked_in_at')->paginate($perPage)->withQueryString();
+        $query->orderBy('checked_in_at');
+        ListQuery::sort($query, $request, ['checked_in_at']);
+        $rows = $query->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(
             $rows->setCollection($rows->getCollection()->map(fn (Attendance $a) => new AttendanceResource($a)))
@@ -76,6 +79,23 @@ class AttendanceController extends Controller
     }
 
     /** Manual attendance record by an admin or officer. */
+    public function mine(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->isStudent(), 403, 'Only students have attendance of their own.');
+
+        $query = Attendance::query()
+            ->with(['event', 'house'])
+            ->whereIn('student_id', Student::query()->where('user_id', $request->user()->id)->select('id'))
+            ->orderByDesc('checked_in_at')
+            ->orderByDesc('id');
+
+        $rows = $query->paginate(ListQuery::perPage($request))->withQueryString();
+
+        return ApiResponse::paginated(
+            $rows->setCollection($rows->getCollection()->map(fn (Attendance $a) => new AttendanceResource($a)))
+        );
+    }
+
     public function store(RecordAttendanceRequest $request, Event $event): JsonResponse
     {
         $attendance = $this->service->recordManual(

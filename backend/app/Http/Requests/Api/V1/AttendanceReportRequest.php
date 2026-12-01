@@ -47,6 +47,11 @@ class AttendanceReportRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            // An unreadable date already has its error; parsing it here would crash.
+            if ($validator->errors()->hasAny(['from', 'to'])) {
+                return;
+            }
+
             $from = $this->rangeStart();
             $to = $this->rangeEnd();
 

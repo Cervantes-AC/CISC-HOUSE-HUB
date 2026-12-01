@@ -55,21 +55,45 @@ class RestrictMobileAccess
         return $next($request);
     }
 
+    /** Writes that every mobile account may make, and the extra ones for each role. */
+    private const COMMON = [
+        'DELETE' => ['#^api/v1/auth/token$#'],
+        'PATCH' => ['#^api/v1/notifications/\d+$#', '#^api/v1/auth/profile$#'],
+        'POST' => ['#^api/v1/notifications/mark-all-read$#', '#^api/v1/auth/change-password$#'],
+    ];
+
+    private const STUDENT = [
+        'POST' => ['#^api/v1/attendance/verify$#'],
+    ];
+
+    /** The same actions an officer has on the web; the policies still limit them to their own house. */
+    private const OFFICER = [
+        'POST' => [
+            '#^api/v1/events$#',
+            '#^api/v1/events/\d+/attendance$#',
+            '#^api/v1/point-awards$#',
+            '#^api/v1/point-awards/\d+/void$#',
+            '#^api/v1/announcements$#',
+            '#^api/v1/announcements/\d+/(publish|archive)$#',
+        ],
+        'PATCH' => ['#^api/v1/events/\d+$#', '#^api/v1/events/\d+/status$#', '#^api/v1/announcements/\d+$#'],
+        'DELETE' => ['#^api/v1/attendance/\d+$#'],
+    ];
+
     private function isAllowedWrite(Request $request, UserRole $role): bool
     {
-        // Sign out of this device.
-        if ($request->isMethod('DELETE') && $request->is('api/v1/auth/token')) {
-            return true;
+        $allowed = array_merge_recursive(
+            self::COMMON,
+            $role === UserRole::Student ? self::STUDENT : [],
+            $role === UserRole::HouseOfficer ? self::OFFICER : [],
+        );
+
+        foreach ($allowed[$request->method()] ?? [] as $pattern) {
+            if (preg_match($pattern, $request->path()) === 1) {
+                return true;
+            }
         }
 
-        // Mark one of your own notifications as read (the policy checks ownership).
-        if ($request->isMethod('PATCH') && $request->is('api/v1/notifications/*')) {
-            return true;
-        }
-
-        // A student checks in to an event. Officers only show the code.
-        return $role === UserRole::Student
-            && $request->isMethod('POST')
-            && $request->is('api/v1/attendance/verify');
+        return false;
     }
 }

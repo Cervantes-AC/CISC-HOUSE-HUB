@@ -4,3106 +4,3495 @@
  */
 
 export interface paths {
-  "/v1/announcements": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["announcements.index"];
+        put?: never;
+        post: operations["announcements.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["announcements.index"];
-    put?: never;
-    post: operations["announcements.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/announcements/{announcement}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/announcements/{announcement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["announcements.show"];
+        put: operations["announcements.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["announcements.show"];
-    put: operations["announcements.update"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/announcements/{announcement}/publish": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/announcements/{announcement}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["announcement.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations["announcement.publish"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/announcements/{announcement}/archive": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/announcements/{announcement}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["announcement.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations["announcement.archive"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/events/{event}/attendance": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/events/{event}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attendance.index"];
+        put?: never;
+        /** Manual attendance record by an admin or officer */
+        post: operations["attendance.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["attendance.index"];
-    put?: never;
-    /** Manual attendance record by an admin or officer */
-    post: operations["attendance.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/events/{event}/attendance/summary": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/events/{event}/attendance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per-house attendance summary for one event (backend.md §4.4) */
+        get: operations["attendance.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Per-house attendance summary for one event (backend.md §4.4) */
-    get: operations["attendance.summary"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/attendance/verify": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/attendance/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Server-validated QR + geofence check-in for the scanning student.
+         *     Rate-limited (throttle:check-in); every attempt is traceable in
+         *     attendance_attempts whether accepted or rejected
+         */
+        post: operations["attendance.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Server-validated QR + geofence check-in for the scanning student.
-     *     Rate-limited (throttle:check-in); every attempt is traceable in
-     *     attendance_attempts whether accepted or rejected
-     */
-    post: operations["attendance.verify"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/attendance/{attendance}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/attendance/{attendance}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Correction: remove an attendance record (audited, reason required) */
+        delete: operations["attendance.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Correction: remove an attendance record (audited, reason required) */
-    delete: operations["attendance.destroy"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/audit-logs": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auditLog.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["auditLog.index"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/audit-logs/{auditLog}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/audit-logs/{auditLog}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auditLog.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["auditLog.show"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/auth/login": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST /api/v1/login — authenticate and start a session */
+        post: operations["auth.login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** POST /api/v1/login — authenticate and start a session */
-    post: operations["auth.login"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/auth/register": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.issueToken"];
+        /** DELETE /api/v1/auth/token — sign out this device only */
+        delete: operations["auth.revokeToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/auth/register — self-service sign-up
-     * @description Always creates a `student` account with is_active = false and never
-     *     starts a session: an administrator must approve the account before it
-     *     can sign in (privilege-escalation guard, constraints.md §5).
-     */
-    post: operations["auth.register"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/auth/forgot-password": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/auth/register — self-service sign-up
+         * @description Always creates a `student` account with is_active = false and never
+         *     starts a session: an administrator must approve the account before it
+         *     can sign in (privilege-escalation guard, constraints.md §5).
+         */
+        post: operations["auth.register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/auth/forgot-password — send a reset link through the password
-     *     broker. The response is identical for known and unknown emails so the
-     *     endpoint cannot be used to enumerate accounts
-     */
-    post: operations["auth.forgotPassword"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/auth/reset-password": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/auth/forgot-password — send a reset link through the password
+         *     broker. The response is identical for known and unknown emails so the
+         *     endpoint cannot be used to enumerate accounts
+         */
+        post: operations["auth.forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** POST /api/v1/auth/reset-password — complete the reset with a broker token */
-    post: operations["auth.resetPassword"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/auth/logout": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST /api/v1/auth/reset-password — complete the reset with a broker token */
+        post: operations["auth.resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** POST /api/v1/logout — invalidate the current session */
-    post: operations["auth.logout"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/auth/me": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST /api/v1/logout — invalidate the current session */
+        post: operations["auth.logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** GET /api/v1/me — the authenticated user for the current session */
-    get: operations["auth.me"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/events": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET /api/v1/me — the authenticated user for the current session */
+        get: operations["auth.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["events.index"];
-    put?: never;
-    post: operations["events.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/events/{event}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * POST /api/v1/auth/token — Bearer-token sign-in for native clients.
+         *     Same credential rules as login(), but no session is started
+         */
+        patch: operations["auth.updateProfile"];
+        trace?: never;
     };
-    get: operations["events.show"];
-    put: operations["events.update"];
-    post?: never;
-    delete: operations["events.destroy"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/events/{event}/status": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /** Lifecycle transition: publish, start, complete, cancel */
-    patch: operations["event.status"];
-    trace?: never;
-  };
-  "/v1/events/{event}/qr-token": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/desktop/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["desktopAuth.login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * The current rotating QR value for venue display. Deliberately excludes
-     *     the signing secret — clients render the code, Laravel validates scans
-     */
-    get: operations["event.qrToken"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/health": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/desktop/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["desktopAuth.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["v1.health"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/houses": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/desktop/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["desktopAuth.logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["houses.index"];
-    put?: never;
-    post: operations["houses.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/houses/{house}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.index"];
+        put?: never;
+        post: operations["events.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["houses.show"];
-    put: operations["houses.update"];
-    post?: never;
-    delete: operations["houses.destroy"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/house-assignments": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/events/{event}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.show"];
+        put: operations["events.update"];
+        post?: never;
+        delete: operations["events.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** Create an assignment; if one is already open this performs a transfer */
-    post: operations["houseAssignment.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/house-assignments/{houseAssignment}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/events/{event}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lifecycle transition: publish, start, complete, cancel */
+        patch: operations["event.status"];
+        trace?: never;
     };
-    get: operations["houseAssignment.show"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/students/{student}/house-assignments": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/events/{event}/qr-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current rotating QR value for venue display. Deliberately excludes
+         *     the signing secret — clients render the code, Laravel validates scans
+         */
+        get: operations["event.qrToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Full assignment history for a student (newest first), paginated */
-    get: operations["houseAssignment.index"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/notifications": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.health_0"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["notification.index"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/notifications/mark-all-read": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.health_73"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** Convenience: mark the caller's whole inbox read in one statement */
-    post: operations["notification.markAllRead"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/notifications/{notification}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/houses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["houses.index"];
+        put?: never;
+        post: operations["houses.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["notification.show"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /** PATCH /notifications/{id} — set read_at once; idempotent */
-    patch: operations["notification.markRead"];
-    trace?: never;
-  };
-  "/v1/point-awards": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/houses/{house}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["houses.show"];
+        put: operations["houses.update"];
+        post?: never;
+        delete: operations["houses.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["pointAward.index"];
-    put?: never;
-    post: operations["pointAward.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/point-awards/{pointAward}/void": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/house-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an assignment; if one is already open this performs a transfer */
+        post: operations["houseAssignment.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** Reversal: void a ledger row with complete void data (never edit/delete) */
-    post: operations["pointAward.void"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/houses/{house}/points": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/house-assignments/{houseAssignment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["houseAssignment.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** One house's point history plus its standing from the rankings view */
-    get: operations["pointAward.housePoints"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/point-rules": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/students/{student}/house-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Full assignment history for a student (newest first), paginated */
+        get: operations["houseAssignment.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * List rules alphabetically. `?active=1|0` narrows the list to active or
-     *     retired rules; omitting it (or sending a non-boolean) returns both
-     */
-    get: operations["pointRule.index"];
-    put?: never;
-    post: operations["pointRule.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/point-rules/{pointRule}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notification.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch: operations["pointRule.update"];
-    trace?: never;
-  };
-  "/v1/public/houses": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/notifications/mark-all-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convenience: mark the caller's whole inbox read in one statement */
+        post: operations["notification.markAllRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** GET /api/v1/public/houses — public house branding for the landing page */
-    get: operations["public.houses"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/public/rankings": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/notifications/{notification}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notification.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH /notifications/{id} — set read_at once; idempotent */
+        patch: operations["notification.markRead"];
+        trace?: never;
     };
-    /** GET /api/v1/public/rankings — the same derived standings members see */
-    get: operations["public.rankings"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/rankings": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/point-awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pointAward.index"];
+        put?: never;
+        post: operations["pointAward.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["ranking.index"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/reports/membership": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/point-awards/{pointAward}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reversal: void a ledger row with complete void data (never edit/delete) */
+        post: operations["pointAward.void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["report.membership"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/reports/attendance": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/houses/{house}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One house's point history plus its standing from the rankings view */
+        get: operations["pointAward.housePoints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["report.attendance"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/students": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/point-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List rules alphabetically. `?active=1|0` narrows the list to active or
+         *     retired rules; omitting it (or sending a non-boolean) returns both
+         */
+        get: operations["pointRule.index"];
+        put?: never;
+        post: operations["pointRule.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["students.index"];
-    put?: never;
-    post: operations["students.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/students/{student}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/point-rules/{pointRule}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["pointRule.update"];
+        trace?: never;
     };
-    get: operations["students.show"];
-    put: operations["students.update"];
-    post?: never;
-    /** Soft delete: deactivate the student, never remove the row */
-    delete: operations["students.destroy"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/users": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/public/houses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET /api/v1/public/houses — public house branding for the landing page */
+        get: operations["public.houses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["user.index"];
-    put?: never;
-    /**
-     * POST /api/v1/users — administrator creates an account (D-07).
-     *     No password is set (D-10); a broker reset link activates it separately
-     */
-    post: operations["user.store"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/users/{user}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/public/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET /api/v1/public/rankings — the same derived standings members see */
+        get: operations["public.rankings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations["user.show"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /** PATCH /api/v1/users/{user} — role, activation state, officer house */
-    patch: operations["user.update"];
-    trace?: never;
-  };
-  "/v1/users/{user}/approve": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ranking.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/users/{user}/approve — activate a pending/rejected account
-     *     (D-08). Audited as user.approved; the legacy PATCH path is unchanged
-     */
-    post: operations["user.approve"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/users/{user}/reject": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/reports/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report.membership"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/users/{user}/reject — deactivate with a mandatory reason
-     *     (D-08). Never deletes the account. Revokes live sessions (D-06)
-     */
-    post: operations["user.reject"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/users/{user}/suspend": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/reports/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report.attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/users/{user}/suspend — temporarily withdraw access (D-05).
-     *     Suspension is the reversible sibling of rejection: identity, role and
-     *     history stay intact, `is_active` drops to false (which also locks the
-     *     legacy login path and the `active` middleware), and only an administrator
-     *     can put it back. The account is never deleted
-     */
-    post: operations["user.suspend"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/users/{user}/reactivate": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["students.index"];
+        put?: never;
+        post: operations["students.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/users/{user}/reactivate — restore a suspended or deactivated
-     *     account (D-05). Restoring clears the stored reason so a stale explanation
-     *     cannot shadow the new state; the act itself is audited
-     */
-    post: operations["user.reactivate"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/users/{user}/send-password-reset": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/students/{student}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["students.show"];
+        put: operations["students.update"];
+        post?: never;
+        /** Soft delete: deactivate the student, never remove the row */
+        delete: operations["students.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/users/{user}/send-password-reset — admin-triggered broker
-     *     reset (D-11). Audited; the reset link/token is never returned in the body
-     */
-    post: operations["user.sendPasswordReset"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/users/{user}/link-student-record": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["user.index"];
+        put?: never;
+        /**
+         * POST /api/v1/users — administrator creates an account (D-07).
+         *     No password is set (D-10); a broker reset link activates it separately
+         */
+        post: operations["user.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * POST /api/v1/users/{user}/link-student-record — provision the students
-     *     row for an approved member that lacks one (D-17, finding A-7)
-     */
-    post: operations["user.linkStudentRecord"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
+    "/v1/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["user.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH /api/v1/users/{user} — role, activation state, officer house */
+        patch: operations["user.update"];
+        trace?: never;
+    };
+    "/v1/users/{user}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/approve — activate a pending/rejected account
+         *     (D-08). Audited as user.approved; the legacy PATCH path is unchanged
+         */
+        post: operations["user.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/reject — deactivate with a mandatory reason
+         *     (D-08). Never deletes the account. Revokes live sessions (D-06)
+         */
+        post: operations["user.reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/suspend — temporarily withdraw access (D-05).
+         *     Suspension is the reversible sibling of rejection: identity, role and
+         *     history stay intact, `is_active` drops to false (which also locks the
+         *     legacy login path and the `active` middleware), and only an administrator
+         *     can put it back. The account is never deleted
+         */
+        post: operations["user.suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/reactivate — restore a suspended or deactivated
+         *     account (D-05). Restoring clears the stored reason so a stale explanation
+         *     cannot shadow the new state; the act itself is audited
+         */
+        post: operations["user.reactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/send-password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/send-password-reset — admin-triggered broker
+         *     reset (D-11). Audited; the reset link/token is never returned in the body
+         */
+        post: operations["user.sendPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/link-student-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST /api/v1/users/{user}/link-student-record — provision the students
+         *     row for an approved member that lacks one (D-17, finding A-7)
+         */
+        post: operations["user.linkStudentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /**
-     * AssignHouseRequest
-     * @description Validates assigning a student to a house (POST /api/v1/house-assignments).
-     *     The service decides first-assignment vs. transfer; identity of the actor is
-     *     taken from the authenticated user, never the payload.
-     */
-    AssignHouseRequest: {
-      student_id: number;
-      house_id: number;
-      reason?: string | null;
-    };
-    /**
-     * EventStatus
-     * @description Event lifecycle status. Values match the PostgreSQL event_status enum exactly (constraints.md §4.10); transitions are validated in EventPolicy / EventController::status().
-     * @enum {string}
-     */
-    EventStatus: "draft" | "scheduled" | "ongoing" | "completed" | "cancelled";
-    /**
-     * ForgotPasswordRequest
-     * @description Password-reset request (POST /api/v1/auth/forgot-password). The response is
-     *     deliberately generic: it never reveals whether the email is registered.
-     */
-    ForgotPasswordRequest: {
-      /** Format: email */
-      email: string;
-    };
-    /** HealthResource */
-    HealthResource: {
-      application: string;
-      environment: string;
-      php_version: string;
-      database: string;
-      /** @description ISO-8601 instant; the client renders it in Asia/Manila. */
-      time: string;
-      timezone: string;
-    };
-    /**
-     * LinkStudentRecordRequest
-     * @description Explicit member → student-record provisioning (POST /api/v1/users/{user}/link-student-record).
-     *
-     *     A self-registered account is only a `users` row, so it can never be assigned
-     *     to a house, check in, or earn points until a `students` record is linked by
-     *     the unique students.user_id (audit finding A-7, decision D-17). This is an
-     *     audited, validated action — never an implicit auto-create — and a record is
-     *     only provisioned for an account that does not already have one.
-     */
-    LinkStudentRecordRequest: {
-      student_number: string;
-      course: string;
-      year_level: number;
-      first_name?: string;
-      middle_name?: string | null;
-      last_name?: string;
-    };
-    /**
-     * LoginRequest
-     * @description Validates credentials for POST /api/v1/login. Identity comes from these
-     *     server-validated fields only — never from client-supplied ids or roles.
-     */
-    LoginRequest: {
-      /** Format: email */
-      email: string;
-      password: string;
-    };
-    /**
-     * MarkNotificationReadRequest
-     * @description Marking an inbox row read (Module 9). Own rows only — enforced by the
-     *     policy in authorize(); un-reading is not part of the approved design.
-     */
-    MarkNotificationReadRequest: {
-      /** @enum {string} */
-      read: "1" | "1" | "1" | "true";
-    };
-    /**
-     * QrCheckInRequest
-     * @description Validates a QR check-in submission (POST /api/v1/attendance/verify). Only
-     *     syntactic checks live here; token freshness, geofence distance, GPS
-     *     accuracy, eligibility and duplication are decided server-side by
-     *     AttendanceService (never trust client-computed results).
-     */
-    QrCheckInRequest: {
-      event_id: number;
-      token: string;
-      latitude: number;
-      longitude: number;
-      gps_accuracy?: number | null;
-    };
-    /**
-     * RecordAttendanceRequest
-     * @description Validates a manual attendance record (POST /api/v1/events/{event}/attendance).
-     *     The reason is mandatory — it becomes attendance.manual_reason, required by
-     *     the attendance_manual_needs_officer CHECK (constraints.md §4.4). Officers
-     *     may only record students of their own house, and only for houses
-     *     participating in the event; recorded_by always comes from the session.
-     */
-    RecordAttendanceRequest: {
-      student_id: number;
-      reason: string;
-    };
-    /**
-     * RegisterRequest
-     * @description Self-service registration (POST /api/v1/auth/register).
-     *
-     *     Only full_name/email/password are accepted. Role and activation state are
-     *     never client-controlled: the controller always creates a `student` account
-     *     with is_active = false, and an administrator approves it later
-     *     (privilege-escalation guard, constraints.md §5).
-     */
-    RegisterRequest: {
-      full_name: string;
-      /**
-       * Format: email
-       * @description users.email is uniquely indexed on lower(email), so the check
-       *     must be case-insensitive to give an accurate validation message.
-       */
-      email: string;
-      password: string;
-      password_confirmation: string;
-    };
-    /**
-     * RejectUserRequest
-     * @description Administrator rejection of a pending registration (POST /api/v1/users/{user}/reject).
-     *     A reason is mandatory and audited. Rejection deactivates the account — it is
-     *     never deleted, because eight RESTRICT foreign keys (and history preservation)
-     *     make deletion a data-loss operation (D-08).
-     */
-    RejectUserRequest: {
-      reason: string;
-    };
-    /**
-     * ResetPasswordRequest
-     * @description Completes a password reset with the token issued by the password broker
-     *     (POST /api/v1/auth/reset-password).
-     */
-    ResetPasswordRequest: {
-      token: string;
-      /** Format: email */
-      email: string;
-      password: string;
-      password_confirmation: string;
-    };
-    /**
-     * StoreAnnouncementRequest
-     * @description Creating an announcement (Module 9, backend.md §4.9). house_id NULL =
-     *     all houses, which is administrator-only; officers must pin their
-     *     announcement to their own house (enforced via the parameter policy,
-     *     the Phase 4/5 pattern). author_id is never client-supplied.
-     */
-    StoreAnnouncementRequest: {
-      title: string;
-      body: string;
-      house_id?: number | null;
-      is_pinned?: boolean;
-      /** Format: date-time */
-      expires_at?: string | null;
-    };
-    /**
-     * StoreEventRequest
-     * @description Validates event creation (POST /api/v1/events). The geofence triple is
-     *     all-or-nothing (constraints.md §4.9) and the QR secret is generated
-     *     server-side — never accepted from the client. A house officer may only
-     *     create events for their own house.
-     */
-    StoreEventRequest: {
-      title: string;
-      description?: string | null;
-      venue_name: string;
-      venue_latitude?: number | null;
-      venue_longitude?: number | null;
-      geofence_radius_m?: number | null;
-      max_gps_accuracy_m?: number | null;
-      /** Format: date-time */
-      starts_at: string;
-      /** Format: date-time */
-      ends_at: string;
-      /** Format: date-time */
-      checkin_opens_at?: string | null;
-      /** Format: date-time */
-      checkin_closes_at?: string | null;
-      qr_rotation_secs?: number | null;
-      house_ids: number[];
-    };
-    /**
-     * StoreHouseRequest
-     * @description Validates house creation (POST /api/v1/houses). color_hex must be a #RRGGBB
-     *     value to satisfy the houses CHECK constraint.
-     */
-    StoreHouseRequest: {
-      name: string;
-      color_hex: string;
-      motto?: string | null;
-      description?: string | null;
-    };
-    /**
-     * StorePointAwardRequest
-     * @description Awarding points to a house (Module 5, backend.md §4.5): house, signed
-     *     amount, reason, and at least one source — an event and/or an approved
-     *     rule (mirrors the point_awards_needs_source CHECK). Admins award any
-     *     house; officers only their own (parameter policy, like Phase 4).
-     */
-    StorePointAwardRequest: {
-      house_id: number;
-      event_id?: number | null;
-      rule_id?: number | null;
-      points: number;
-      remarks: string;
-    };
-    /**
-     * StorePointRuleRequest
-     * @description Creating a point rule (Module 5). Admin-only (PointRulePolicy);
-     *     rules carry a signed, non-zero point value like the DB CHECK requires.
-     */
-    StorePointRuleRequest: {
-      name: string;
-      description?: string | null;
-      points: number;
-      is_active?: boolean;
-    };
-    /**
-     * StoreStudentRequest
-     * @description Validates creation of a student record (POST /api/v1/students). New students
-     *     are always created active; deactivation happens through update/destroy.
-     */
-    StoreStudentRequest: {
-      student_number: string;
-      user_id?: number | null;
-      first_name: string;
-      middle_name?: string | null;
-      last_name: string;
-      course: string;
-      year_level: number;
-    };
-    /**
-     * StoreUserRequest
-     * @description Administrator account creation (POST /api/v1/users). No password is accepted
-     *     (D-10): the new account is created inactive and the administrator triggers a
-     *     secure broker reset link separately. A house officer target must carry a
-     *     house (users_officer_has_house CHECK).
-     */
-    StoreUserRequest: {
-      full_name: string;
-      /** Format: email */
-      email: string;
-      role: components["schemas"]["UserRole"];
-      officer_house_id?: number | null;
-    };
-    /**
-     * SuspendUserRequest
-     * @description Administrator suspension of an account (POST /api/v1/users/{user}/suspend).
-     *     Suspension is temporary and reversible by design (D-05): the account keeps
-     *     its identity, role and history, only its access is withdrawn. A reason is
-     *     mandatory so the audit trail explains the withdrawal; the account is never
-     *     deleted.
-     */
-    SuspendUserRequest: {
-      reason: string;
-    };
-    /**
-     * UpdateAnnouncementRequest
-     * @description Editing an announcement (Module 9). Publishing/archiving are separate
-     *     POST endpoints, so this request never touches published_at; author_id
-     *     and the audit trail are server-owned.
-     */
-    UpdateAnnouncementRequest: {
-      title?: string;
-      body?: string;
-      house_id?: number | null;
-      is_pinned?: boolean;
-      /** Format: date-time */
-      expires_at?: string | null;
-    };
-    /**
-     * UpdateEventRequest
-     * @description Validates event updates (PATCH /api/v1/events/{event}). Status transitions
-     *     are a separate endpoint; the QR secret is never client-editable. A house
-     *     officer may not move an event onto another house.
-     */
-    UpdateEventRequest: {
-      title?: string;
-      description?: string | null;
-      venue_name?: string;
-      venue_latitude?: number | null;
-      venue_longitude?: number | null;
-      geofence_radius_m?: number | null;
-      max_gps_accuracy_m?: number | null;
-      /** Format: date-time */
-      starts_at?: string;
-      /** Format: date-time */
-      ends_at?: string;
-      /** Format: date-time */
-      checkin_opens_at?: string | null;
-      /** Format: date-time */
-      checkin_closes_at?: string | null;
-      qr_rotation_secs?: number | null;
-      house_ids?: number[];
-    };
-    /**
-     * UpdateEventStatusRequest
-     * @description Validates event lifecycle transitions (PATCH /api/v1/events/{event}/status):
-     *     publish (draft → scheduled), start, complete, cancel. The legal edges are
-     *     defined by EventStatus::allowedTransitions(); the controller enforces them.
-     */
-    UpdateEventStatusRequest: {
-      status: components["schemas"]["EventStatus"];
-    };
-    /**
-     * UpdateHouseRequest
-     * @description Validates house updates (PATCH/PUT /api/v1/houses/{house}).
-     */
-    UpdateHouseRequest: {
-      name?: string;
-      color_hex?: string;
-      motto?: string | null;
-      description?: string | null;
-    };
-    /**
-     * UpdatePointRuleRequest
-     * @description Updating a point rule (Module 5). Admin-only; retired rules are
-     *     deactivated via is_active rather than deleted.
-     */
-    UpdatePointRuleRequest: {
-      name?: string;
-      description?: string | null;
-      points?: number;
-      is_active?: boolean;
-    };
-    /**
-     * UpdateStudentRequest
-     * @description Validates updates to a student record (PATCH/PUT /api/v1/students/{student}).
-     *     Fields are optional; the controller reconciles is_active with deactivated_at
-     *     so the students_deactivation_consistent CHECK is never violated.
-     */
-    UpdateStudentRequest: {
-      student_number?: string;
-      user_id?: number | null;
-      first_name?: string;
-      middle_name?: string | null;
-      last_name?: string;
-      course?: string;
-      year_level?: number;
-      is_active?: boolean;
-    };
-    /**
-     * UpdateUserRequest
-     * @description Administrator account maintenance (PATCH /api/v1/users/{user}): role,
-     *     activation state and officer house. Password hashes are never accepted here.
-     */
-    UpdateUserRequest: {
-      role?: components["schemas"]["UserRole"];
-      is_active?: boolean;
-      officer_house_id?: number | null;
-    };
-    /**
-     * UserRole
-     * @description Application roles. Values match the PostgreSQL user_role enum exactly (constraints.md §3); changing them requires a schema migration.
-     * @enum {string}
-     */
-    UserRole: "admin" | "house_officer" | "faculty" | "student";
-    /**
-     * VoidPointAwardRequest
-     * @description Voiding a ledger row (Module 5). The reversal path required by
-     *     backend.md §4.5: rows are never edited or deleted, only voided with a
-     *     mandatory reason — the DB CHECK keeps void data complete.
-     */
-    VoidPointAwardRequest: {
-      void_reason: string;
-    };
-  };
-  responses: {
-    /** @description Validation error */
-    ValidationException: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": {
-          /** @description Errors overview. */
-          message: string;
-          /** @description A detailed description of each field that failed validation. */
-          errors: {
-            [key: string]: string[];
-          };
+    schemas: {
+        /**
+         * AssignHouseRequest
+         * @description Validates assigning a student to a house (POST /api/v1/house-assignments).
+         *     The service decides first-assignment vs. transfer; identity of the actor is
+         *     taken from the authenticated user, never the payload.
+         */
+        AssignHouseRequest: {
+            student_id: number;
+            house_id: number;
+            reason?: string | null;
         };
-      };
-    };
-    /** @description Unauthenticated */
-    AuthenticationException: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": {
-          /** @description Error overview. */
-          message: string;
+        /** ChangePasswordRequest */
+        ChangePasswordRequest: {
+            current_password: string;
+            password: string;
+            password_confirmation: string;
         };
-      };
-    };
-    /** @description Authorization error */
-    AuthorizationException: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": {
-          /** @description Error overview. */
-          message: string;
+        /** DesktopLoginRequest */
+        DesktopLoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
         };
-      };
-    };
-    /** @description Not found */
-    ModelNotFoundException: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": {
-          /** @description Error overview. */
-          message: string;
+        /**
+         * EventStatus
+         * @description Event lifecycle status. Values match the PostgreSQL event_status enum exactly (constraints.md §4.10); transitions are validated in EventPolicy / EventController::status().
+         * @enum {string}
+         */
+        EventStatus: "draft" | "scheduled" | "ongoing" | "completed" | "cancelled";
+        /**
+         * ForgotPasswordRequest
+         * @description Password-reset request (POST /api/v1/auth/forgot-password). The response is
+         *     deliberately generic: it never reveals whether the email is registered.
+         */
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
         };
-      };
+        /** HealthResource */
+        HealthResource: {
+            status: string;
+            version: string;
+            application: string;
+            environment: string;
+            php_version: string;
+            database: string;
+            /** @description ISO-8601 instant; the client renders it in Asia/Manila. */
+            time: string;
+            timezone: string;
+        };
+        /**
+         * LinkStudentRecordRequest
+         * @description Explicit member → student-record provisioning (POST /api/v1/users/{user}/link-student-record).
+         *
+         *     A self-registered account is only a `users` row, so it can never be assigned
+         *     to a house, check in, or earn points until a `students` record is linked by
+         *     the unique students.user_id (audit finding A-7, decision D-17). This is an
+         *     audited, validated action — never an implicit auto-create — and a record is
+         *     only provisioned for an account that does not already have one.
+         */
+        LinkStudentRecordRequest: {
+            student_number: string;
+            course: string;
+            year_level: number;
+            first_name?: string;
+            middle_name?: string | null;
+            last_name?: string;
+        };
+        /**
+         * LoginRequest
+         * @description Validates credentials for POST /api/v1/login. Identity comes from these
+         *     server-validated fields only — never from client-supplied ids or roles.
+         */
+        LoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            device_name?: string;
+        };
+        /**
+         * MarkNotificationReadRequest
+         * @description Marking an inbox row read (Module 9). Own rows only — enforced by the
+         *     policy in authorize(); un-reading is not part of the approved design.
+         */
+        MarkNotificationReadRequest: {
+            /** @enum {string} */
+            read: "1" | "1" | "1" | "true";
+        };
+        /**
+         * QrCheckInRequest
+         * @description Validates a QR check-in submission (POST /api/v1/attendance/verify). Only
+         *     syntactic checks live here; token freshness, geofence distance, GPS
+         *     accuracy, eligibility and duplication are decided server-side by
+         *     AttendanceService (never trust client-computed results).
+         */
+        QrCheckInRequest: {
+            event_id: number;
+            token: string;
+            latitude: number;
+            longitude: number;
+            gps_accuracy?: number | null;
+        };
+        /**
+         * RecordAttendanceRequest
+         * @description Validates a manual attendance record (POST /api/v1/events/{event}/attendance).
+         *     The reason is mandatory — it becomes attendance.manual_reason, required by
+         *     the attendance_manual_needs_officer CHECK (constraints.md §4.4). Officers
+         *     may only record students of their own house, and only for houses
+         *     participating in the event; recorded_by always comes from the session.
+         */
+        RecordAttendanceRequest: {
+            student_id: number;
+            reason: string;
+        };
+        /**
+         * RegisterRequest
+         * @description Self-service registration (POST /api/v1/auth/register).
+         *
+         *     Only full_name/email/password are accepted. Role and activation state are
+         *     never client-controlled: the controller always creates a `student` account
+         *     with is_active = false, and an administrator approves it later
+         *     (privilege-escalation guard, constraints.md §5).
+         */
+        RegisterRequest: {
+            full_name: string;
+            /**
+             * Format: email
+             * @description users.email is uniquely indexed on lower(email), so the check
+             *     must be case-insensitive to give an accurate validation message.
+             */
+            email: string;
+            password: string;
+            password_confirmation: string;
+        };
+        /**
+         * RejectUserRequest
+         * @description Administrator rejection of a pending registration (POST /api/v1/users/{user}/reject).
+         *     A reason is mandatory and audited. Rejection deactivates the account — it is
+         *     never deleted, because eight RESTRICT foreign keys (and history preservation)
+         *     make deletion a data-loss operation (D-08).
+         */
+        RejectUserRequest: {
+            reason: string;
+        };
+        /**
+         * ResetPasswordRequest
+         * @description Completes a password reset with the token issued by the password broker
+         *     (POST /api/v1/auth/reset-password).
+         */
+        ResetPasswordRequest: {
+            token: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            password_confirmation: string;
+        };
+        /**
+         * StoreAnnouncementRequest
+         * @description Creating an announcement (Module 9, backend.md §4.9). house_id NULL =
+         *     all houses, which is administrator-only; officers must pin their
+         *     announcement to their own house (enforced via the parameter policy,
+         *     the Phase 4/5 pattern). author_id is never client-supplied.
+         */
+        StoreAnnouncementRequest: {
+            title: string;
+            body: string;
+            house_id?: number | null;
+            is_pinned?: boolean;
+            /** Format: date-time */
+            expires_at?: string | null;
+        };
+        /**
+         * StoreEventRequest
+         * @description Validates event creation (POST /api/v1/events). The geofence triple is
+         *     all-or-nothing (constraints.md §4.9) and the QR secret is generated
+         *     server-side — never accepted from the client. A house officer may only
+         *     create events for their own house.
+         */
+        StoreEventRequest: {
+            title: string;
+            description?: string | null;
+            venue_name: string;
+            venue_latitude?: number | null;
+            venue_longitude?: number | null;
+            geofence_radius_m?: number | null;
+            max_gps_accuracy_m?: number | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            checkin_opens_at?: string | null;
+            /** Format: date-time */
+            checkin_closes_at?: string | null;
+            qr_rotation_secs?: number | null;
+            house_ids: number[];
+        };
+        /**
+         * StoreHouseRequest
+         * @description Validates house creation (POST /api/v1/houses). color_hex must be a #RRGGBB
+         *     value to satisfy the houses CHECK constraint.
+         */
+        StoreHouseRequest: {
+            name: string;
+            color_hex: string;
+            motto?: string | null;
+            description?: string | null;
+        };
+        /**
+         * StorePointAwardRequest
+         * @description Awarding points to a house (Module 5, backend.md §4.5): house, signed
+         *     amount, reason, and at least one source — an event and/or an approved
+         *     rule (mirrors the point_awards_needs_source CHECK). Admins award any
+         *     house; officers only their own (parameter policy, like Phase 4).
+         */
+        StorePointAwardRequest: {
+            house_id: number;
+            event_id?: number | null;
+            rule_id?: number | null;
+            points: number;
+            remarks: string;
+        };
+        /**
+         * StorePointRuleRequest
+         * @description Creating a point rule (Module 5). Admin-only (PointRulePolicy);
+         *     rules carry a signed, non-zero point value like the DB CHECK requires.
+         */
+        StorePointRuleRequest: {
+            name: string;
+            description?: string | null;
+            points: number;
+            is_active?: boolean;
+        };
+        /**
+         * StoreStudentRequest
+         * @description Validates creation of a student record (POST /api/v1/students). New students
+         *     are always created active; deactivation happens through update/destroy.
+         */
+        StoreStudentRequest: {
+            student_number: string;
+            user_id?: number | null;
+            first_name: string;
+            middle_name?: string | null;
+            last_name: string;
+            course: string;
+            year_level: number;
+        };
+        /**
+         * StoreUserRequest
+         * @description Administrator account creation (POST /api/v1/users). No password is accepted
+         *     (D-10): the new account is created inactive and the administrator triggers a
+         *     secure broker reset link separately. A house officer target must carry a
+         *     house (users_officer_has_house CHECK).
+         */
+        StoreUserRequest: {
+            full_name: string;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["UserRole"];
+            officer_house_id?: number | null;
+        };
+        /**
+         * SuspendUserRequest
+         * @description Administrator suspension of an account (POST /api/v1/users/{user}/suspend).
+         *     Suspension is temporary and reversible by design (D-05): the account keeps
+         *     its identity, role and history, only its access is withdrawn. A reason is
+         *     mandatory so the audit trail explains the withdrawal; the account is never
+         *     deleted.
+         */
+        SuspendUserRequest: {
+            reason: string;
+        };
+        /**
+         * UpdateAnnouncementRequest
+         * @description Editing an announcement (Module 9). Publishing/archiving are separate
+         *     POST endpoints, so this request never touches published_at; author_id
+         *     and the audit trail are server-owned.
+         */
+        UpdateAnnouncementRequest: {
+            title?: string;
+            body?: string;
+            house_id?: number | null;
+            is_pinned?: boolean;
+            /** Format: date-time */
+            expires_at?: string | null;
+        };
+        /**
+         * UpdateEventRequest
+         * @description Validates event updates (PATCH /api/v1/events/{event}). Status transitions
+         *     are a separate endpoint; the QR secret is never client-editable. A house
+         *     officer may not move an event onto another house.
+         */
+        UpdateEventRequest: {
+            title?: string;
+            description?: string | null;
+            venue_name?: string;
+            venue_latitude?: number | null;
+            venue_longitude?: number | null;
+            geofence_radius_m?: number | null;
+            max_gps_accuracy_m?: number | null;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            /** Format: date-time */
+            checkin_opens_at?: string | null;
+            /** Format: date-time */
+            checkin_closes_at?: string | null;
+            qr_rotation_secs?: number | null;
+            house_ids?: number[];
+        };
+        /**
+         * UpdateEventStatusRequest
+         * @description Validates event lifecycle transitions (PATCH /api/v1/events/{event}/status):
+         *     publish (draft → scheduled), start, complete, cancel. The legal edges are
+         *     defined by EventStatus::allowedTransitions(); the controller enforces them.
+         */
+        UpdateEventStatusRequest: {
+            status: components["schemas"]["EventStatus"];
+        };
+        /**
+         * UpdateHouseRequest
+         * @description Validates house updates (PATCH/PUT /api/v1/houses/{house}).
+         */
+        UpdateHouseRequest: {
+            name?: string;
+            color_hex?: string;
+            motto?: string | null;
+            description?: string | null;
+        };
+        /**
+         * UpdatePointRuleRequest
+         * @description Updating a point rule (Module 5). Admin-only; retired rules are
+         *     deactivated via is_active rather than deleted.
+         */
+        UpdatePointRuleRequest: {
+            name?: string;
+            description?: string | null;
+            points?: number;
+            is_active?: boolean;
+        };
+        /**
+         * UpdateProfileRequest
+         * @description A signed-in person's own editable details. The email and role are not among them.
+         */
+        UpdateProfileRequest: {
+            full_name: string;
+        };
+        /**
+         * UpdateStudentRequest
+         * @description Validates updates to a student record (PATCH/PUT /api/v1/students/{student}).
+         *     Fields are optional; the controller reconciles is_active with deactivated_at
+         *     so the students_deactivation_consistent CHECK is never violated.
+         */
+        UpdateStudentRequest: {
+            student_number?: string;
+            user_id?: number | null;
+            first_name?: string;
+            middle_name?: string | null;
+            last_name?: string;
+            course?: string;
+            year_level?: number;
+            is_active?: boolean;
+        };
+        /**
+         * UpdateUserRequest
+         * @description Administrator account maintenance (PATCH /api/v1/users/{user}): role,
+         *     activation state and officer house. Password hashes are never accepted here.
+         */
+        UpdateUserRequest: {
+            role?: components["schemas"]["UserRole"];
+            is_active?: boolean;
+            officer_house_id?: number | null;
+        };
+        /**
+         * UserRole
+         * @description Application roles. Values match the PostgreSQL user_role enum exactly (constraints.md §3); changing them requires a schema migration.
+         * @enum {string}
+         */
+        UserRole: "admin" | "house_officer" | "faculty" | "student";
+        /**
+         * VoidPointAwardRequest
+         * @description Voiding a ledger row (Module 5). The reversal path required by
+         *     backend.md §4.5: rows are never edited or deleted, only voided with a
+         *     mandatory reason — the DB CHECK keeps void data complete.
+         */
+        VoidPointAwardRequest: {
+            void_reason: string;
+        };
     };
-  };
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: {
+        /** @description Validation error */
+        ValidationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Errors overview. */
+                    message: string;
+                    /** @description A detailed description of each field that failed validation. */
+                    errors: {
+                        [key: string]: string[];
+                    };
+                };
+            };
+        };
+        /** @description Unauthenticated */
+        AuthenticationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Authorization error */
+        AuthorizationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Not found */
+        ModelNotFoundException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+    };
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  "announcements.index": {
-    parameters: {
-      query?: {
-        pinned?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "announcements.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StoreAnnouncementRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "announcements.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The announcement ID */
-        announcement: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "announcements.update": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The announcement ID */
-        announcement: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["UpdateAnnouncementRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "announcement.publish": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The announcement ID */
-        announcement: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "announcement.archive": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The announcement ID */
-        announcement: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "attendance.index": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "attendance.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RecordAttendanceRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "attendance.summary": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "attendance.verify": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["QrCheckInRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "attendance.destroy": {
-    parameters: {
-      query: {
-        reason: string;
-      };
-      header?: never;
-      path: {
-        /** @description The attendance ID */
-        attendance: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "auditLog.index": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "auditLog.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The audit log ID */
-        auditLog: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "auth.login": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LoginRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @constant */
-            message: "The provided credentials are incorrect.";
-            errors: null;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "auth.register": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RegisterRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "auth.forgotPassword": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ForgotPasswordRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "auth.resetPassword": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ResetPasswordRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "auth.logout": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["AuthenticationException"];
-    };
-  };
-  "auth.me": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-    };
-  };
-  "events.index": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "events.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StoreEventRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "events.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "events.update": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["UpdateEventRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "events.destroy": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-    };
-  };
-  "event.status": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["UpdateEventStatusRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "event.qrToken": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The event ID */
-        event: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "v1.health": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description `HealthResource` */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            data: components["schemas"]["HealthResource"];
-          };
-        };
-      };
-    };
-  };
-  "houses.index": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "houses.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StoreHouseRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "houses.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The house ID */
-        house: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "houses.update": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The house ID */
-        house: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["UpdateHouseRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "houses.destroy": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The house ID */
-        house: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-    };
-  };
-  "houseAssignment.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AssignHouseRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "houseAssignment.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The house assignment ID */
-        houseAssignment: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "houseAssignment.index": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The student ID */
-        student: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "notification.index": {
-    parameters: {
-      query?: {
-        unread?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": string;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "notification.markAllRead": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-    };
-  };
-  "notification.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The notification ID */
-        notification: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "notification.markRead": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The notification ID */
-        notification: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MarkNotificationReadRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "pointAward.index": {
-    parameters: {
-      query?: {
-        voided?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "pointAward.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StorePointAwardRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "pointAward.void": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The point award ID */
-        pointAward: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["VoidPointAwardRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "pointAward.housePoints": {
-    parameters: {
-      query?: {
-        voided?: string;
-      };
-      header?: never;
-      path: {
-        /** @description The house ID */
-        house: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": string;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "pointRule.index": {
-    parameters: {
-      query?: {
-        active?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "pointRule.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StorePointRuleRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "pointRule.update": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The point rule ID */
-        pointRule: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["UpdatePointRuleRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "public.houses": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-    };
-  };
-  "public.rankings": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-    };
-  };
-  "ranking.index": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-    };
-  };
-  "report.membership": {
-    parameters: {
-      query?: {
-        house_id?: number | null;
-        course?: string | null;
-        year_level?: number | null;
-        page?: number | null;
-        per_page?: number | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": string;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "report.attendance": {
-    parameters: {
-      query?: {
-        from?: string | null;
-        to?: string | null;
-        house_id?: number | null;
-        event_id?: number | null;
-        method?: "qr_geofence" | "manual" | null;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "students.index": {
-    parameters: {
-      query?: {
-        is_active?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "students.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StoreStudentRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "students.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The student ID */
-        student: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "students.update": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The student ID */
-        student: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["UpdateStudentRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "students.destroy": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The student ID */
-        student: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "user.index": {
-    parameters: {
-      query?: {
-        is_active?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown[];
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-    };
-  };
-  "user.store": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StoreUserRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "user.show": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "user.update": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["UpdateUserRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "user.approve": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-    };
-  };
-  "user.reject": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RejectUserRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "user.suspend": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SuspendUserRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
-  "user.reactivate": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-    };
-  };
-  "user.sendPasswordReset": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-    };
-  };
-  "user.linkStudentRecord": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description The user ID */
-        user: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LinkStudentRecordRequest"];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": Record<string, never>;
-        };
-      };
-      401: components["responses"]["AuthenticationException"];
-      403: components["responses"]["AuthorizationException"];
-      404: components["responses"]["ModelNotFoundException"];
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": {
-            /** @description Error overview. */
-            message: string;
-          };
-        };
-      };
-      422: components["responses"]["ValidationException"];
-    };
-  };
+    "announcements.index": {
+        parameters: {
+            query?: {
+                pinned?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "announcements.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAnnouncementRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "announcements.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement ID */
+                announcement: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "announcements.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement ID */
+                announcement: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateAnnouncementRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "announcement.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement ID */
+                announcement: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "announcement.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement ID */
+                announcement: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "attendance.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "attendance.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordAttendanceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "attendance.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "attendance.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QrCheckInRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "attendance.destroy": {
+        parameters: {
+            query: {
+                reason: string;
+            };
+            header?: never;
+            path: {
+                /** @description The attendance ID */
+                attendance: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auditLog.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "auditLog.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The audit log ID */
+                auditLog: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "auth.login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "The provided credentials are incorrect.";
+                        errors: null;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.issueToken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "The provided credentials are incorrect.";
+                        errors: null;
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Administrator and faculty accounts cannot use the mobile app. Please use the web app.";
+                        errors: null;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.revokeToken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "auth.register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.forgotPassword": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.resetPassword": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "auth.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "auth.updateProfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.changePassword": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "desktopAuth.login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesktopLoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "The provided credentials are incorrect.";
+                        errors: null;
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Administrator access is required.";
+                        errors: null;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "desktopAuth.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Administrator access is required.";
+                        errors: null;
+                    };
+                };
+            };
+        };
+    };
+    "desktopAuth.logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "A desktop access token is required.";
+                        errors: null;
+                    };
+                };
+            };
+        };
+    };
+    "events.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "events.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreEventRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "events.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "events.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateEventRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "events.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "event.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEventStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "event.qrToken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.health_0": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `HealthResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HealthResource"];
+                    };
+                };
+            };
+        };
+    };
+    "v1.health_73": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `HealthResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HealthResource"];
+                    };
+                };
+            };
+        };
+    };
+    "houses.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "houses.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreHouseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "houses.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The house ID */
+                house: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "houses.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The house ID */
+                house: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateHouseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "houses.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The house ID */
+                house: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "houseAssignment.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignHouseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "houseAssignment.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The house assignment ID */
+                houseAssignment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "houseAssignment.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "notification.index": {
+        parameters: {
+            query?: {
+                unread?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "notification.markAllRead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "notification.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The notification ID */
+                notification: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "notification.markRead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The notification ID */
+                notification: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkNotificationReadRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pointAward.index": {
+        parameters: {
+            query?: {
+                voided?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "pointAward.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePointAwardRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pointAward.void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The point award ID */
+                pointAward: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidPointAwardRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pointAward.housePoints": {
+        parameters: {
+            query?: {
+                voided?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The house ID */
+                house: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "pointRule.index": {
+        parameters: {
+            query?: {
+                active?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "pointRule.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePointRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pointRule.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The point rule ID */
+                pointRule: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdatePointRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "public.houses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    "public.rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    "ranking.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "report.membership": {
+        parameters: {
+            query?: {
+                house_id?: number | null;
+                course?: string | null;
+                year_level?: number | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "report.attendance": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                house_id?: number | null;
+                event_id?: number | null;
+                method?: "qr_geofence" | "manual" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "students.index": {
+        parameters: {
+            query?: {
+                is_active?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "students.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreStudentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "students.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "students.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateStudentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "students.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "user.index": {
+        parameters: {
+            query?: {
+                is_active?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown[];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "user.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "user.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "user.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "user.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "user.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "user.suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "user.reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "user.sendPasswordReset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "user.linkStudentRecord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkStudentRecordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
 }

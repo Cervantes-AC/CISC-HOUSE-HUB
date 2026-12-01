@@ -317,6 +317,7 @@ test("login maps 401, 403, 422, 429, server, and network failures safely", async
   const failures = [
     [401, "Email or password is incorrect."],
     [403, "This account does not have administrator access."],
+    [400, "Check the email and password fields."],
     [422, "Check the email and password fields."],
     [429, "Too many sign-in attempts."],
     [500, "temporarily unavailable."],
@@ -327,7 +328,7 @@ test("login maps 401, 403, 422, 429, server, and network failures safely", async
       const error = new ApiHttpError(
         status,
         "server message",
-        status === 422 ? { email: ["Invalid email"], role: ["hidden"] } : undefined,
+        status === 400 || status === 422 ? { email: ["Invalid email"], role: ["hidden"] } : undefined,
       );
       const auth = new DesktopAuthService(
         makeApi({ failures: { "/desktop/auth/login": error } }),
@@ -337,7 +338,7 @@ test("login maps 401, 403, 422, 429, server, and network failures safely", async
       assert.equal(result.status, "error");
       assert.match(result.message, new RegExp(message, "i"));
       assert.equal(JSON.stringify(result).includes(token), false);
-      if (status === 422) {
+      if (status === 400 || status === 422) {
         assert.deepEqual(result.errors, { email: "Invalid email" });
       }
     });
@@ -544,7 +545,7 @@ test("authenticated navigation renders only sections present in server permissio
   });
   assert.deepEqual(
     [...navigation.querySelectorAll("li")].map((item) => item.textContent),
-    ["Students", "Reports"],
+    ["Dashboard", "Notifications", "Students", "Reports", "Profile"],
   );
 });
 

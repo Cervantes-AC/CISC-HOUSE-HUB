@@ -57,6 +57,10 @@ Route::prefix('auth')->group(function () {
         ->middleware(['auth:sanctum', 'active', 'mobile.access']);
     Route::get('me', [AuthController::class, 'me'])
         ->middleware(['auth:sanctum', 'active', 'mobile.access']);
+    Route::patch('profile', [AuthController::class, 'updateProfile'])
+        ->middleware(['auth:sanctum', 'active', 'mobile.access']);
+    Route::post('change-password', [AuthController::class, 'changePassword'])
+        ->middleware(['auth:sanctum', 'active', 'mobile.access', 'throttle:password-change']);
 });
 
 // Desktop app sign-in (admins only). Tokens carry the 'desktop-admin' ability.
@@ -162,6 +166,8 @@ Route::middleware(['auth:sanctum', 'active', 'mobile.access'])->group(function (
         ->middleware('desktop.permission:attendance.manage');
     Route::post('attendance/verify', [AttendanceController::class, 'verify'])
         ->middleware(['desktop.permission:attendance.manage', 'throttle:check-in']);
+    // A student's own attendance across events (any signed-in student; others get 403).
+    Route::get('attendance/mine', [AttendanceController::class, 'mine']);
     Route::delete('attendance/{attendance}', [AttendanceController::class, 'destroy'])
         ->middleware('desktop.permission:attendance.manage');
 

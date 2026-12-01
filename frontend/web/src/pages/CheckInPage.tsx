@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, MapPin, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
+import { Camera, ClipboardPaste, QrCode, RefreshCw, X } from "lucide-react";
 import { client } from "@/api/client";
+import { QrScanner } from "@/components/QrScanner";
+import { parseCheckinCode } from "@/lib/checkinCode";
 import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
 import { Field } from "@/components/ui/Field";
@@ -12,7 +14,6 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Surface } from "@/components/ui/Surface";
 import { useCheckIn } from "@/features/attendance/api";
-import { useGeolocation } from "@/features/attendance/useGeolocation";
 import { formatTime } from "@/lib/format";
 import { invalidateAfterWrite } from "@/lib/invalidate";
 import { cn } from "@/lib/utils";
@@ -50,8 +51,8 @@ export function CheckInPage() {
   const [eventId, setEventId] = useState<number | null>(linkedEventId);
   const [token, setToken] = useState(linkedToken.trim().toLowerCase());
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [scanning, setScanning] = useState(false);
 
-  const geo = useGeolocation();
   const checkIn = useCheckIn();
 
   const eventsQuery = useQuery({
@@ -89,12 +90,17 @@ export function CheckInPage() {
   async function pasteCode() {
     try {
       const text = (await navigator.clipboard.readText()).trim().toLowerCase();
-      const match = text.match(/[0-9a-f]{8,64}/) ?? text.replace(/[\s-]/g, "").match(/^\d{6}$/);
-      if (!match) {
+      // In a link, the token parameter wins: a server name can also look like hex.
+      const linked = text.match(/[?&]token=([0-9a-f]{8,64})/)?.[1];
+      const code =
+        linked ??
+        text.match(/[0-9a-f]{8,64}/)?.[0] ??
+        text.replace(/[\s-]/g, "").match(/^\d{6}$/)?.[0];
+      if (!code) {
         setFeedback({ tone: "err", text: "The clipboard doesn't hold a check-in code." });
         return;
       }
-      setToken(match[0]);
+      setToken(code);
       setFeedback(null);
     } catch {
       setFeedback({
@@ -104,34 +110,43 @@ export function CheckInPage() {
     }
   }
 
-  function submit() {
-    if (eventId === null) {
+  /** A scanned code fills in the token (and the event, if the QR names one) and checks in at once. */
+  const onScanned = useCallback(
+    (text: string) => {
+      setScanning(false);
+      const code = parseCheckinCode(text);
+      if (!code) {
+        setFeedback({ tone: "err", text: "That isn't a House Hub check-in code. Scan the venue QR." });
+        return;
+      }
+      setToken(code.token);
+      if (code.eventId !== null) setEventId(code.eventId);
+      submit({ eventId: code.eventId ?? eventId, token: code.token });
+    },
+    // submit reads the latest state through its own closure on each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eventId],
+  );
+
+  const onScanError = useCallback((text: string) => {
+    setScanning(false);
+    setFeedback({ tone: "info", text });
+  }, []);
+
+  function submit(override?: { eventId: number | null; token: string }) {
+    const chosenEvent = override ? override.eventId : eventId;
+    const chosenToken = override ? override.token : token;
+    if (chosenEvent === null) {
       setFeedback({ tone: "err", text: "Choose the event you're attending." });
       return;
     }
-    if (!tokenValidShape) {
+    if (!/^(\d{6}|[0-9a-f]{8,64})$/.test(chosenToken)) {
       setFeedback({ tone: "err", text: "Scan the venue QR or enter the code shown beneath it." });
       return;
     }
-    if (geo.position === null) {
-      setFeedback({
-        tone: "err",
-        text: "Share your location so we can confirm you're at the venue.",
-      });
-      return;
-    }
-
     setFeedback(null);
     checkIn.mutate(
-      {
-        event_id: eventId,
-        token,
-        latitude: geo.position.latitude,
-        longitude: geo.position.longitude,
-        // The API rejects values above 1000 m as malformed; clamped, it answers "poor accuracy".
-        gps_accuracy:
-          geo.position.accuracy === null ? null : Math.min(geo.position.accuracy, 1000),
-      },
+      { event_id: chosenEvent, token: chosenToken },
       {
         onSuccess: () => {
           // A check-in changes this student's attendance and the event totals.
@@ -160,7 +175,7 @@ export function CheckInPage() {
       <PageHeader
         eyebrow="Attendance"
         title="Event check-in"
-        description="Scan the QR displayed at the venue, share your location, and check in. Every attempt is validated on the server — distance, timing and eligibility are decided by Laravel, not this page."
+        description="Scan the QR displayed at the venue and check in. Every attempt is validated on the server — timing and eligibility are decided by Laravel, not this page."
         actions={
           <IconButton
             // Not "event…": the event picker is reached by that word in the
@@ -223,7 +238,7 @@ export function CheckInPage() {
           )}
         </Surface>
 
-        {/* ── Step 2 + 3: code and location ───────────────────────────── */}
+        {/* ── Step 2: the code ────────────────────────────────────────── */}
         <Surface padding="md">
           <SectionLabel>Step 2</SectionLabel>
           <h2 className="mt-2.5 text-[1.15rem] font-medium tracking-[-0.01em]">
@@ -236,6 +251,29 @@ export function CheckInPage() {
               Point your camera at the rotating QR at the venue. The code refreshes every few
               seconds, so scan it and check in promptly.
             </p>
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {scanning ? (
+              <>
+                <QrScanner onCode={onScanned} onError={onScanError} />
+                <Button variant="ghost" size="sm" onClick={() => setScanning(false)}>
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Stop camera
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setFeedback(null);
+                  setScanning(true);
+                }}
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                Scan with camera
+              </Button>
+            )}
           </div>
 
           <div className="mt-3">
@@ -265,34 +303,8 @@ export function CheckInPage() {
             </div>
           </div>
 
-          <div className="mt-5">
-            <SectionLabel>Step 3</SectionLabel>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button
-                variant="secondary"
-                onClick={geo.request}
-                disabled={geo.status === "requesting"}
-              >
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-                {geo.status === "ready" ? "Refresh location" : "Share my location"}
-              </Button>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-sm",
-                  geo.status === "ready" ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                {geo.status === "ready" && <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
-                {geo.message}
-                {geo.position && geo.position.accuracy !== null && (
-                  <span className="tabular"> (± {Math.round(geo.position.accuracy)} m)</span>
-                )}
-              </span>
-            </div>
-          </div>
-
           <div className="mt-6">
-            <Button onClick={submit} disabled={checkIn.isPending} className="w-full sm:w-auto">
+            <Button onClick={() => submit()} disabled={checkIn.isPending} className="w-full sm:w-auto">
               {checkIn.isPending ? "Checking in…" : "Check in"}
             </Button>
           </div>

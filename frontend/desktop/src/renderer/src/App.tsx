@@ -85,6 +85,9 @@ export default function App() {
           user={authStatus.user}
           permissions={authStatus.permissions}
           onLogout={() => void handleLogout()}
+          onUserChange={(user) =>
+            setAuthStatus((current) => (current.status === "authenticated" ? { ...current, user } : current))
+          }
         />
       ) : (
         <LoginPage

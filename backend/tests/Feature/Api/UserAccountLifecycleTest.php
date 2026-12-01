@@ -52,7 +52,7 @@ class UserAccountLifecycleTest extends TestCase
         Sanctum::actingAs($admin);
 
         $this->postJson("/api/v1/users/{$target->id}/suspend", [])
-            ->assertStatus(422)
+            ->assertStatus(400)
             ->assertJsonStructure(['errors' => ['reason']]);
 
         $this->assertSame(AccountStatus::Active, $target->fresh()->account_status);

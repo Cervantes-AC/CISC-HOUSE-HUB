@@ -29,6 +29,7 @@ class StoreUserRequest extends FormRequest
         return [
             'full_name' => ['required', 'string', 'min:2', 'max:150'],
             'email' => [
+                'bail',
                 'required',
                 'string',
                 'email:rfc',

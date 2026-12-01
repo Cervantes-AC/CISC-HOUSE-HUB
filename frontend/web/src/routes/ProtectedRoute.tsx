@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function ProtectedRoute({ allowedRoles, children }: Props) {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOut } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -37,9 +37,11 @@ export function ProtectedRoute({ allowedRoles, children }: Props) {
     // Remember the requested page so sign-in can return there. The query string
     // is part of the destination: a venue QR opens /check-in?event=…&token=…,
     // and dropping it would strand a signed-out student on an empty form.
-    return (
-      <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
-    );
+    // After a deliberate sign-out the next person may be someone else, so the
+    // page being left is forgotten. An expired session still returns to it.
+    const state = signedOut ? undefined : { from: `${location.pathname}${location.search}` };
+
+    return <Navigate to="/login" replace state={state} />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

@@ -22,7 +22,10 @@ const user = { id: 1, full_name: "Ana Cruz", email: "ana@school.edu", role: "adm
 const empty = async () => ({ data: [], meta: { current_page: 1, last_page: 1, total: 0 } });
 
 function workspace(t, permissions) {
-  window.desktop = { listStudents: empty, listHouses: empty, listEvents: empty, listAnnouncements: empty };
+  window.desktop = {
+    listStudents: empty, listHouses: empty, listEvents: empty, listAnnouncements: empty, listUsers: empty,
+    listRankings: async () => [], listNotifications: async () => ({ data: [], meta: { current_page: 1, last_page: 1, total: 0, unread_count: 0 } }),
+  };
   const view = render(React.createElement(AdminWorkspace, { user, permissions, onLogout() {} }));
   t.after(() => cleanup());
   return view;
@@ -32,21 +35,21 @@ const texts = (container, selector) => [...container.querySelectorAll(selector)]
 
 test("sidebar groups sections like the web", (t) => {
   const { container } = workspace(t, [...DESKTOP_PERMISSIONS]);
-  assert.deepEqual(texts(container, ".workspace-nav-group"), ["Overview", "Records", "Communication", "Administration"]);
+  assert.deepEqual(texts(container, ".workspace-nav-group"), ["Overview", "Records", "Communication", "Administration", "Account"]);
   assert.deepEqual(texts(container, ".workspace-sidebar nav li"), [
-    "Points", "Students", "Houses", "House assignments", "Events", "Attendance",
-    "Announcements", "Reports", "Audit Logs", "User Accounts",
+    "Dashboard", "Notifications", "Points", "Students", "Houses", "House assignments", "Events", "Attendance",
+    "Announcements", "Reports", "Audit Logs", "User Accounts", "Profile",
   ]);
 });
 
 test("a group with no permitted section is hidden", (t) => {
   const { container } = workspace(t, ["students.view", "reports.view"]);
-  assert.deepEqual(texts(container, ".workspace-nav-group"), ["Records", "Administration"]);
+  assert.deepEqual(texts(container, ".workspace-nav-group"), ["Overview", "Records", "Administration", "Account"]);
 });
 
-test("students is still the first section shown", (t) => {
+test("the dashboard is the first section shown", (t) => {
   workspace(t, [...DESKTOP_PERMISSIONS]);
-  assert.equal(screen.getByRole("button", { name: "Students" }).getAttribute("aria-current"), "page");
+  assert.equal(screen.getByRole("button", { name: "Dashboard" }).getAttribute("aria-current"), "page");
 });
 
 test("the sidebar shows the CISC logo and keeps long account text reachable", (t) => {

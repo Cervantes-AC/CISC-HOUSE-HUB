@@ -9,6 +9,7 @@ use App\Http\Resources\StudentResource;
 use App\Models\Student;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ class StudentController extends Controller
 
         $query = Student::query()->with('currentHouseAssignment.house');
 
-        if ($search = $request->query('search')) {
+        if ($search = ListQuery::search($request)) {
             $query->where(function ($w) use ($search) {
                 $w->where('student_number', 'ilike', "%{$search}%")
                     ->orWhere('last_name', 'ilike', "%{$search}%")
@@ -49,9 +50,11 @@ class StudentController extends Controller
             $query->whereHas('currentHouseAssignment', fn ($w) => $w->where('house_id', (int) $houseId));
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $students = $query->orderBy('id')->paginate($perPage)->withQueryString();
+        $query->orderBy('id');
+        ListQuery::sort($query, $request, ['student_number', 'last_name', 'first_name', 'course', 'year_level', 'created_at']);
+        $students = $query->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(
             $students->setCollection($students->getCollection()->map(fn (Student $s) => new StudentResource($s)))
@@ -80,7 +83,8 @@ class StudentController extends Controller
             return $student;
         });
 
-        return ApiResponse::created(new StudentResource($student));
+        return ApiResponse::created(new StudentResource($student))
+            ->header('Location', $request->url().'/'.$student->id);
     }
 
     public function update(UpdateStudentRequest $request, Student $student): JsonResponse

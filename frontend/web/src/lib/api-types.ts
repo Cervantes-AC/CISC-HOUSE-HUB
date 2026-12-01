@@ -4,7 +4,7 @@
  * Envelopes mirror docs/backend docu/backend.md §6.3:
  *   - Single record:          { data: {...} }
  *   - Collection (paginated): { data: [...], meta: {...} }
- *   - Validation error (422): { message: string, errors: { field: [msgs] } }
+ *   - Validation error (400, 409 or 422): { message: string, errors: { field: [msgs] } }
  *
  * The generated OpenAPI types (src/api/schema.d.ts) describe routes and
  * parameters; these DTOs describe the payload shapes used by screens.

@@ -85,7 +85,10 @@ jobs:
       - name: Copy server settings
         run: install -m 600 /home/deploy/secrets/finalproject.env infra/.env
       - name: Deploy
-        run: $COMPOSE up -d --build --remove-orphans
+        # Restart Nginx so it re-reads its mounted config and re-resolves the app container.
+        run: |
+          $COMPOSE up -d --build --remove-orphans
+          $COMPOSE restart web
       - name: Migrate
         run: $COMPOSE exec -T app php artisan migrate --force
       - name: Health check

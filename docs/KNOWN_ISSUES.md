@@ -24,8 +24,10 @@ Open items from the audit. "Code review" means it was read in the code and not r
 
 ## Gaps and consistency
 
-- Desktop has no notification inbox, cannot link a student record to an account, and shows no check-in QR image.
-- Mobile has no registration or password recovery.
+- Mobile has no registration, password recovery or reports. Faculty can use only the web app.
+- The mobile officer screens (events, attendance, points, announcements, roster) and the confirmation prompts were type-checked and bundled but not used on a phone or emulator.
+- Web and desktop have no global toast. Web uses inline banners; desktop uses inline messages. Sign-out asks for confirmation only on mobile.
+- The system has no file or document management, so upload, download, preview and folder features do not exist.
 - No push notifications or live updates.
 - Mobile accessibility roles and labels were added but not tried with a screen reader.
 - Desktop keeps table layouts for events, attendance, audit logs and users; the web uses an agenda and an event picker for the first two.

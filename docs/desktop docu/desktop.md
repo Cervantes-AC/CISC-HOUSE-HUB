@@ -21,6 +21,9 @@ Implemented administrator modules:
 - Announcement drafting, house audience targeting, publishing, pinning, and
   archiving.
 - Filterable, paginated, read-only audit history with before/after details.
+- Dashboard with house standings and live events, a notification inbox with
+  mark-read, a profile page (name and password), a QR image of the event check-in
+  code, and linking a student record to an account.
 
 The renderer exposes only fixed preload operations. API credentials remain in
 the Electron main process, while the Laravel policies and desktop permission

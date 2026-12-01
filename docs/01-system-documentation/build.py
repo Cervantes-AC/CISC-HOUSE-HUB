@@ -467,7 +467,7 @@ The three clients share a visual system called House Standards: common colours, 
 
 {diagram("login-sequence.png", "Sequence diagram of web sign-in")}
 
-The web client uses a session cookie with a CSRF token. Mobile tokens last 14 days and carry the mobile ability; desktop tokens last 30 days and carry named permissions. Suspension, rejection, deactivation and password reset delete the account's tokens and sessions. Requests pass authentication, an active-account check, client-specific limits and resource policies. The request log records method, path, status, duration and user id, without query strings, headers or bodies.
+The web client uses a session cookie with a CSRF token. Mobile tokens last 14 days and carry the mobile ability. On mobile, every user may sign out, mark notifications read, change their own name and change their password; a student may also check in; a house officer may also create and change events, record or remove attendance, award or void points and publish announcements, only for their own house. Faculty and administrators cannot use mobile; desktop tokens last 30 days and carry named permissions. Suspension, rejection, deactivation and password reset delete the account's tokens and sessions. Requests pass authentication, an active-account check, client-specific limits and resource policies. The request log records method, path, status, duration and user id, without query strings, headers or bodies.
 
 ## Design of the Technology Integration
 
@@ -527,7 +527,7 @@ All runs were local, on 2 December 2026.
 
 {table(["Suite", "Result"], [("Backend (PHPUnit)", f"{backend_total - backend_failed} of {backend_total} passed"), ("Backend line coverage (PCOV, PHP 8.2 container)", "93.2 percent"), ("Web unit (Vitest)", "94 passed"), ("Desktop", "74 passed"), ("Mobile", "20 passed"), ("Web end-to-end (Playwright)", "10 passed on 2 December 2026")])}
 
-For the deployed commit `a1b1a31`, the GitHub Actions run on 2 December 2026 passed all 458 tests (287 backend, 86 web, 73 desktop, 12 mobile) with 92.7 percent backend line coverage. The figures in the table are from a later local run of changes that are not yet deployed.
+For the deployed commit `a1b1a31`, the GitHub Actions run on 2 December 2026 passed all 458 tests (287 backend, 86 web, 73 desktop, 12 mobile) with 92.7 percent backend line coverage. The figures in the table are from a later local run of changes that are not yet deployed. After that, the clients were brought closer together and a further local run passed 342 backend, 100 web, 84 desktop and 32 mobile tests.
 
 {table(["Backend test class", "Tests", "Passed"], summary_rows)}
 
@@ -585,7 +585,7 @@ On 2 December 2026, a dump of the sample-data test database (267,546 bytes) was 
 
 ## Known Issues
 
-Record edits have no version check, so the last save wins. The public health reply includes the PHP version and environment name. The attendance report issues queries for each event and house. Development packages for desktop and mobile still have moderate dependency advisories. The cause of incomplete replies seen on the emulator is unknown. An unknown event in a web check-in link leaves the event list blank.
+Record edits have no version check, so the last save wins. The public health reply includes the PHP version and environment name. The attendance report issues queries for each event and house. Development packages for desktop and mobile still have moderate dependency advisories. The cause of incomplete replies seen on the emulator is unknown. The mobile officer screens and confirmation prompts were type-checked and bundled but have not been used on a device or emulator. Mobile has no reports, and faculty can use only the web client. An unknown event in a web check-in link leaves the event list blank.
 
 # Summary, Conclusions and Recommendations
 

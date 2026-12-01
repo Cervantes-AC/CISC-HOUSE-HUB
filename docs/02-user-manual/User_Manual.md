@@ -85,6 +85,8 @@ If the camera cannot scan, choose the event under **Can't scan? Enter the 6-digi
 - **Rankings** shows the points of each house.
 - **Announcements** shows notices for everyone and for your house.
 - **Notifications** shows your own notices. Select **Mark read** after reading one.
+- Profile: change your name and your password. A password change signs you out on your other devices. On the web it is in the menu, on mobile and desktop it is under More or Profile.
+- On mobile, More shows My attendance (the events you checked in to) and House points (every award and deduction for your house).
 
 ![Events](../screenshots/web/student/02-events.png){width=6in}
 
@@ -126,6 +128,7 @@ To remove a wrong record, select **Correct** beside it and give a reason.
 - **Points:** select **Award points**. Choose your house, an event or a point rule as the source, the points and a remark. A wrong award is **voided**, never deleted.
 - **Announcements:** select **New announcement**, save the draft, then **Publish**.
 - **Reports:** view membership and attendance for your house.
+- Mobile: open More. Manage events creates, edits, schedules, starts, completes or cancels an event for your house. Attendance lists who checked in and lets you record or remove a student with a reason. Award points awards, deducts or voids points. Announcements writes, publishes and archives. House roster lists your members. The app asks you to confirm before it cancels or completes an event, publishes or archives an announcement, or signs you out. Reports are not on mobile.
 
 ![Officer points](../screenshots/web/house-officer/05-points.png){width=6in}
 
@@ -170,7 +173,7 @@ Follow section 4.1. An event with attendance, check-in attempts or points cannot
 2. Check that the sign-in screen shows **API connected**.
 3. Use the menu for points, students, houses, house assignments, events, attendance, announcements, reports, audit logs and user accounts.
 
-The desktop app has no notification inbox and cannot link a student record to an account. It shows the check-in code as text, without a QR image.
+The desktop app opens on a dashboard with the house standings and live events. It has a notification inbox, a profile page, and a QR image of the check-in code beside the text code. In Users you can link a student record to an account.
 
 ![Desktop sign-in](../screenshots/desktop/01-login.png){width=6in}
 

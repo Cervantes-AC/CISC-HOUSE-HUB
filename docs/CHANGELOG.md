@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-02: mobile and desktop reach the web's features
+
+| Area | Change |
+|---|---|
+| API | Mobile house officers may create and edit events, change event status, record or remove attendance, award or void points, and write, publish and archive announcements, for their own house only. Students may check in. Every signed-in user may edit their name (`PATCH /auth/profile`) and change their password (`POST /auth/change-password`, rate limited; other devices are signed out; both are audit logged). New `GET /attendance/mine` lists a student's own check-ins. Faculty and administrators are still refused on mobile. |
+| Web | New Profile page. |
+| Desktop | Dashboard (standings and live events), notification inbox, QR image of the check-in code, linking a student record to an account, Profile. New dependency `qrcode.react`; run `npm install`. |
+| Mobile | New More tab: profile and password, house points ledger, student attendance history, and for officers manage events, attendance, points, announcements and roster. Confirmation prompts before cancelling or completing an event, publishing or archiving an announcement, and signing out. |
+| Tests | Backend 342, web 100, desktop 84, mobile 32, all passing in a local run. |
+
 ## 2026-11-30: event order
 
 `GET /events` now returns events latest start first. Before, it set that order and then removed it, so the order was undefined and a long list could leave out the next event. The response shape is unchanged.

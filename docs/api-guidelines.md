@@ -246,3 +246,16 @@ envelope.
 2. `php artisan scramble:export` regenerates the spec for client codegen.
 3. Frontend regenerates types with openapi-typescript and calls the API with
    openapi-fetch (Phase 7). CI should fail on drift between spec and client.
+
+## Conventions added 2 December 2026
+
+These fields were added beside the existing ones, so current clients keep working.
+
+- **Errors:** every JSON error also has `error: {code, message, details[{field, message}]}`.
+- **Paging:** `meta` also has `page`, `limit`, `total_pages`. `limit` works like `per_page` (1 to 100).
+- **Sorting:** `sort=column` or `sort=-column`. An unlisted column returns 422. Columns are listed in each controller's `ListQuery::sort` call.
+- **Search:** `q` works like `search` on students, users and events.
+- **Created:** events, houses, students, users, announcements and house assignments return a `Location` header.
+- **Logging:** each API request logs method, path, status, duration and user id. Query strings, headers and bodies are not logged.
+
+**Known difference from the project guidelines:** invalid input returns 422. The guidelines list 400 for invalid input and 422 for business-rule failures.

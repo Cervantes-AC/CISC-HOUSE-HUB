@@ -11,6 +11,7 @@ use App\Models\HouseRanking;
 use App\Models\PointAward;
 use App\Services\PointService;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -51,9 +52,11 @@ class PointAwardController extends Controller
             $query->where('awarded_at', '<=', $to);
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $rows = $query->orderByDesc('awarded_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
+        $query->orderByDesc('awarded_at')->orderByDesc('id');
+        ListQuery::sort($query, $request, ['awarded_at', 'points']);
+        $rows = $query->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(
             $rows->setCollection($rows->getCollection()->map(fn (PointAward $a) => new PointAwardResource($a)))
@@ -104,9 +107,11 @@ class PointAwardController extends Controller
             $query->{$voided ? 'whereNotNull' : 'whereNull'}('voided_at');
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $rows = $query->orderByDesc('awarded_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
+        $query->orderByDesc('awarded_at')->orderByDesc('id');
+        ListQuery::sort($query, $request, ['awarded_at', 'points']);
+        $rows = $query->paginate($perPage)->withQueryString();
 
         $awards = $rows->setCollection(
             $rows->getCollection()->map(fn (PointAward $a) => new PointAwardResource($a))

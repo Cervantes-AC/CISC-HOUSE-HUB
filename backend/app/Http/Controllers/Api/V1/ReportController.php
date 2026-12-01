@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\MembershipReportRequest;
 use App\Http\Resources\StudentResource;
 use App\Services\ReportService;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -33,7 +34,7 @@ class ReportController extends Controller
             $houseId,
             $request->query('course'),
             $request->filled('year_level') ? (int) $request->query('year_level') : null,
-            min((int) $request->query('per_page', 25), 100),
+            ListQuery::perPage($request),
         );
 
         $roster = $result['roster'];

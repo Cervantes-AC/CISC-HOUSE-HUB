@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Middleware\AddStandardErrorBody;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureDesktopPermission;
 use App\Http\Middleware\EnsureDesktopToken;
+use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\RejectArrayQuery;
 use App\Http\Middleware\RestrictMobileAccess;
 use App\Support\ApiResponse;
@@ -45,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // requests stateful (session + CSRF) while keeping token auth for
         // desktop/mobile clients. Stateful domains come from config/sanctum.
         $middleware->statefulApi();
+        // Global, so they also see errors raised before a route is matched.
+        $middleware->append([LogApiRequest::class, AddStandardErrorBody::class]);
         $middleware->api(append: [RejectArrayQuery::class]);
 
         // D-06: revoke an established session the moment its account is

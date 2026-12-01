@@ -9,6 +9,7 @@ use App\Http\Resources\HouseResource;
 use App\Models\House;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,9 +28,11 @@ class HouseController extends Controller
     {
         $this->authorize('viewAny', House::class);
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
-        $houses = House::query()->orderBy('id')->paginate($perPage)->withQueryString();
+        $query = House::query()->orderBy('id');
+        ListQuery::sort($query, $request, ['name', 'created_at']);
+        $houses = $query->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(
             $houses->setCollection($houses->getCollection()->map(fn (House $h) => new HouseResource($h)))
@@ -53,7 +56,8 @@ class HouseController extends Controller
             return $house;
         });
 
-        return ApiResponse::created(new HouseResource($house));
+        return ApiResponse::created(new HouseResource($house))
+            ->header('Location', $request->url().'/'.$house->id);
     }
 
     public function update(UpdateHouseRequest $request, House $house): JsonResponse
@@ -77,6 +81,17 @@ class HouseController extends Controller
 
         if ($house->assignments()->exists()) {
             throw new ConflictHttpException('This house has assignment history and cannot be deleted.');
+        }
+
+        // event_houses cascades with its event only, so these rows would block the delete.
+        foreach (['event_houses', 'attendance', 'point_awards', 'announcements'] as $table) {
+            if (DB::table($table)->where('house_id', $house->id)->exists()) {
+                throw new ConflictHttpException('This house has events, points or announcements and cannot be deleted.');
+            }
+        }
+
+        if (DB::table('users')->where('officer_house_id', $house->id)->exists()) {
+            throw new ConflictHttpException('This house still has an officer and cannot be deleted.');
         }
 
         DB::transaction(function () use ($request, $house) {

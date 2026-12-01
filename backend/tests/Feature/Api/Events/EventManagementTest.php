@@ -129,7 +129,7 @@ class EventManagementTest extends TestCase
 
         $this->postJson('/api/v1/events', $this->validPayload($house->id) + [
             'venue_latitude' => 10.3157,
-        ])->assertStatus(422)->assertJsonValidationErrors(['venue_longitude', 'geofence_radius_m']);
+        ])->assertStatus(400)->assertJsonValidationErrors(['venue_longitude', 'geofence_radius_m']);
     }
 
     public function test_event_times_are_validated(): void
@@ -140,7 +140,7 @@ class EventManagementTest extends TestCase
         $payload = $this->validPayload($house->id);
         $payload['ends_at'] = $payload['starts_at'];
 
-        $this->postJson('/api/v1/events', $payload)->assertStatus(422)
+        $this->postJson('/api/v1/events', $payload)->assertStatus(400)
             ->assertJsonValidationErrors(['ends_at']);
     }
 

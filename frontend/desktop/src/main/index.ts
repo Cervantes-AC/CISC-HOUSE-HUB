@@ -44,7 +44,14 @@ import type {
   DesktopMembershipReport,
   DesktopMembershipReportQuery,
   DesktopManagedUser,
+  DesktopLinkedStudent,
   DesktopLoginResult,
+  DesktopNotification,
+  DesktopNotificationListResponse,
+  DesktopNotificationQuery,
+  DesktopPasswordChange,
+  DesktopStudentLinkInput,
+  DesktopUser,
   DesktopPointAward,
   DesktopPointAwardInput,
   DesktopPointRule,
@@ -803,6 +810,118 @@ ipcMain.handle(
   },
 );
 
+/** The first field message the server gave, for forms where "The given data was invalid." says nothing. */
+function explain(error: unknown): never {
+  if (error instanceof ApiHttpError) {
+    const first = error.errors ? Object.values(error.errors).flat()[0] : undefined;
+    throw new Error(first ?? error.message);
+  }
+  throw error;
+}
+
+ipcMain.handle(
+  "notifications:list",
+  (event, ...args: unknown[]): Promise<DesktopNotificationListResponse> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isNotificationQuery(args[0])) throw new Error("Invalid notification list request.");
+    const query = args[0];
+    const params = new URLSearchParams({ page: String(query.page), per_page: String(query.per_page) });
+    if (query.unread) params.set("unread", "1");
+    return getApiClient().get<unknown>(`/notifications?${params}`).then((response) => {
+      if (!isNotificationList(response)) throw new ApiResponseError("The API returned an invalid notification list.");
+      return response;
+    });
+  },
+);
+
+ipcMain.handle(
+  "notifications:mark-read",
+  (event, ...args: unknown[]): Promise<DesktopNotification> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isStudentId(args[0])) throw new Error("Invalid notification request.");
+    return getApiClient().patch<unknown>(`/notifications/${args[0]}`, { read: true }).then((response) => {
+      if (typeof response !== "object" || response === null || !("data" in response) || !isNotification(response.data)) {
+        throw new ApiResponseError("The API returned an invalid notification.");
+      }
+      return response.data;
+    });
+  },
+);
+
+ipcMain.handle(
+  "notifications:mark-all-read",
+  async (event, ...args: unknown[]): Promise<void> => {
+    assertTrustedSender(event);
+    if (args.length > 0) throw new Error("Marking notifications read does not accept arguments.");
+    await getApiClient().post<unknown>("/notifications/mark-all-read");
+  },
+);
+
+ipcMain.handle(
+  "profile:update",
+  async (event, ...args: unknown[]): Promise<DesktopUser> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || typeof args[0] !== "string" || args[0].trim().length < 2 || args[0].length > 150) {
+      throw new Error("Invalid profile request.");
+    }
+    try {
+      const response = await getApiClient().patch<unknown>("/auth/profile", { full_name: args[0].trim() });
+      const data = typeof response === "object" && response !== null && "data" in response ? response.data : null;
+      if (
+        typeof data !== "object" || data === null ||
+        !("id" in data) || !isStudentId(data.id) ||
+        !("full_name" in data) || typeof data.full_name !== "string" ||
+        !("email" in data) || typeof data.email !== "string"
+      ) {
+        throw new ApiResponseError("The API returned an invalid profile.");
+      }
+      return { id: data.id, full_name: data.full_name, email: data.email, role: "admin", is_active: true };
+    } catch (error) {
+      return explain(error);
+    }
+  },
+);
+
+ipcMain.handle(
+  "profile:change-password",
+  async (event, ...args: unknown[]): Promise<void> => {
+    assertTrustedSender(event);
+    if (args.length !== 1 || !isPasswordChange(args[0])) throw new Error("Invalid password change request.");
+    try {
+      await getApiClient().post<unknown>("/auth/change-password", args[0]);
+    } catch (error) {
+      explain(error);
+    }
+  },
+);
+
+ipcMain.handle(
+  "users:link-student",
+  async (event, ...args: unknown[]): Promise<DesktopLinkedStudent> => {
+    assertTrustedSender(event);
+    if (args.length !== 2 || !isStudentId(args[0]) || !isStudentLinkInput(args[1])) {
+      throw new Error("Invalid student-record link request.");
+    }
+    try {
+      const response = await getApiClient().post<unknown>(`/users/${args[0]}/link-student-record`, args[1]);
+      const student = typeof response === "object" && response !== null && "data" in response &&
+        typeof response.data === "object" && response.data !== null && "student" in response.data
+        ? response.data.student : null;
+      if (
+        typeof student !== "object" || student === null ||
+        !("id" in student) || !isStudentId(student.id) ||
+        !("student_number" in student) || typeof student.student_number !== "string" ||
+        !("user_id" in student) || !isStudentId(student.user_id)
+      ) {
+        throw new ApiResponseError("The API returned an invalid student record.");
+      }
+      return { id: student.id, student_number: student.student_number, user_id: student.user_id };
+    } catch (error) {
+      return explain(error);
+    }
+  },
+);
+
 ipcMain.handle(
   "audit-logs:list",
   (event, ...args: unknown[]): Promise<DesktopAuditLogListResponse> => {
@@ -1182,6 +1301,67 @@ function readAnnouncement(value: unknown): DesktopAnnouncement {
     throw new ApiResponseError("The API returned an invalid announcement.");
   }
   return value.data;
+}
+
+function isNotification(value: unknown): value is DesktopNotification {
+  return (
+    typeof value === "object" && value !== null &&
+    "id" in value && isStudentId(value.id) &&
+    "type" in value && typeof value.type === "string" &&
+    "title" in value && typeof value.title === "string" &&
+    "body" in value && (typeof value.body === "string" || value.body === null) &&
+    "announcement_id" in value && (isStudentId(value.announcement_id) || value.announcement_id === null) &&
+    "event_id" in value && (isStudentId(value.event_id) || value.event_id === null) &&
+    "scheduled_for" in value && (typeof value.scheduled_for === "string" || value.scheduled_for === null) &&
+    "read_at" in value && (typeof value.read_at === "string" || value.read_at === null) &&
+    "is_read" in value && typeof value.is_read === "boolean" &&
+    "created_at" in value && (typeof value.created_at === "string" || value.created_at === null)
+  );
+}
+
+function isNotificationList(value: unknown): value is DesktopNotificationListResponse {
+  return (
+    typeof value === "object" && value !== null &&
+    "data" in value && Array.isArray(value.data) && value.data.every(isNotification) &&
+    "meta" in value && typeof value.meta === "object" && value.meta !== null &&
+    "current_page" in value.meta && Number.isSafeInteger(value.meta.current_page) &&
+    "last_page" in value.meta && Number.isSafeInteger(value.meta.last_page) &&
+    "total" in value.meta && Number.isSafeInteger(value.meta.total) &&
+    "unread_count" in value.meta && Number.isSafeInteger(value.meta.unread_count)
+  );
+}
+
+function isNotificationQuery(value: unknown): value is DesktopNotificationQuery {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const query = value as Record<string, unknown>;
+  return (
+    Object.keys(query).every((key) => ["page", "per_page", "unread"].includes(key)) &&
+    Number.isSafeInteger(query.page) && Number(query.page) >= 1 &&
+    Number.isSafeInteger(query.per_page) && Number(query.per_page) >= 1 && Number(query.per_page) <= 100 &&
+    (query.unread === undefined || typeof query.unread === "boolean")
+  );
+}
+
+function isPasswordChange(value: unknown): value is DesktopPasswordChange {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).sort().join() === "current_password,password,password_confirmation" &&
+    ["current_password", "password", "password_confirmation"].every(
+      (key) => typeof input[key] === "string" && String(input[key]).length > 0 && String(input[key]).length <= 4096,
+    )
+  );
+}
+
+function isStudentLinkInput(value: unknown): value is DesktopStudentLinkInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).sort().join() === "course,student_number,year_level" &&
+    typeof input.student_number === "string" && input.student_number.trim().length > 0 && input.student_number.length <= 20 &&
+    typeof input.course === "string" && input.course.trim().length > 0 && input.course.length <= 100 &&
+    Number.isSafeInteger(input.year_level) && Number(input.year_level) >= 1 && Number(input.year_level) <= 6
+  );
 }
 
 function isAuditLogQuery(value: unknown): value is DesktopAuditLogQuery {

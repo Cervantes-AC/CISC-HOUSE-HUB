@@ -59,6 +59,10 @@ final class ApiResponse
                 'last_page' => $paginator->lastPage(),
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
+                // Names required by the project guidelines, beside the originals.
+                'page' => $paginator->currentPage(),
+                'limit' => $paginator->perPage(),
+                'total_pages' => $paginator->lastPage(),
             ],
             'message' => $message !== '' ? $message : null,
         ], static fn ($value) => $value !== null);

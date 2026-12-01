@@ -95,12 +95,12 @@ class LoginTest extends TestCase
         $this->assertFalse(Auth::check());
     }
 
-    public function test_invalid_input_returns_422(): void
+    public function test_invalid_input_returns_400(): void
     {
         $this->postJson('/api/v1/auth/login', [
             'email' => 'not-an-email',
             'password' => 'short',
-        ])->assertStatus(422)->assertJsonStructure(['message', 'errors' => ['email', 'password']]);
+        ])->assertStatus(400)->assertJsonStructure(['message', 'errors' => ['email', 'password']]);
     }
 
     public function test_login_is_rate_limited(): void

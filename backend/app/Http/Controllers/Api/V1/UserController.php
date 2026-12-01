@@ -15,6 +15,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,7 @@ class UserController extends Controller
 
         $query = User::query()->orderBy('id');
 
-        if ($search = $request->query('search')) {
+        if ($search = ListQuery::search($request)) {
             $query->where(function ($w) use ($search) {
                 $w->where('full_name', 'ilike', "%{$search}%")
                     ->orWhere('email', 'ilike', "%{$search}%");
@@ -71,8 +72,9 @@ class UserController extends Controller
             $query->where('officer_house_id', (int) $houseId);
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
+        ListQuery::sort($query, $request, ['full_name', 'email', 'role', 'created_at', 'last_login_at']);
         $users = $query->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(
@@ -122,7 +124,8 @@ class UserController extends Controller
             return $user;
         });
 
-        return ApiResponse::created(new UserResource($user));
+        return ApiResponse::created(new UserResource($user))
+            ->header('Location', $request->url().'/'.$user->id);
     }
 
     /** PATCH /api/v1/users/{user} — role, activation state, officer house. */

@@ -31,6 +31,12 @@ class AttendanceResource extends JsonResource
                 'student_number' => $this->student?->student_number,
                 'name' => trim("{$this->student?->first_name} {$this->student?->last_name}"),
             ]),
+            'event' => $this->whenLoaded('event', fn () => [
+                'id' => (int) $this->event->id,
+                'title' => $this->event->title,
+                'venue_name' => $this->event->venue_name,
+                'starts_at' => $this->event->starts_at?->toIso8601String(),
+            ]),
             'house' => $this->whenLoaded('house', fn () => new HouseResource($this->house)),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

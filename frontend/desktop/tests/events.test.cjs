@@ -152,3 +152,23 @@ test("a partly filled geofence is refused before it reaches the API", async (t) 
   assert.equal(calls, 0);
 });
 
+test("the check-in code is shown as a QR image that the mobile app can read, with the typed code beside it", async (t) => {
+  eventRecord = {
+    id: 4, title: "Spring Gathering", description: null, venue_name: "Main Hall",
+    starts_at: "2026-12-01T10:00:00+08:00", ends_at: "2026-12-01T12:00:00+08:00", status: "ongoing", houses: [house],
+  };
+  installDesktop();
+  const { container } = render(React.createElement(EventsPage, { canManage: true }));
+  t.after(() => cleanup());
+
+  await screen.findByText("Spring Gathering");
+  fireEvent.click(screen.getByRole("button", { name: /check-in code|QR/i }));
+
+  const image = await waitFor(() => {
+    const found = container.querySelector("svg[role='img']");
+    assert.ok(found, "a QR image is drawn");
+    return found;
+  });
+  assert.match(image.getAttribute("aria-label"), /check-in/i);
+  assert.ok(screen.getByText("123456"), "the numeric code stays available");
+});

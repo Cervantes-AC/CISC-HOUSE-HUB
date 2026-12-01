@@ -9,10 +9,12 @@ use App\Http\Requests\Api\V1\UpdateEventRequest;
 use App\Http\Requests\Api\V1\UpdateEventStatusRequest;
 use App\Http\Resources\EventResource;
 use App\Models\Event;
+use App\Models\PointAward;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use App\Services\QrTokenService;
 use App\Support\ApiResponse;
+use App\Support\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,12 +67,13 @@ class EventController extends Controller
         if ($to = $request->query('to')) {
             $query->where('ends_at', '<=', $to);
         }
-        if ($search = $request->query('search')) {
+        if ($search = ListQuery::search($request)) {
             $query->where('title', 'ilike', "%{$search}%");
         }
 
-        $perPage = min((int) $request->query('per_page', 25), 100);
+        $perPage = ListQuery::perPage($request);
 
+        ListQuery::sort($query, $request, ['starts_at', 'ends_at', 'title', 'status', 'created_at']);
         $events = $query->paginate($perPage)->withQueryString();
 
         return ApiResponse::paginated(
@@ -116,7 +119,8 @@ class EventController extends Controller
             return $event;
         });
 
-        return ApiResponse::created(new EventResource($event->load('houses')));
+        return ApiResponse::created(new EventResource($event->load('houses')))
+            ->header('Location', $request->url().'/'.$event->id);
     }
 
     public function update(UpdateEventRequest $request, Event $event): JsonResponse
@@ -188,6 +192,12 @@ class EventController extends Controller
 
         if ($event->attendance()->exists()) {
             throw new ConflictHttpException('The event has attendance history and cannot be deleted.');
+        }
+
+        if ($event->attempts()->exists() || PointAward::where('event_id', $event->id)->exists()) {
+            throw new ConflictHttpException(
+                'The event has check-in or point history and cannot be deleted. Cancel it instead.'
+            );
         }
 
         DB::transaction(function () use ($request, $event) {

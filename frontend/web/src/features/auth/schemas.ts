@@ -41,6 +41,27 @@ export const registerSchema = z
   });
 export type RegisterValues = z.infer<typeof registerSchema>;
 
+export const profileSchema = z.object({
+  full_name: z.string().trim().min(2, "Enter your full name.").max(150, "Name is too long."),
+});
+export type ProfileValues = z.infer<typeof profileSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    current_password: z.string().min(1, "Enter your current password."),
+    password,
+    password_confirmation: z.string().min(1, "Confirm your new password."),
+  })
+  .refine((values) => values.password === values.password_confirmation, {
+    path: ["password_confirmation"],
+    message: "Passwords do not match.",
+  })
+  .refine((values) => values.password !== values.current_password, {
+    path: ["password"],
+    message: "Choose a password you have not used just now.",
+  });
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 

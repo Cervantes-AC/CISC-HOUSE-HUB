@@ -106,7 +106,7 @@ class NotificationTest extends TestCase
 
         Sanctum::actingAs($user);
         $this->patchJson("/api/v1/notifications/{$notification->id}", ['read' => false])
-            ->assertStatus(422);
+            ->assertStatus(400);
 
         $this->assertNotNull($notification->fresh()->read_at);
     }

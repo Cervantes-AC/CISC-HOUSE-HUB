@@ -29,7 +29,9 @@ interface RequestOptions {
   body?: unknown;
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+const READ_ATTEMPTS = 3;
+
+export async function api<T>(path: string, options: RequestOptions = {}, attempt = 1): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
 
@@ -61,6 +63,19 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
           ? json.message
           : `Request failed (${response.status}).`;
       throw new ApiError(response.status, message, json);
+    }
+
+    // A success reply that is not whole JSON was cut off on the way (seen on the Android emulator).
+    if (json === null && response.status !== 204) {
+      // Only reads are repeated: the server may already have saved a write.
+      const isRead = (options.method ?? 'GET') === 'GET';
+      if (isRead && attempt < READ_ATTEMPTS) return api<T>(path, options, attempt + 1);
+      throw new ApiError(
+        response.status,
+        isRead
+          ? 'The server reply arrived incomplete. Please try again.'
+          : 'The server reply arrived incomplete, so this could not be confirmed. Check before trying again.',
+      );
     }
 
     return (json && 'data' in json ? json.data : json) as T;

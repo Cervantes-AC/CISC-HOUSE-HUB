@@ -93,8 +93,9 @@ jobs:
         run: $COMPOSE exec -T app php artisan migrate --force
       - name: Health check
         run: |
+          address=$($COMPOSE port web 80) # follows APP_PORT from the server settings
           for i in $(seq 1 20); do
-            body=$(curl -fs http://localhost:8080/api/health || true)
+            body=$(curl -fs "http://$address/api/health" || true)
             if echo "$body" | grep -q "$GITHUB_SHA" && echo "$body" | grep -q '"database":"connected"'; then
               exit 0
             fi

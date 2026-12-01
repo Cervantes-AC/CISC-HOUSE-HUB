@@ -195,4 +195,4 @@ The desktop app has no notification inbox and cannot link a student record to an
 
 # 8. Contact and support
 
-For account approval, house assignment and corrections, contact a house administrator. For technical problems, contact the project team: Aaron Clyde C. Cervantes (Leader), Gabriel Francis Araneta and John Rio Pinatacan. _Add the team's support email before submission._
+For account approval, house assignment and corrections, contact a house administrator. For technical problems, contact the project team: Aaron Clyde C. Cervantes (Leader), Gabriel Francis Araneta and John Rio Pinatacan. Emails: s.cervantes.aaronclyde@cmu.edu.ph, s.araneta.gabrielfrancis@cmu.edu.ph and s.pinatacan.johnrio@cmu.edu.ph.

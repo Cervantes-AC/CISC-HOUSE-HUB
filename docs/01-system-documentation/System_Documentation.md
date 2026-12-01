@@ -9,9 +9,9 @@ College house programs need dependable records of membership, event attendance a
 Acknowledgment
 :::
 
-[TEAM: thank the instructor, testers and others.]
+The authors thank their instructor, Mr. Rinante Buntod of the College of Information Sciences and Computing, Central Mindanao University, for guidance throughout the project. [TEAM: thank the user testers and anyone else who helped.]
 
-**Declaration of AI tools.** Claude Code (Anthropic) was used for parts of the project. Git history shows commits with a Claude co-author line. It was used to review and fix code, add automated tests, configure Docker and continuous integration, and draft this document, the user manual and the research paper from the project's source code. Results quoted here come from commands that were run on the project. [TEAM: list every other AI tool, what each member used AI for, and how the team checked the output. Each member must be able to explain the submitted code and text.]
+**Declaration of AI tools.** Claude Code (Anthropic) was used for parts of the project. Git history shows commits with a Claude co-author line. It was used to review and fix code, add automated tests, configure Docker and continuous integration, and draft this document, the user manual and the research paper from the project's source code. Results quoted here come from commands that were run on the project. The research paper states that Claude Code was used for the same kinds of work and also to set up the CI/CD pipeline and deployment. [TEAM: list every other AI tool, what each member used AI for, and how the team checked the output. Each member must be able to explain the submitted code and text.]
 
 ::: {custom-style="Front"}
 Approval Sheet
@@ -31,7 +31,7 @@ Date: ______________
 
 ## Background
 
-The College of Information Sciences and Computing groups its students into three houses named Java, Python and Perl. The program has to answer who belongs to each house, who attended each event, how many points each house has and who changed a record. [TEAM: describe how these records are kept today, who keeps them and what has gone wrong, with evidence from the intended users.]
+The College of Information Sciences and Computing groups its students into three houses named Java, Python and Perl. The program has to answer who belongs to each house, who attended each event, how many points each house has and who changed a record. At present, the officer of each house writes down every attendance record by hand and calculates the points of each house for their own records. [TEAM: add evidence from the intended users, such as interviews, sample sheets or examples of errors.]
 
 ## Problem Statement
 
@@ -91,21 +91,24 @@ ISO/IEC 25010 defines a model of product quality [17]. The System Usability Scal
 
 ## Existing Systems
 
-[TEAM: examine at least three existing similar systems yourselves. Describe each, cite it, and complete the comparison table below. Do not compare features you have not confirmed.]
+The team compared CISC House Hub with six systems, using their published descriptions. A table entry states only what the source reports. NR means not reported by the source, and a dash means not applicable. This comparison is the one in the team's research paper, and the entries have not been checked again for this document.
 
-| Feature | [TEAM: system A] | [TEAM: system B] | [TEAM: system C] | CISC House Hub |
-|---|---|---|---|---|
-| Rotating check-in code |   |   |   | Yes |
-| Venue geofence check |   |   |   | Yes |
-| House points and standings |   |   |   | Yes |
-| Server-side roles |   |   |   | Yes |
-| Audit trail |   |   |   | Yes |
-| Runs with free tools |   |   |   | Yes |
+Four research prototypes [16], [23]-[25] verify presence with a QR code and a location check. Two of them limit the life of the code and bind each account to a registered phone [23], [24], which CISC House Hub does not do. These prototypes treat attendance as a stand-alone function and do not report role-based access, an audit trail or house points. Anthology Engage [26] is a commercial platform that manages student organizations and records event attendance by scanning a personal event pass that each student carries, so it needs no venue code or geofence. LiveSchool House Points [27] keeps house standings and lets staff award points, but it does not record event attendance.
+
+| System | Rotating code | Geofence | House points | Roles | Audit trail | Cost |
+|---|---|---|---|---|---|---|
+| Masalha and Hirzallah [16] | Per session | Yes | No | NR | NR | Prototype |
+| Nwabuwe et al. [23] | 20 s | Polygon | No | NR | NR | Prototype |
+| AttendEase [24] | Time-limited | 50 m | No | NR | NR | Prototype |
+| Ayop et al. [25] | NR | GPS | No | NR | NR | Prototype |
+| Anthology Engage [26] | No (pass) | NR | NR | Yes | NR | Subscription |
+| LiveSchool House Points [27] | - | - | Yes | Yes | NR | Commercial |
+| CISC House Hub | 10-300 s | Radius and accuracy | Ledger | 4 roles | Append-only | No license fee |
 
 
 ## Synthesis
 
-The literature supports combining a time-limited code with a location check, while showing that location alone is imprecise and that neither proves who holds the phone. The design therefore limits the accepted time window, requires a reported accuracy limit, logs every attempt for evaluation, and keeps a manual path that records who acted and why. [TEAM: state the gap that your system fills compared with the three systems above.]
+The literature supports combining a time-limited code with a location check, while showing that location alone is imprecise and that neither proves who holds the phone. The design therefore limits the accepted time window, requires a reported accuracy limit, logs every attempt for evaluation, and keeps a manual path that records who acted and why. Compared with the systems above, CISC House Hub treats attendance not as an isolated tool but as one transaction in a house program that also manages membership, points, announcements and reports, with server-side roles and an append-only audit trail.
 
 # Requirements Specification
 
@@ -689,8 +692,10 @@ All runs were local, on 2 December 2026.
 | Web unit (Vitest) | 94 passed |
 | Desktop | 74 passed |
 | Mobile | 20 passed |
-| Web end-to-end (Playwright) | 10 passed, run before the status code change |
+| Web end-to-end (Playwright) | 10 passed on 2 December 2026 |
 
+
+For the deployed commit `a1b1a31`, the GitHub Actions run on 2 December 2026 passed all 458 tests (287 backend, 86 web, 73 desktop, 12 mobile) with 92.7 percent backend line coverage. The figures in the table are from a later local run of changes that are not yet deployed.
 
 | Backend test class | Tests | Passed |
 |---|---|---|
@@ -775,11 +780,13 @@ Cross-platform testing found defects that the earlier suites had not: a scanned 
 
 ## Infrastructure
 
-Docker Compose runs five services: the web server (Nginx with the built web client), the application (PHP-FPM), PostgreSQL, a scheduler and a backup job. Only the web server publishes a port, bound to the local machine. Tailscale Funnel provides the public HTTPS address https://cervantes-ac.tailea7e18.ts.net.
+**Current deployment.** The commit deployed on 2 December 2026 is `a1b1a31`. It runs on a developer's Windows laptop with Docker Desktop and a self-hosted runner in Ubuntu 24.04 under WSL 2. It is reachable only while the laptop is on and online with Docker Desktop and Tailscale running. A scheduled task on the laptop runs the Laravel scheduler every minute. The team's research paper reports that a backup of the deployed database was restored into a temporary container and that all 46 comparisons matched, and that outgoing email is only logged. Moving to a dedicated host and sending real email are still to do.
+
+**Repository version.** The Compose file in the repository, which is not yet deployed, runs five services: the web server (Nginx with the built web client), the application (PHP-FPM), PostgreSQL, a scheduler and a backup job. Only the web server publishes a port, bound to the local machine. Tailscale Funnel provides the public HTTPS address https://cervantes-ac.tailea7e18.ts.net.
 
 ## CI/CD Pipeline
 
-On a pull request to main, GitHub Actions runs backend lint and tests with coverage, and the web, desktop and mobile checks. On a push to main, when deployment is enabled, a self-hosted runner builds and starts the containers, runs migrations and verifies that `/api/health` reports the new commit and a connected database. [TEAM: add a screenshot of a successful pipeline run.]
+On a pull request to main, GitHub Actions runs backend lint and tests with coverage, and the web, desktop and mobile checks. On a push to main, when deployment is enabled, a self-hosted runner builds and starts the containers, runs migrations and verifies that `/api/health` reports the new commit and a connected database. The research paper reports that the run for `a1b1a31` passed and deployed. [TEAM: add a screenshot of a successful pipeline run.]
 
 ## Environment Variables
 
@@ -869,6 +876,16 @@ Complete the field trial and user testing. Investigate the incomplete replies on
 [21] PostgreSQL Global Development Group, "PostgreSQL 17 documentation," 2024. [Online]. Available: https://www.postgresql.org/docs/17/
 
 [22] Meta Platforms, "React 19," 2024. [Online]. Available: https://react.dev
+
+[23] A. Nwabuwe, B. Sanghera, T. Alade, and F. Olajide, "Fraud mitigation in attendance monitoring systems using dynamic QR code, geofencing and IMEI technologies," *Int. J. Adv. Comput. Sci. Appl.*, vol. 14, no. 4, pp. 938-945, 2023.
+
+[24] S. Gaftandzhieva and G. Lyavova, "AttendEase: Fraud-resistant attendance tracking in higher education using dynamic tokens and geofencing," *Int. J. Adv. Comput. Sci. Appl.*, vol. 17, no. 9, pp. 230-242, 2026.
+
+[25] Z. Ayop, C. Y. Lin, S. Anawar, E. Hamid, and M. S. Azhar, "Location-aware event attendance system using QR code and GPS technology," *Int. J. Adv. Comput. Sci. Appl.*, vol. 9, no. 9, 2018, doi: 10.14569/IJACSA.2018.090959.
+
+[26] Anthology Inc., "Anthology Engage." [Online]. Available: https://www.anthology.com/solutions/student-success-engagement-and-retention/engage
+
+[27] LiveSchool, "House Points." [Online]. Available: https://whyliveschool.com/apps/house-points
 
 # Appendices
 
@@ -1293,7 +1310,20 @@ Name: ________________  Signature: ________________  Date: ________  Deletion da
 
 ## Appendix F. Gantt Chart and Work Log
 
-[TEAM: add the Gantt chart. The commit history for each member is in `docs/contributions/`.]
+The chart shows when each part of the repository was worked on, taken from Git history from 25 October 2026 to 02 December 2026. Each tick is a day with commits in that area. The first commit added files to every area, so the first tick is the same for all. The chart records activity, not planned dates. [TEAM: add the planned Gantt chart from your proposal if one is required.] The commit history of each member is in `docs/contributions/`.
+
+![Work log by area, from Git history](../diagrams/work-log.png){width=5.6in}
+
+
+| Area | First day | Last day | Days with commits |
+|---|---|---|---|
+| Backend API | 2026-10-25 | 2026-12-02 | 14 |
+| Deployment and CI | 2026-10-25 | 2026-12-02 | 4 |
+| Desktop app | 2026-10-25 | 2026-12-02 | 8 |
+| Documents | 2026-10-25 | 2026-12-02 | 10 |
+| Mobile app | 2026-10-25 | 2026-12-02 | 7 |
+| Web app | 2026-10-25 | 2026-12-02 | 6 |
+
 
 ## Appendix G. Repository, Release and Live URL
 

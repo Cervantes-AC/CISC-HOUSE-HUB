@@ -89,12 +89,17 @@ export function CheckInPage() {
   async function pasteCode() {
     try {
       const text = (await navigator.clipboard.readText()).trim().toLowerCase();
-      const match = text.match(/[0-9a-f]{8,64}/) ?? text.replace(/[\s-]/g, "").match(/^\d{6}$/);
-      if (!match) {
+      // In a link, the token parameter wins: a server name can also look like hex.
+      const linked = text.match(/[?&]token=([0-9a-f]{8,64})/)?.[1];
+      const code =
+        linked ??
+        text.match(/[0-9a-f]{8,64}/)?.[0] ??
+        text.replace(/[\s-]/g, "").match(/^\d{6}$/)?.[0];
+      if (!code) {
         setFeedback({ tone: "err", text: "The clipboard doesn't hold a check-in code." });
         return;
       }
-      setToken(match[0]);
+      setToken(code);
       setFeedback(null);
     } catch {
       setFeedback({

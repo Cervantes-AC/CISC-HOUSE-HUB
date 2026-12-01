@@ -24,6 +24,7 @@ function messageFrom(body: unknown, fallback: string): string {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
   const queryClient = useQueryClient();
 
   // On mount, restore the session (page refresh, tab restore). A 401 simply
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Drop any cached data from a previous session before showing this one.
       queryClient.clear();
+      setSignedOut(false);
       setUser(body.data);
 
       return body.data;
@@ -82,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await client.POST("/v1/auth/logout", {});
     } finally {
+      setSignedOut(true);
       setUser(null);
       queryClient.clear();
       resetCsrf();
@@ -156,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, logout, register, requestPasswordReset, resetPassword }}
+      value={{ user, loading, signedOut, login, logout, register, requestPasswordReset, resetPassword }}
     >
       {children}
     </AuthContext.Provider>

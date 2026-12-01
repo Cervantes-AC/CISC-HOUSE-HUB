@@ -177,6 +177,20 @@ describe("CheckInPage", () => {
     });
   });
 
+  it("pastes the code from a venue link even when the server name looks like a code", async () => {
+    const user = userEvent.setup();
+    renderCheckIn();
+    await screen.findByLabelText(/check-in code/i);
+    await navigator.clipboard.writeText(
+      "https://desktop-deadbeef01.example.ts.net/check-in?event=42&token=abcd1234ef567890",
+    );
+    await user.click(screen.getByRole("button", { name: /paste code/i }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/check-in code/i)).toHaveValue("abcd1234ef567890"),
+    );
+  });
+
   it("does not list an event before it starts when it has no explicit check-in window", async () => {
     const later = {
       ...OPEN_EVENT,

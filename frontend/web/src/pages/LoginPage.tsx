@@ -33,9 +33,16 @@ export function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
-  // A restored session means the sign-in screen is not reachable.
+  // The page the route guard sent them from (a scanned check-in link keeps its
+  // query), or the dashboard on a direct visit. Every role shares the same shell;
+  // the visible modules differ, and the API enforces the rest.
+  const from = (location.state as LocationState | null)?.from;
+  const destination = from && from !== "/login" ? from : "/dashboard";
+
+  // A signed-in visitor never sees this screen. This also runs the moment
+  // sign-in succeeds, so it must lead to the same place as the submit handler.
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={destination} replace />;
   }
 
   const onSubmit = handleSubmit(async (values) => {
@@ -43,12 +50,7 @@ export function LoginPage() {
 
     try {
       await login(values.email, values.password);
-
-      // Return the user to the page that sent them here (route guard), or to
-      // the dashboard on a direct visit. Every role shares the same shell; the
-      // visible modules differ, and the API enforces the rest.
-      const from = (location.state as LocationState | null)?.from;
-      navigate(from && from !== "/login" ? from : "/dashboard", { replace: true });
+      navigate(destination, { replace: true });
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Sign-in failed. Please try again.");
     }

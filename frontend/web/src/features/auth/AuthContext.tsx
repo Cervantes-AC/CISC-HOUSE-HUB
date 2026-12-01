@@ -43,6 +43,8 @@ export interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
+  /** True after a deliberate sign-out, until someone signs in again. */
+  signedOut?: boolean;
   register: (input: RegisterInput) => Promise<string>;
   requestPasswordReset: (email: string) => Promise<string>;
   resetPassword: (input: ResetPasswordInput) => Promise<string>;

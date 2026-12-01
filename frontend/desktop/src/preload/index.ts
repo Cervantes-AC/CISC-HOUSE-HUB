@@ -30,6 +30,13 @@ import type {
   DesktopMembershipReport,
   DesktopMembershipReportQuery,
   DesktopManagedUser,
+  DesktopLinkedStudent,
+  DesktopNotification,
+  DesktopNotificationListResponse,
+  DesktopNotificationQuery,
+  DesktopPasswordChange,
+  DesktopStudentLinkInput,
+  DesktopUser,
   DesktopPointAward,
   DesktopPointAwardInput,
   DesktopPointRule,
@@ -142,6 +149,18 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.invoke("audit-logs:list", query) as Promise<DesktopAuditLogListResponse>,
     getAuditLog: (id: number) =>
       ipcRenderer.invoke("audit-logs:show", id) as Promise<DesktopAuditLog>,
+    listNotifications: (query: DesktopNotificationQuery) =>
+      ipcRenderer.invoke("notifications:list", query) as Promise<DesktopNotificationListResponse>,
+    markNotificationRead: (id: number) =>
+      ipcRenderer.invoke("notifications:mark-read", id) as Promise<DesktopNotification>,
+    markAllNotificationsRead: () =>
+      ipcRenderer.invoke("notifications:mark-all-read") as Promise<void>,
+    updateProfile: (fullName: string) =>
+      ipcRenderer.invoke("profile:update", fullName) as Promise<DesktopUser>,
+    changePassword: (input: DesktopPasswordChange) =>
+      ipcRenderer.invoke("profile:change-password", input) as Promise<void>,
+    linkStudentRecord: (userId: number, input: DesktopStudentLinkInput) =>
+      ipcRenderer.invoke("users:link-student", userId, input) as Promise<DesktopLinkedStudent>,
     onAuthExpired: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on("auth:expired", handler);

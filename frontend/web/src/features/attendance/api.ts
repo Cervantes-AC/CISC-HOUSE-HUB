@@ -34,9 +34,6 @@ export interface CheckedInAttendance {
 export interface CheckInInput {
   event_id: number;
   token: string;
-  latitude: number;
-  longitude: number;
-  gps_accuracy?: number | null;
 }
 
 /** RejectReason values (backend/app/Enums/RejectReason.php) → student-facing copy. */

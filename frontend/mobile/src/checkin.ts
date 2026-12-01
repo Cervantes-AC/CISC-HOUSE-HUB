@@ -11,23 +11,11 @@ export interface Attendance {
   method: string | null;
 }
 
-export interface CheckinPosition {
-  latitude: number;
-  longitude: number;
-  accuracy: number | null;
-}
-
 /** POST /attendance/verify: the server alone decides whether the check-in is valid. */
-export function submitCheckIn(code: CheckinCode, position: CheckinPosition): Promise<Attendance> {
+export function submitCheckIn(code: CheckinCode): Promise<Attendance> {
   return api<Attendance>('/attendance/verify', {
     method: 'POST',
-    body: {
-      event_id: code.eventId,
-      token: code.token,
-      latitude: position.latitude,
-      longitude: position.longitude,
-      gps_accuracy: position.accuracy === null ? null : Math.min(position.accuracy, 1000),
-    },
+    body: { event_id: code.eventId, token: code.token },
   });
 }
 

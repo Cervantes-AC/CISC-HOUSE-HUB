@@ -11,7 +11,7 @@ The route table was generated from the application (`php artisan route:list`). L
 | Status | Meaning |
 |---|---|
 | 401 | Not signed in, token expired or revoked, account inactive, or wrong credentials |
-| 403 | Role, policy, desktop permission or mobile read-only rule refused the request |
+| 403 | Role, policy, desktop permission or mobile role write rule refused the request |
 | 404 | Not found |
 | 409 | Conflict: duplicate, invalid status transition, or a lost unique-constraint race |
 | 419 | CSRF token mismatch (web session only) |

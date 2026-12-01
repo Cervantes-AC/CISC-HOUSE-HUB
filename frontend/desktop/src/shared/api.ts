@@ -324,6 +324,48 @@ export interface DesktopAttendanceReport {
 export type DesktopUserRole = "admin" | "house_officer" | "faculty" | "student";
 export type DesktopAccountStatus = "pending" | "active" | "suspended" | "deactivated" | "invited";
 
+export interface DesktopNotification {
+  id: number;
+  type: string;
+  title: string;
+  body: string | null;
+  announcement_id: number | null;
+  event_id: number | null;
+  scheduled_for: string | null;
+  read_at: string | null;
+  is_read: boolean;
+  created_at: string | null;
+}
+
+export interface DesktopNotificationQuery {
+  page: number;
+  per_page: number;
+  unread?: boolean;
+}
+
+export interface DesktopNotificationListResponse {
+  data: DesktopNotification[];
+  meta: { current_page: number; last_page: number; total: number; unread_count: number };
+}
+
+export interface DesktopPasswordChange {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface DesktopStudentLinkInput {
+  student_number: string;
+  course: string;
+  year_level: number;
+}
+
+export interface DesktopLinkedStudent {
+  id: number;
+  student_number: string;
+  user_id: number;
+}
+
 export interface DesktopManagedUser {
   id: number;
   full_name: string;

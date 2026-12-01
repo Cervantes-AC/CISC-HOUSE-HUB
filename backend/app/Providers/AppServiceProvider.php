@@ -64,6 +64,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Self-service registration and password resets are abuse-prone too
         // (constraints.md §5): five attempts per minute per IP / email.
+        // Changing a password proves the old one, so guessing it is limited per account.
+        RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by((string) ($request->user()?->id ?? $request->ip())));
+
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(5)->by($emailKey($request)));

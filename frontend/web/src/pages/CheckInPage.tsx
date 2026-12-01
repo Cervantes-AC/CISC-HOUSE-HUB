@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, MapPin, QrCode, RefreshCw, ShieldCheck } from "lucide-react";
+import { ClipboardPaste, QrCode, RefreshCw } from "lucide-react";
 import { client } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
@@ -12,7 +12,6 @@ import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Surface } from "@/components/ui/Surface";
 import { useCheckIn } from "@/features/attendance/api";
-import { useGeolocation } from "@/features/attendance/useGeolocation";
 import { formatTime } from "@/lib/format";
 import { invalidateAfterWrite } from "@/lib/invalidate";
 import { cn } from "@/lib/utils";
@@ -51,7 +50,6 @@ export function CheckInPage() {
   const [token, setToken] = useState(linkedToken.trim().toLowerCase());
   const [feedback, setFeedback] = useState<Feedback>(null);
 
-  const geo = useGeolocation();
   const checkIn = useCheckIn();
 
   const eventsQuery = useQuery({
@@ -118,25 +116,9 @@ export function CheckInPage() {
       setFeedback({ tone: "err", text: "Scan the venue QR or enter the code shown beneath it." });
       return;
     }
-    if (geo.position === null) {
-      setFeedback({
-        tone: "err",
-        text: "Share your location so we can confirm you're at the venue.",
-      });
-      return;
-    }
-
     setFeedback(null);
     checkIn.mutate(
-      {
-        event_id: eventId,
-        token,
-        latitude: geo.position.latitude,
-        longitude: geo.position.longitude,
-        // The API rejects values above 1000 m as malformed; clamped, it answers "poor accuracy".
-        gps_accuracy:
-          geo.position.accuracy === null ? null : Math.min(geo.position.accuracy, 1000),
-      },
+      { event_id: eventId, token },
       {
         onSuccess: () => {
           // A check-in changes this student's attendance and the event totals.
@@ -266,32 +248,6 @@ export function CheckInPage() {
               </Button>
               <span className="text-xs text-muted-foreground">
                 A pasted QR link works too — the code is picked out of it.
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-5">
-            <SectionLabel>Step 3</SectionLabel>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Button
-                variant="secondary"
-                onClick={geo.request}
-                disabled={geo.status === "requesting"}
-              >
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-                {geo.status === "ready" ? "Refresh location" : "Share my location"}
-              </Button>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-sm",
-                  geo.status === "ready" ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                {geo.status === "ready" && <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
-                {geo.message}
-                {geo.position && geo.position.accuracy !== null && (
-                  <span className="tabular"> (± {Math.round(geo.position.accuracy)} m)</span>
-                )}
               </span>
             </div>
           </div>

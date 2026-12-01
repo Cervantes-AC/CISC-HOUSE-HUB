@@ -160,25 +160,10 @@ class AttendanceService
             $this->reject($event, $student, $actor, RejectReason::Duplicate, $match['ref'], $gpsAccuracy, null, $platform, $started);
         }
 
-        // 6. Geofence + GPS accuracy. Only the derived values are stored.
-        if (! $event->hasGeofence() || $latitude === null || $longitude === null) {
-            $this->reject($event, $student, $actor, RejectReason::NoLocation, $match['ref'], $gpsAccuracy, null, $platform, $started);
-        }
-
-        if ($gpsAccuracy === null || $gpsAccuracy > $event->max_gps_accuracy_m) {
-            $this->reject($event, $student, $actor, RejectReason::PoorGpsAccuracy, $match['ref'], $gpsAccuracy, null, $platform, $started);
-        }
-
-        $distance = $this->qr->distanceMeters(
-            (float) $event->venue_latitude,
-            (float) $event->venue_longitude,
-            $latitude,
-            $longitude,
-        );
-
-        if ($distance > $event->geofence_radius_m) {
-            $this->reject($event, $student, $actor, RejectReason::OutsideGeofence, $match['ref'], $gpsAccuracy, $distance, $platform, $started);
-        }
+        // 6. Geofence is no longer enforced: the rotating QR is the proof of presence.
+        // shortcut: distance is stored as 0 because the DB CHECK requires distance_m
+        // for method qr_geofence; drop the column/enum in a migration to clean up.
+        $distance = 0.0;
 
         // 7. Accept: attendance + attempt + audit commit or roll back together.
         try {

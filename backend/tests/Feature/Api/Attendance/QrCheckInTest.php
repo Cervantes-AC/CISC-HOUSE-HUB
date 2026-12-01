@@ -171,39 +171,20 @@ class QrCheckInTest extends TestCase
             ->first());
     }
 
-    public function test_outside_geofence_is_rejected_and_distance_recorded(): void
+    public function test_location_is_ignored_so_far_away_check_in_is_accepted(): void
     {
         $event = $this->openEvent();
         [$user] = $this->studentUserInHouse($this->java);
 
         Sanctum::actingAs($user);
-        // ~1.1 km north of the venue, well past the 100 m radius.
+        // ~1.1 km from the venue and a poor GPS fix: neither matters any more.
         $this->postJson('/api/v1/attendance/verify', $this->payload(
             $event,
             $this->tokenForWindow($event),
-            ['latitude' => 10.3257],
-        ))->assertStatus(422);
+            ['latitude' => 10.3257, 'gps_accuracy' => 200],
+        ))->assertStatus(201);
 
-        $attempt = AttendanceAttempt::firstWhere('event_id', $event->id);
-        $this->assertSame(RejectReason::OutsideGeofence, $attempt->reject_reason);
-        $this->assertGreaterThan(100.0, (float) $attempt->distance_m);
-        $this->assertSame(0, Attendance::count());
-    }
-
-    public function test_poor_gps_accuracy_is_rejected(): void
-    {
-        $event = $this->openEvent();
-        [$user] = $this->studentUserInHouse($this->java);
-
-        Sanctum::actingAs($user);
-        $this->postJson('/api/v1/attendance/verify', $this->payload(
-            $event,
-            $this->tokenForWindow($event),
-            ['gps_accuracy' => 200],
-        ))->assertStatus(422);
-
-        $attempt = AttendanceAttempt::firstWhere('event_id', $event->id);
-        $this->assertSame(RejectReason::PoorGpsAccuracy, $attempt->reject_reason);
+        $this->assertSame(1, Attendance::count());
     }
 
     public function test_house_not_participating_is_rejected(): void

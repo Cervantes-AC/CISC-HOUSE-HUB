@@ -79,6 +79,23 @@ class AttendanceController extends Controller
     }
 
     /** Manual attendance record by an admin or officer. */
+    public function mine(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->isStudent(), 403, 'Only students have attendance of their own.');
+
+        $query = Attendance::query()
+            ->with(['event', 'house'])
+            ->whereIn('student_id', Student::query()->where('user_id', $request->user()->id)->select('id'))
+            ->orderByDesc('checked_in_at')
+            ->orderByDesc('id');
+
+        $rows = $query->paginate(ListQuery::perPage($request))->withQueryString();
+
+        return ApiResponse::paginated(
+            $rows->setCollection($rows->getCollection()->map(fn (Attendance $a) => new AttendanceResource($a)))
+        );
+    }
+
     public function store(RecordAttendanceRequest $request, Event $event): JsonResponse
     {
         $attendance = $this->service->recordManual(

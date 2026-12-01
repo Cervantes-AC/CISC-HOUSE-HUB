@@ -1,3 +1,4 @@
+import { QRCodeSVG } from "qrcode.react";
 import { HouseBadge } from "../components/HouseBadge";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
@@ -230,6 +231,10 @@ export function EventsPage({ canManage }: EventsPageProps) {
       {qr && (
         <div className="module-confirm event-qr-panel" role="dialog" aria-labelledby="event-qr-title">
           <h2 id="event-qr-title">Rotating event check-in code</h2>
+          <div className="event-qr-image">
+            {/* The format the mobile app's scanner reads; the typed code below works on web and mobile. */}
+            <QRCodeSVG value={`chub:v1:${qr.event_id}:${qr.token}`} size={200} level="M" marginSize={2} title="Check-in QR code" role="img" aria-label="Check-in QR code for students to scan in the mobile app" />
+          </div>
           <p>Numeric code: <strong>{qr.short_code}</strong></p>
           <p>Token: <code>{qr.token}</code></p>
           <p>Expires: {new Date(qr.expires_at).toLocaleTimeString()}</p>

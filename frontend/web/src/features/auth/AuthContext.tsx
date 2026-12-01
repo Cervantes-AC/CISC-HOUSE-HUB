@@ -38,6 +38,12 @@ export interface ResetPasswordInput {
   password_confirmation: string;
 }
 
+export interface ChangePasswordInput {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
 export interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
@@ -45,6 +51,10 @@ export interface AuthContextValue {
   logout: () => Promise<void>;
   /** True after a deliberate sign-out, until someone signs in again. */
   signedOut?: boolean;
+  /** Save the signed-in person's own name. */
+  updateProfile: (fullName: string) => Promise<AuthUser>;
+  /** Change the password; other devices are signed out by the server. */
+  changePassword: (input: ChangePasswordInput) => Promise<string>;
   register: (input: RegisterInput) => Promise<string>;
   requestPasswordReset: (email: string) => Promise<string>;
   resetPassword: (input: ResetPasswordInput) => Promise<string>;

@@ -6,7 +6,7 @@ import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesq
 import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
 import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
 import { SourceSans3_700Bold } from '@expo-google-fonts/source-sans-3/700Bold';
-import { Bell, Calendar, House, QrCode } from 'lucide-react-native';
+import { Bell, Calendar, Ellipsis, House, QrCode } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
@@ -15,11 +15,12 @@ import CheckInScreen from './src/screens/CheckInScreen';
 import EventsScreen from './src/screens/EventsScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import InboxScreen from './src/screens/InboxScreen';
+import MoreScreen from './src/screens/MoreScreen';
 import ShowQrScreen from './src/screens/ShowQrScreen';
 import SignInScreen from './src/screens/SignInScreen';
 import { colors, fonts } from './src/theme';
 
-type TabKey = 'home' | 'events' | 'inbox';
+type TabKey = 'home' | 'events' | 'inbox' | 'more';
 
 function Root() {
   const { user, loading, restoreError, retryRestore } = useAuth();
@@ -31,8 +32,8 @@ function Root() {
   if (restoreError) return <ErrorState message={restoreError} onRetry={retryRestore} />;
   if (!user) return <SignInScreen />;
 
-  // Two roles only. A student scans or types a code to check in. A house officer
-  // views events and shows the code for students; the app never changes data for them.
+  // Two roles only. A student scans or types a code to check in. A house officer shows
+  // the code and, under More, manages their own house's events, points and announcements.
   const isOfficer = user.role === 'house_officer';
 
   if (scanning) {
@@ -52,6 +53,7 @@ function Root() {
     { key: 'events', label: 'Events', Icon: Calendar },
     { key: 'scan', label: action.label, Icon: QrCode },
     { key: 'inbox', label: 'Inbox', Icon: Bell },
+    { key: 'more', label: 'More', Icon: Ellipsis },
   ];
 
   return (
@@ -62,6 +64,7 @@ function Root() {
         )}
         {tab === 'events' && <EventsScreen />}
         {tab === 'inbox' && <InboxScreen />}
+        {tab === 'more' && <MoreScreen />}
       </View>
 
       <View style={styles.tabBar}>

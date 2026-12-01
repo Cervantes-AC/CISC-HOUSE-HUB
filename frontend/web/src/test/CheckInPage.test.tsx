@@ -92,18 +92,6 @@ describe("CheckInPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(client.GET).mockResolvedValue(ok({ data: [OPEN_EVENT] }));
-
-    // jsdom has no geolocation; supply a fix so the check-in can proceed.
-    Object.defineProperty(navigator, "geolocation", {
-      configurable: true,
-      value: {
-        getCurrentPosition: (
-          success: (pos: {
-            coords: { latitude: number; longitude: number; accuracy: number };
-          }) => void,
-        ) => success({ coords: { latitude: 7.08, longitude: 125.6, accuracy: 12 } }),
-      },
-    });
   });
 
   it("lists only events open for check-in right now", async () => {
@@ -113,7 +101,7 @@ describe("CheckInPage", () => {
     expect(await screen.findByRole("option", { name: /house relay · gym/i })).toBeInTheDocument();
   });
 
-  it("posts a scanned token and the captured location to the verify endpoint", async () => {
+  it("posts a scanned token to the verify endpoint", async () => {
     vi.mocked(client.POST).mockResolvedValue(
       ok({ data: { id: 1, event_id: 42, method: "qr_geofence" } }),
     );
@@ -121,7 +109,6 @@ describe("CheckInPage", () => {
     renderCheckIn();
     await userEvent.selectOptions(await screen.findByLabelText(/event/i), String(OPEN_EVENT.id));
     await userEvent.type(screen.getByLabelText(/check-in code/i), "abcd1234ef567890");
-    await userEvent.click(screen.getByRole("button", { name: /share my location/i }));
     await userEvent.click(screen.getByRole("button", { name: /^check in$/i }));
 
     await waitFor(() => {
@@ -131,9 +118,6 @@ describe("CheckInPage", () => {
           body: expect.objectContaining({
             event_id: 42,
             token: "abcd1234ef567890",
-            latitude: 7.08,
-            longitude: 125.6,
-            gps_accuracy: 12,
           }),
         }),
       );
@@ -150,7 +134,6 @@ describe("CheckInPage", () => {
     renderCheckIn();
     await userEvent.selectOptions(await screen.findByLabelText(/event/i), String(OPEN_EVENT.id));
     await userEvent.type(screen.getByLabelText(/check-in code/i), "abcd1234ef567890");
-    await userEvent.click(screen.getByRole("button", { name: /share my location/i }));
     await userEvent.click(screen.getByRole("button", { name: /^check in$/i }));
 
     const alert = await screen.findByRole("alert");
@@ -166,7 +149,6 @@ describe("CheckInPage", () => {
     renderCheckIn();
     await userEvent.selectOptions(await screen.findByLabelText(/event/i), String(OPEN_EVENT.id));
     await userEvent.type(screen.getByLabelText(/check-in code/i), "483920");
-    await userEvent.click(screen.getByRole("button", { name: /share my location/i }));
     await userEvent.click(screen.getByRole("button", { name: /^check in$/i }));
 
     await waitFor(() => {

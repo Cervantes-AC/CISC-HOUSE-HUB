@@ -133,6 +133,14 @@ class User extends Authenticatable
         DB::table('sessions')->where('user_id', $this->id)->delete();
     }
 
+    /** End every other web session and app token, keeping the one making this request. */
+    public function revokeOtherAccess(?int $keepTokenId, ?string $keepSessionId): void
+    {
+        $this->tokens()->when($keepTokenId, fn ($q) => $q->where('id', '!=', $keepTokenId))->delete();
+        DB::table('sessions')->where('user_id', $this->id)
+            ->when($keepSessionId, fn ($q) => $q->where('id', '!=', $keepSessionId))->delete();
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

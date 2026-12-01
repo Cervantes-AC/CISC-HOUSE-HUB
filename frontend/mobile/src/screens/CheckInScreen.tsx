@@ -17,7 +17,6 @@ import { explainFailure, submitCheckIn } from '../checkin';
 import type { Attendance, FailureInfo } from '../checkin';
 import ManualEntry from '../components/ManualEntry';
 import { Button, Loading } from '../components/ui';
-import { getCurrentPosition } from '../location';
 import { parseCheckinQr } from '../qr';
 import type { CheckinCode } from '../qr';
 import { colors, fonts, radius } from '../theme';
@@ -46,11 +45,9 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   async function run(code: CheckinCode) {
-    setPhase({ name: 'working', step: 'location' });
+    setPhase({ name: 'working', step: 'sending' });
     try {
-      const position = await getCurrentPosition();
-      setPhase({ name: 'working', step: 'sending' });
-      const attendance = await submitCheckIn(code, position);
+      const attendance = await submitCheckIn(code);
       const event = await api<EventItem>(`/events/${code.eventId}`).catch(() => null);
       setPhase({ name: 'success', attendance, event });
     } catch (error) {
@@ -88,15 +85,13 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
       <Plain>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.workingText}>
-          {phase.step === 'location' ? 'Getting your location…' : 'Checking you in…'}
+          Checking you in…
         </Text>
       </Plain>
     );
   }
 
   if (phase.name === 'success') {
-    const distance =
-      phase.attendance.distance_m === null ? null : Math.round(Number(phase.attendance.distance_m));
     return (
       <Plain>
         <View style={[styles.badge, { backgroundColor: colors.primary }]}>
@@ -105,9 +100,6 @@ export default function CheckInScreen({ onClose }: { onClose: () => void }) {
         <Text style={styles.resultTitle}>You are checked in</Text>
         {phase.event ? <Text style={styles.eventName}>{phase.event.title}</Text> : null}
         {phase.event ? <Text style={styles.resultText}>{phase.event.venue_name}</Text> : null}
-        {distance !== null && !Number.isNaN(distance) ? (
-          <Text style={styles.resultText}>{distance} m from the venue</Text>
-        ) : null}
         <Button label="Done" onPress={onClose} style={styles.stretch} />
       </Plain>
     );

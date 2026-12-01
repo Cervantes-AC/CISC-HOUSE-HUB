@@ -545,7 +545,7 @@ test("authenticated navigation renders only sections present in server permissio
   });
   assert.deepEqual(
     [...navigation.querySelectorAll("li")].map((item) => item.textContent),
-    ["Students", "Reports"],
+    ["Dashboard", "Notifications", "Students", "Reports", "Profile"],
   );
 });
 

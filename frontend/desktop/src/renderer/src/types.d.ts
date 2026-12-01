@@ -29,6 +29,13 @@ import type {
   DesktopMembershipReport,
   DesktopMembershipReportQuery,
   DesktopManagedUser,
+  DesktopLinkedStudent,
+  DesktopNotification,
+  DesktopNotificationListResponse,
+  DesktopNotificationQuery,
+  DesktopPasswordChange,
+  DesktopStudentLinkInput,
+  DesktopUser,
   DesktopPointAward,
   DesktopPointAwardInput,
   DesktopPointRule,
@@ -95,6 +102,12 @@ declare global {
       archiveAnnouncement: (id: number) => Promise<DesktopAnnouncement>;
       listAuditLogs: (query: DesktopAuditLogQuery) => Promise<DesktopAuditLogListResponse>;
       getAuditLog: (id: number) => Promise<DesktopAuditLog>;
+      listNotifications: (query: DesktopNotificationQuery) => Promise<DesktopNotificationListResponse>;
+      markNotificationRead: (id: number) => Promise<DesktopNotification>;
+      markAllNotificationsRead: () => Promise<void>;
+      updateProfile: (fullName: string) => Promise<DesktopUser>;
+      changePassword: (input: DesktopPasswordChange) => Promise<void>;
+      linkStudentRecord: (userId: number, input: DesktopStudentLinkInput) => Promise<DesktopLinkedStudent>;
       onAuthExpired: (callback: () => void) => () => void;
     };
   }

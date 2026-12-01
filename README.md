@@ -141,7 +141,8 @@ Key endpoints already available:
   `POST /notifications/mark-all-read`) — audience-filtered feed, transactional
   publish with in-app notification fan-out, owner-only inbox; reminders via
   `php artisan notifications:event-reminders` (scheduled hourly)
-- `GET http://127.0.0.1:8000/docs/api` — OpenAPI 3 UI (Scramble)
+- `GET http://127.0.0.1:8000/api/docs` — OpenAPI 3 UI (Scramble); JSON at `/api/docs.json`
+- `GET http://127.0.0.1:8000/api/health` — status, version (commit ID), database
 - `http://127.0.0.1:8000/api/v1/reports/membership` · `/reports/attendance` —
   role-scoped read-only reports (`viewReports` Gate: admin/officer/faculty,
   officers confined to their own house); attendance windows are bounded

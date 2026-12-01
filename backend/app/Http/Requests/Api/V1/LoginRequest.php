@@ -36,7 +36,8 @@ class LoginRequest extends FormRequest
     {
         return $this->validated()['password'];
     }
-      public function deviceName(): string
+
+    public function deviceName(): string
     {
         return trim((string) ($this->validated()['device_name'] ?? 'mobile'));
     }

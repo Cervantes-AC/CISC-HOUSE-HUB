@@ -194,8 +194,8 @@ list in `constraints.md` §4):
   create/update/publish/archive). Phase 7 adds no new audited write — it
   exposes the read side of this trail through the admin-only
   `GET /audit-logs` endpoints.
-- **Docs:** Scramble generates the OpenAPI 3 document at `/docs/api` and
-  `/docs/api.json`.
+- **Docs:** Scramble generates the OpenAPI 3 document at `/api/docs` and
+  `/api/docs.json`.
 - **Config:** all environment-specific values and secrets come from `.env`
   (never committed); `VITE_*` values are public by definition.
 - **Testing:** PHPUnit on a dedicated PostgreSQL test database so real

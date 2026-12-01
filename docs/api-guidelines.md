@@ -18,7 +18,7 @@ Current endpoints:
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/v1/health` | public | API/DB liveness + runtime metadata |
+| GET | `/api/health`, `/api/v1/health` | public | Status, version, database + runtime metadata |
 | POST | `/api/v1/auth/login` | public (rate-limit 5/min per email+IP) | Start the SPA session from email + password |
 | POST | `/api/v1/auth/logout` | session | Invalidate the session (204) |
 | GET | `/api/v1/auth/me` | session | The authenticated user for the session |
@@ -69,7 +69,7 @@ Current endpoints:
 | GET | `/api/v1/reports/attendance` | admin/officer (own house)/faculty | Bounded check-in counts and rates per event and house; `from`/`to` (≤365-day window, default last 30 days), `house_id`/`event_id`/`method` filters |
 | GET | `/api/v1/audit-logs` | admin | Newest-first audit trail with `action`/`entity_type`/`entity_id`/`actor_user_id`/`from`/`to` filters |
 | GET | `/api/v1/audit-logs/{auditLog}` | admin | One entry with actor and both value snapshots |
-| GET | `/docs/api`, `/docs/api.json` | dev/local | Scramble OpenAPI 3 document |
+| GET | `/api/docs`, `/api/docs.json` | public | Scramble OpenAPI 3 document |
 
 SPA cookie flow: call `GET /sanctum/csrf-cookie` first (the request must carry
 an `Origin`/`Referer` matching a stateful domain, otherwise it is treated as

@@ -41,6 +41,17 @@ class HealthEndpointTest extends TestCase
         );
     }
 
+    public function test_public_health_path_returns_status_version_and_database(): void
+    {
+        config(['app.version' => 'abc1234']);
+
+        $this->getJson('/api/health')
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'ok')
+            ->assertJsonPath('data.version', 'abc1234')
+            ->assertJsonPath('data.database', 'connected');
+    }
+
     public function test_unknown_api_route_returns_json_error_envelope(): void
     {
         $response = $this->getJson('/api/v1/does-not-exist');

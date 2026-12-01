@@ -1,17 +1,11 @@
 # CISC House Hub — Docker Compose (Phase 8, backend.md §11.2).
 #
 # Local development:
-#   docker compose up db app web
-#   (Nginx proxies /api to php-fpm; PostgreSQL runs with a persistent volume.)
+#   docker compose up -d --build
+#   (open http://localhost:8080)
 #
-# Integration tests:
-#   docker compose exec app php artisan test
-#
-# Production deployment would additionally:
-#   - Build the React frontend (`npm run build`) and mount the dist/ output
-#     into the Nginx container's /usr/share/nginx/html.
-#   - Supply real secrets via a .env file or orchestrator secret store.
-#   - Enforce HTTPS with a TLS certificate (see infra/nginx/default.conf).
+# Server: copy .env.example to .env, fill it in, then run the same command.
+# See docs/deployment.md, "Server deployment with GitHub Actions".
 
 services:
   db:
@@ -24,9 +18,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-    ports:
-      # Loopback only: the app reaches the database over the Compose network.
-      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    # No published port: only the app reaches the database, over the Compose network.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-cisc_app} -d ${DB_DATABASE:-cisc_house_hub}"]
       interval: 5s
@@ -39,29 +31,46 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
-      - ../backend/.env
+      # The server sets APP_ENV_FILE=.env so one file configures the whole stack.
+      - ${APP_ENV_FILE:-../backend/.env}
     environment:
       DB_HOST: db
+      APP_VERSION: ${APP_VERSION:-dev}
+      LOG_CHANNEL: stderr
       APP_ENV: ${APP_ENV:-local}
       # Off unless asked for: debug pages expose queries and configuration.
       APP_DEBUG: ${APP_DEBUG:-false}
     volumes:
-      - ../backend/storage:/var/www/html/storage
+      # Named volume: it starts with the image's ownership, so php-fpm can write.
+      - storage:/var/www/html/storage
     depends_on:
       db:
         condition: service_healthy
 
   web:
-    image: nginx:1.27-alpine
+    # Nginx with the built React app; also the reverse proxy for /api.
+    build:
+      context: ../frontend/web
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-8080}:80"
+      # Loopback by default: the tunnel reaches Nginx inside the Compose network.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      # In production, mount the built frontend:
-      # - ../frontend/web/dist:/usr/share/nginx/html:ro
     depends_on:
       - app
 
+  # Public HTTPS address. Starts only with COMPOSE_PROFILES=tunnel.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - web
+
 volumes:
   pgdata:
+  storage:

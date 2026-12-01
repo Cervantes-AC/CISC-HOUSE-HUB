@@ -1,0 +1,104 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # Test-only values; they match backend/phpunit.xml.
+          POSTGRES_USER: cisc_app
+          POSTGRES_PASSWORD: cisc_app_dev
+          POSTGRES_DB: cisc_house_hub_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cisc_app -d cisc_house_hub_test"
+          --health-interval 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_pgsql, pgsql, mbstring, intl, zip, bcmath
+          coverage: pcov
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Lint
+        run: vendor/bin/pint --test
+      - name: Tests with coverage
+        run: php artisan test --coverage
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web lint, tests and build
+        working-directory: frontend/web
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+      - name: Desktop typecheck, tests and build
+        working-directory: frontend/desktop
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Mobile typecheck and tests
+        working-directory: frontend/mobile
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+  deploy:
+    # Set the repository variable DEPLOY_ENABLED to "true" once the self-hosted runner is ready.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    needs: [backend, frontend]
+    runs-on: [self-hosted, linux, deploy]
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      APP_VERSION: ${{ github.sha }}
+      COMPOSE: docker compose -p finalproject -f infra/docker-compose.yml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy server settings
+        run: install -m 600 /home/deploy/secrets/finalproject.env infra/.env
+      - name: Deploy
+        # Restart Nginx so it re-reads its mounted config and re-resolves the app container.
+        run: |
+          $COMPOSE up -d --build --remove-orphans
+          $COMPOSE restart web
+      - name: Migrate
+        run: $COMPOSE exec -T app php artisan migrate --force
+      - name: Health check
+        run: |
+          for i in $(seq 1 20); do
+            body=$(curl -fs http://localhost:8080/api/health || true)
+            if echo "$body" | grep -q "$GITHUB_SHA" && echo "$body" | grep -q '"database":"connected"'; then
+              exit 0
+            fi
+            sleep 3
+          done
+          $COMPOSE logs --tail 80 app web
+          exit 1

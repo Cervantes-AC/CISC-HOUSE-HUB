@@ -1,16 +1,23 @@
 <?php
 
+use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureDesktopPermission;
 use App\Http\Middleware\EnsureDesktopToken;
 use App\Http\Middleware\RejectArrayQuery;
+use App\Http\Middleware\RestrictMobileAccess;
 use App\Support\ApiResponse;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -22,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // B8: deployment health check at the unversioned path.
+        then: function (): void {
+            Route::middleware('api')->get('api/health', HealthController::class);
+        },
     )
     // Module 9: event reminders run hourly (deployments add the standard
     // `schedule:run` cron entry; nothing is queued off this app).
@@ -40,9 +51,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // deactivated/suspended. Applied to the authenticated API group in
         // routes/api.php via the `active` alias.
         $middleware->alias([
-            'active' => \App\Http\Middleware\EnsureAccountIsActive::class,
+            'active' => EnsureAccountIsActive::class,
             // Mobile: students and officers only, and read-only; see RestrictMobileAccess.
-            'mobile.access' => \App\Http\Middleware\RestrictMobileAccess::class,
+            'mobile.access' => RestrictMobileAccess::class,
             // Desktop app (from the desktop branch).
             'desktop.token' => EnsureDesktopToken::class,
             'desktop.permission' => EnsureDesktopPermission::class,
@@ -63,6 +74,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null; // let Laravel's default handling apply elsewhere
+            }
+
+            // This callback runs before Laravel renders these itself; without
+            // the pass-through they become 500s when debug is off.
+            if ($e instanceof AuthenticationException
+                || $e instanceof ValidationException
+                || $e instanceof HttpResponseException) {
+                return null;
             }
 
             if ($e instanceof NotFoundHttpException) {

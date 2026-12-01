@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Api\Auth;
 
-use App\Models\Student;
-use App\Models\User;
-use Tests\TestCase;
 use App\Enums\UserRole;
 use App\Models\Event;
+use App\Models\Student;
+use App\Models\User;
 use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
 
 class TokenLoginTest extends TestCase
 {
@@ -128,7 +128,8 @@ class TokenLoginTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.student.id', $student->id);
     }
-        private function makeEvent(): Event
+
+    private function makeEvent(): Event
     {
         return Event::factory()->ongoingWithGeofence()->create([
             'created_by' => User::factory()->admin()->create()->id,
@@ -298,7 +299,8 @@ class TokenLoginTest extends TestCase
         // Check-in gets through the gate (it then fails validation, not authorization).
         $this->withToken($token)->postJson('/api/v1/attendance/verify', [])->assertUnprocessable();
     }
-        public function test_a_mobile_token_has_only_the_mobile_ability_so_it_cannot_pass_the_desktop_check(): void
+
+    public function test_a_mobile_token_has_only_the_mobile_ability_so_it_cannot_pass_the_desktop_check(): void
     {
         $student = $this->makeUser();
         $this->signIn($student);
@@ -318,7 +320,8 @@ class TokenLoginTest extends TestCase
         // Reaches validation instead of being refused as "read-only".
         $this->withToken($token)->postJson('/api/v1/events', [])->assertUnprocessable();
     }
-        public function test_a_mobile_token_can_read_everything_the_app_screens_need(): void
+
+    public function test_a_mobile_token_can_read_everything_the_app_screens_need(): void
     {
         $token = $this->signIn($this->makeUser());
 
@@ -326,5 +329,4 @@ class TokenLoginTest extends TestCase
             $this->withToken($token)->getJson("/api/v1/{$path}")->assertOk();
         }
     }
-    
 }

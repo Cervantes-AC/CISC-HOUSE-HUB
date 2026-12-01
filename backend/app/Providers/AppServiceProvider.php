@@ -4,16 +4,19 @@ namespace App\Providers;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Dedoc\Scramble\Scramble;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\Events\StatementPrepared;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use SplObjectStorage;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The docs are served at /api/docs (see boot) instead of Scramble's /docs/api.
+        Scramble::ignoreDefaultRoutes();
     }
 
     /**
@@ -31,6 +35,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // B7: the API documentation is public, so Scramble's local-only gate is opened.
+        Scramble::registerUiRoute('api/docs');
+        Scramble::registerJsonSpecificationRoute('api/docs.json');
+        Scramble::configure()->routes(fn (Route $route) => Str::startsWith($route->uri, 'api/')
+            && ! Str::startsWith($route->uri, 'api/docs'));
+        Gate::define('viewApiDocs', fn (?User $user = null) => true);
+
         // Reports (Module 8, backend.md §4.6/§7.2): admins full, faculty
         // "approved reports" (staff aggregate reads), officers scoped to
         // their own house in the controllers; students get their own

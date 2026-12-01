@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, QrCode, RefreshCw } from "lucide-react";
+import { Camera, ClipboardPaste, QrCode, RefreshCw, X } from "lucide-react";
 import { client } from "@/api/client";
+import { QrScanner } from "@/components/QrScanner";
+import { parseCheckinCode } from "@/lib/checkinCode";
 import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
 import { Field } from "@/components/ui/Field";
@@ -49,6 +51,7 @@ export function CheckInPage() {
   const [eventId, setEventId] = useState<number | null>(linkedEventId);
   const [token, setToken] = useState(linkedToken.trim().toLowerCase());
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [scanning, setScanning] = useState(false);
 
   const checkIn = useCheckIn();
 
@@ -107,18 +110,43 @@ export function CheckInPage() {
     }
   }
 
-  function submit() {
-    if (eventId === null) {
+  /** A scanned code fills in the token (and the event, if the QR names one) and checks in at once. */
+  const onScanned = useCallback(
+    (text: string) => {
+      setScanning(false);
+      const code = parseCheckinCode(text);
+      if (!code) {
+        setFeedback({ tone: "err", text: "That isn't a House Hub check-in code. Scan the venue QR." });
+        return;
+      }
+      setToken(code.token);
+      if (code.eventId !== null) setEventId(code.eventId);
+      submit({ eventId: code.eventId ?? eventId, token: code.token });
+    },
+    // submit reads the latest state through its own closure on each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eventId],
+  );
+
+  const onScanError = useCallback((text: string) => {
+    setScanning(false);
+    setFeedback({ tone: "info", text });
+  }, []);
+
+  function submit(override?: { eventId: number | null; token: string }) {
+    const chosenEvent = override ? override.eventId : eventId;
+    const chosenToken = override ? override.token : token;
+    if (chosenEvent === null) {
       setFeedback({ tone: "err", text: "Choose the event you're attending." });
       return;
     }
-    if (!tokenValidShape) {
+    if (!/^(\d{6}|[0-9a-f]{8,64})$/.test(chosenToken)) {
       setFeedback({ tone: "err", text: "Scan the venue QR or enter the code shown beneath it." });
       return;
     }
     setFeedback(null);
     checkIn.mutate(
-      { event_id: eventId, token },
+      { event_id: chosenEvent, token: chosenToken },
       {
         onSuccess: () => {
           // A check-in changes this student's attendance and the event totals.
@@ -147,7 +175,7 @@ export function CheckInPage() {
       <PageHeader
         eyebrow="Attendance"
         title="Event check-in"
-        description="Scan the QR displayed at the venue, share your location, and check in. Every attempt is validated on the server — distance, timing and eligibility are decided by Laravel, not this page."
+        description="Scan the QR displayed at the venue and check in. Every attempt is validated on the server — timing and eligibility are decided by Laravel, not this page."
         actions={
           <IconButton
             // Not "event…": the event picker is reached by that word in the
@@ -210,7 +238,7 @@ export function CheckInPage() {
           )}
         </Surface>
 
-        {/* ── Step 2 + 3: code and location ───────────────────────────── */}
+        {/* ── Step 2: the code ────────────────────────────────────────── */}
         <Surface padding="md">
           <SectionLabel>Step 2</SectionLabel>
           <h2 className="mt-2.5 text-[1.15rem] font-medium tracking-[-0.01em]">
@@ -223,6 +251,29 @@ export function CheckInPage() {
               Point your camera at the rotating QR at the venue. The code refreshes every few
               seconds, so scan it and check in promptly.
             </p>
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {scanning ? (
+              <>
+                <QrScanner onCode={onScanned} onError={onScanError} />
+                <Button variant="ghost" size="sm" onClick={() => setScanning(false)}>
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Stop camera
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setFeedback(null);
+                  setScanning(true);
+                }}
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                Scan with camera
+              </Button>
+            )}
           </div>
 
           <div className="mt-3">
@@ -253,7 +304,7 @@ export function CheckInPage() {
           </div>
 
           <div className="mt-6">
-            <Button onClick={submit} disabled={checkIn.isPending} className="w-full sm:w-auto">
+            <Button onClick={() => submit()} disabled={checkIn.isPending} className="w-full sm:w-auto">
               {checkIn.isPending ? "Checking in…" : "Check in"}
             </Button>
           </div>

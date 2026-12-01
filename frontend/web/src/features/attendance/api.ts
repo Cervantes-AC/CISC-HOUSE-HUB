@@ -112,7 +112,7 @@ export function useQrToken(eventId: number | null, enabled = true) {
   });
 }
 
-/** Submit a scanned QR + captured location; Laravel validates and records it. */
+/** Submit a scanned or typed check-in code; Laravel validates and records it. */
 export function useCheckIn() {
   return useMutation({
     mutationFn: async (input: CheckInInput): Promise<CheckedInAttendance> => {

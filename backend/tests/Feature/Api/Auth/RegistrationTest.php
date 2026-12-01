@@ -104,6 +104,6 @@ class RegistrationTest extends TestCase
             ->postJson('/api/v1/auth/login', [
                 'email' => 'maria@example.com',
                 'password' => 'Secret123',
-            ])->assertOk();
+            ])->assertForbidden(); // activated, but students use mobile, not web
     }
 }

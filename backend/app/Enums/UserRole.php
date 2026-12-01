@@ -28,6 +28,14 @@ enum UserRole: string
      * (show the check-in QR) and students (check in). Administrators and
      * faculty use the web app only.
      */
+    public function allowsWeb(): bool
+    {
+        return match ($this) {
+            self::Admin, self::HouseOfficer, self::Faculty => true,
+            self::Student => false,
+        };
+    }
+
     public function allowsMobile(): bool
     {
         return match ($this) {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\Auth;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Hash;
@@ -21,6 +22,7 @@ class PasswordResetTest extends TestCase
         return User::factory()->create([
             'email' => 'student@example.com',
             'password_hash' => 'OldPassword123',
+            'role' => UserRole::Faculty,
         ]);
     }
 

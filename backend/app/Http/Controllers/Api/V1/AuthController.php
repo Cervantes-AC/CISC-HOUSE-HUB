@@ -47,6 +47,12 @@ class AuthController extends Controller
             return ApiResponse::unauthorized('The provided credentials are incorrect.');
         }
 
+        if (! $user->role->allowsWeb()) {
+            return ApiResponse::forbidden(
+                'Student accounts cannot sign in to the web app. Please use the mobile app.',
+            );
+        }
+
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
 

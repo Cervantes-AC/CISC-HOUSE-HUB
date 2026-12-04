@@ -59,11 +59,13 @@ class EventController extends Controller
         if ($houseId = $request->query('house_id')) {
             $query->whereHas('houses', fn ($w) => $w->where('houses.id', (int) $houseId));
         }
+        // from = not finished before this moment (live and future events);
+        // to = finished by this moment. A live event is never "past".
         if ($from = $request->query('from')) {
-            $query->where('starts_at', '>=', $from);
+            $query->where('ends_at', '>=', $from);
         }
         if ($to = $request->query('to')) {
-            $query->where('starts_at', '<=', $to);
+            $query->where('ends_at', '<=', $to);
         }
         if ($search = ListQuery::search($request)) {
             $query->where('title', 'ilike', "%{$search}%");

@@ -63,6 +63,22 @@ class EventManagementTest extends TestCase
             ->assertJsonPath('data.*.id', [$middle->id, $oldest->id]);
     }
 
+    public function test_from_keeps_live_and_future_events_and_to_keeps_finished_ones(): void
+    {
+        $finished = Event::factory()->create(['starts_at' => now()->subDays(2), 'ends_at' => now()->subDays(2)->addHour()]);
+        // Started an hour ago and still running: it belongs to "upcoming", not "past".
+        $live = Event::factory()->create(['starts_at' => now()->subHour(), 'ends_at' => now()->addHours(2)]);
+        $future = Event::factory()->create(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour()]);
+
+        Sanctum::actingAs($this->admin);
+        $now = urlencode(now()->toIso8601String());
+
+        $this->getJson("/api/v1/events?from={$now}")->assertOk()
+            ->assertJsonPath('data.*.id', [$future->id, $live->id]);
+        $this->getJson("/api/v1/events?to={$now}")->assertOk()
+            ->assertJsonPath('data.*.id', [$finished->id]);
+    }
+
     public function test_all_roles_see_published_events_but_not_others_drafts(): void
     {
         $published = Event::factory()->create(['status' => 'scheduled']);
